@@ -97,16 +97,10 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.11-1.1.0` | primary | `MEDIAWIKI_IMAGE` |
+| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.11-1.1.1` | primary | `MEDIAWIKI_IMAGE` |
 | [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server) | `0.21.0` | primary | `MEDIAWIKI_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.9` | sidecar | `MEDIAWIKI_DB_IMAGE` |
 <!-- components:end -->
-
-**Before the 1.43.11-1.1.1 image is published.** The image of this add-on version,
-`1.43.11-1.1.1`, carries the security fixes listed in `CHANGELOG.md`. Until the
-`mediawiki-image` workflow has published it, the default of `MEDIAWIKI_IMAGE` stays the
-published `1.43.11-1.1.0`, pinned by digest; the new tag with its digest replaces it
-before this add-on is released.
 
 ---
 

@@ -15,7 +15,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `zlib1g` and `linux-libc-dev`; `libzstd1` is raised to exactly
   1.5.7+dfsg-1+deb13u1 (CVE-2026-124851, HIGH), the only Debian package of the
   image with a published fix that the base digest does not carry. No other
-  package is added or upgraded.
+  package is added or upgraded. The image is published as
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.1` (index
+  `sha256:93fbd24a589f09f2242c479cdfce1d399f16b0feec50b102980c7a2a1fa2342c`,
+  linux/amd64 and linux/arm64), signed with the release key and with a
+  CycloneDX SBOM per platform as a signed attestation, and is the default of
+  `MEDIAWIKI_IMAGE`.
 - The image raises `symfony/yaml` in the vendor directory of MediaWiki core
   from 5.4.52 to exactly 5.4.57, the newest 5.4 release (CVE-2026-109413,
   HIGH, fixed in 5.4.54). MediaWiki 1.43.11 ships 5.4.52, so the image takes

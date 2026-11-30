@@ -124,7 +124,9 @@ the other add-ons keep their minimum core.
   other vendor package changes. The exception entry for this finding is removed, so
   no entry waives a finding of an own image that has a fix. The image test
   job checks the built contents on both platforms
-  (`mediawiki/tests/image_contents.sh`).
+  (`mediawiki/tests/image_contents.sh`). The image is published, signed and
+  attested as `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.1` (index
+  `sha256:93fbd24a…`) and is the default of `MEDIAWIKI_IMAGE`.
 - **Document converters of `paperless` without outbound requests**
   (`paperless` 2.2.0). A document sent to Gotenberg's Office
   route could make LibreOffice fetch a resource it names, from any address

@@ -144,13 +144,16 @@ the other add-ons keep their minimum core.
   is unchanged.
 - **Own images on fixed builds**, each published and pinned by tag and
   digest: paperless-mcp-rbac 0.1.1 → 0.2.0 (`paperless` and
-  `paperless-connect`, one reference), qdrant-mcp-rbac 0.3.0 → 0.4.3
-  (`qdrant`, `qdrant-connect`) and qdrant-ingest 0.3.0 → 0.3.1
+  `paperless-connect`, one reference), qdrant-mcp-rbac 0.3.0 → 0.5.0
+  (`qdrant`, `qdrant-connect`, one reference) and qdrant-ingest 0.3.0 → 0.3.1
   (`qdrant-ingest`, a security release of the 0.3 line), each on a fixed base
   image and dependency set. paperless-mcp-rbac 0.2.0 refuses input outside
   the declared schemas (for example `page_size` above 100) and fixes
   `get_notes`, `add_note`, `upload_document` and `download_document`;
-  qdrant-mcp-rbac 0.4 rejects tokens without `exp` or `aud`.
+  qdrant-mcp-rbac 0.4 rejects tokens without `exp` or `aud`, and 0.5 serves
+  `describe_access` and `check_access`, admits a person without grants with
+  an empty access list instead of HTTP 403 `no_mapped_roles` and refuses
+  input outside the declared schemas (`invalid_input: <field>: <rule>`).
 
 ### Add-on versions
 
@@ -160,8 +163,8 @@ the other add-ons keep their minimum core.
 | n8n | 1.0.0 | n8n 2.36.6; oauth2-proxy v7.15.3; nginx 1.31-alpine; PostgreSQL 18 |
 | paperless | 2.1.0 → 2.2.0 | Paperless-ngx 3.0.5 → 3.5.1; paperless-mcp-rbac 0.1.1 → 0.2.0; nginx 1.31.10-alpine-slim (new, `paperless-gate`); Valkey 9-alpine → 9.2.0-alpine; PostgreSQL 18 → 18.7; Gotenberg 8.34 → 8.40.0; Apache Tika 3.2.3.0 → 3.4.0.0 |
 | paperless-connect | 2.1.0 → 2.2.0 | paperless-mcp-rbac 0.1.1 → 0.2.0 |
-| qdrant | 2.1.0 → 2.2.0 | Qdrant v1.19.0 → v1.20.2; qdrant-mcp-rbac 0.3.0 → 0.4.3 |
-| qdrant-connect | 2.1.0 → 2.1.1 | qdrant-mcp-rbac 0.3.0 → 0.4.3 |
+| qdrant | 2.1.0 → 2.2.0 | Qdrant v1.19.0 → v1.20.2; qdrant-mcp-rbac 0.3.0 → 0.5.0 |
+| qdrant-connect | 2.1.0 → 2.1.1 | qdrant-mcp-rbac 0.3.0 → 0.5.0 |
 | qdrant-ingest | 2.0.0 → 2.1.1 | qdrant-ingest 0.3.0 → 0.3.1; Apache Tika 3.2.3.0 → 3.4.0.0 |
 
 ## [1.3.0] - 2026-11-28

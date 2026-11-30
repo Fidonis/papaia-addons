@@ -4,8 +4,10 @@ addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
-  # `exposes:` (7) and declares 12, the generation every module add-on of
-  # this release is built against. Meanings as in the core's table:
+  # `knowledge:` (6) and `exposes:` (7) and declares 12, the generation every
+  # module add-on of this release is built against. Meanings as in the core's
+  # table:
+  #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
   #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable

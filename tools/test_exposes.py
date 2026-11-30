@@ -384,7 +384,7 @@ class PaperlessTests(unittest.TestCase):
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [7, 12])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()
@@ -551,7 +551,7 @@ class PaperlessConnectTests(unittest.TestCase):
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [7, 12])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12])
 
     def test_tool_server_entry_is_the_one_of_paperless(self) -> None:
         # The same tool server in front of another Paperless: a consumer binds to the

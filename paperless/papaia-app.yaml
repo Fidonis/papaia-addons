@@ -42,7 +42,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_GATE_IMAGE
-    version: "1.31.10-alpine"
+    version: "1.31.10-alpine-slim"
     source: https://nginx.org
   - id: valkey
     name: Valkey

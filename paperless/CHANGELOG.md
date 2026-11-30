@@ -26,6 +26,12 @@ index digest.
   2026-11-24): it removes the Kerberos and zlib findings; the Go runtime of
   `gosu` and zstd remain. No newer 18.x release exists.
 - Valkey 9-alpine -> 9.2.0-alpine, without findings.
+- `paperless-gate` runs nginx 1.31.10-alpine-slim, which carries no libxml2:
+  the alpine variant of the same release ships libxml2 2.13.9-r3 with six
+  HIGH findings that have a fix (CVE-2026-11979, CVE-2026-86138,
+  CVE-2026-86139, CVE-2026-86140, CVE-2026-86142, CVE-2026-86143), also in
+  its current rebuild. The gate needs only the nginx core and the busybox
+  tools of the image.
 - paperless-mcp-rbac 0.1.1 -> 0.2.0, on a fixed base image and dependency set
   (Authlib, PyJWT, anyio, certifi, cryptography and others raised for known
   vulnerabilities).

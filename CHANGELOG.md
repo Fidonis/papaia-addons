@@ -111,7 +111,8 @@ the other add-ons keep their minimum core.
   gone; the security officer countersigned the entries of the third-party
   images on 2026-11-25. `tools/test_scan_gate.py` checks that every entry
   names the pinned tag it was reviewed for and that no id, package and image
-  appears twice.
+  appears twice. The gate of `paperless` runs nginx 1.31.10-alpine-slim,
+  without the libxml2 findings of the alpine variant.
 - **Wiki image `1.43.11-1.1.1`** (`mediawiki` 1.1.1): rebuilt on the current
   digest of MediaWiki 1.43.11 with `libzstd1` raised to the Debian security
   version (CVE-2026-124851); no CRITICAL or HIGH Debian finding with a fix is
@@ -157,7 +158,7 @@ the other add-ons keep their minimum core.
 |---|---|---|
 | mediawiki | 1.1.0 → 1.1.1 | MediaWiki 1.43.11-1.1.0 → 1.43.11-1.1.1; MediaWiki MCP Server 0.21.0; MariaDB 11.8.9 |
 | n8n | 1.0.0 | n8n 2.36.6; oauth2-proxy v7.15.3; nginx 1.31-alpine; PostgreSQL 18 |
-| paperless | 2.1.0 → 2.2.0 | Paperless-ngx 3.0.5 → 3.5.1; paperless-mcp-rbac 0.1.1 → 0.2.0; nginx 1.31.10-alpine (new, `paperless-gate`); Valkey 9-alpine → 9.2.0-alpine; PostgreSQL 18 → 18.7; Gotenberg 8.34 → 8.40.0; Apache Tika 3.2.3.0 → 3.4.0.0 |
+| paperless | 2.1.0 → 2.2.0 | Paperless-ngx 3.0.5 → 3.5.1; paperless-mcp-rbac 0.1.1 → 0.2.0; nginx 1.31.10-alpine-slim (new, `paperless-gate`); Valkey 9-alpine → 9.2.0-alpine; PostgreSQL 18 → 18.7; Gotenberg 8.34 → 8.40.0; Apache Tika 3.2.3.0 → 3.4.0.0 |
 | paperless-connect | 2.1.0 → 2.2.0 | paperless-mcp-rbac 0.1.1 → 0.2.0 |
 | qdrant | 2.1.0 → 2.2.0 | Qdrant v1.19.0 → v1.20.2; qdrant-mcp-rbac 0.3.0 → 0.4.3 |
 | qdrant-connect | 2.1.0 → 2.1.1 | qdrant-mcp-rbac 0.3.0 → 0.4.3 |

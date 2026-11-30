@@ -99,7 +99,7 @@ class ComposeHardening(unittest.TestCase):
 
     def test_gate_image_is_pinned_by_tag_and_digest(self) -> None:
         image = default_of(self.services["paperless-gate"]["image"])
-        self.assertRegex(image, r"^docker\.io/library/nginx:\d+\.\d+\.\d+-alpine@sha256:[0-9a-f]{64}$")
+        self.assertRegex(image, r"^docker\.io/library/nginx:\d+\.\d+\.\d+-alpine-slim@sha256:[0-9a-f]{64}$")
 
     def test_gate_mounts_its_files_and_the_proxy_secret_read_only(self) -> None:
         mounts = self.services["paperless-gate"]["volumes"]

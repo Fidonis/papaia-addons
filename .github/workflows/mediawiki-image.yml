@@ -301,8 +301,12 @@ jobs:
           set -euo pipefail
           digest="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:$TAG" | sha256sum | cut -d' ' -f1)"
           ref="$IMAGE@$digest"
+          # cosign keeps the trust root of the transparency log under $HOME/.sigstore;
+          # the container runs as the runner's user, so it gets a writable home.
+          mkdir -p "$RUNNER_TEMP/cosign-home"
           cosign() {
             docker run --rm --user "$(id -u):$(id -g)" -e COSIGN_REPOSITORY="$SIGNATURES" \
+              -e HOME=/cosign-home -v "$RUNNER_TEMP/cosign-home:/cosign-home" \
               -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" \
               -v "$PWD:/work:ro" -w /work "$COSIGN_IMAGE" "$@"
           }
@@ -409,9 +413,13 @@ jobs:
         run: |
           set -euo pipefail
           # Key material reaches the container through the environment only.
+          # cosign keeps the trust root of the transparency log under $HOME/.sigstore;
+          # the container runs as the runner's user, so it gets a writable home.
+          mkdir -p "$RUNNER_TEMP/cosign-home"
           cosign() {
             docker run --rm --user "$(id -u):$(id -g)" \
               -e COSIGN_PRIVATE_KEY -e COSIGN_PASSWORD -e COSIGN_REPOSITORY="$SIGNATURES" \
+              -e HOME=/cosign-home -v "$RUNNER_TEMP/cosign-home:/cosign-home" \
               -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" \
               -v "$PWD:/work:ro" -w /work "$COSIGN_IMAGE" "$@"
           }

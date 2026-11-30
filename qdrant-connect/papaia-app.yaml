@@ -1,5 +1,5 @@
 name: qdrant-connect
-version: 2.1.0
+version: 2.1.1
 addon_repo: papaia-addon-qdrant-connect
 requires:
   # Contract generations this add-on is built against; checked against the

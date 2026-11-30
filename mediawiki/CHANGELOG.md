@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [Unreleased]
+## [1.1.1] - 2026-11-30
 
 ### Security
 - The wiki image is rebuilt on the current digest of MediaWiki 1.43.11, the

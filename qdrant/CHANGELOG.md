@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [Unreleased]
+## [2.2.0] - 2026-11-30
 
 ### Security
 - Qdrant v1.19.0 -> v1.20.2. No v1.19 release removes the CRITICAL and HIGH

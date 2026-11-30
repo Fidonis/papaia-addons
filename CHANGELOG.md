@@ -10,6 +10,68 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-30
+
+Needs papaia 1.10.0 for `paperless` and `paperless-connect` (add-on API 12);
+the other add-ons keep their minimum core.
+
+### Added
+- **Module catalogue** (`catalogue.yaml`, schema `papaia.addon-catalogue/1`):
+  Studio (`papaia-studio`), Data (`papaia-data`), Flow (`papaia-flow`) and
+  the assistant (`papaia-assist`), add-ons that keep their bundle in their own
+  repository, each pinned by version, full commit and SHA-256 bundle digest.
+  `tools/catalogue.py` checks, lists, pins, verifies and fetches the entries
+  and compares them with the core's compatibility matrix;
+  `components.py check` runs its check.
+- **`exposes:` for `paperless` and `paperless-connect`** (add-on API 7): the
+  MCP server of both add-ons described once as the catalog entry
+  `paperless.documents`, with every operation, its effect, input schema and
+  data class, and for `paperless` the backup items, personal data
+  categories and exit export. The core renders the platform catalog from it
+  and creates the client `mcp-paperless`, its audience mapper and the chat
+  entry `mcp-paperless`. `tools/exposes.py` holds the section to the add-on
+  directory and compares the generation comments with the core.
+- **`paperless` behind a gate**: Paperless listens on its container's
+  loopback and publishes no port; `paperless-gate` lets only the proxy and
+  the MCP server through, each with its own secret, and the MCP server only
+  for the user names of the realm.
+- **Chat access of `paperless-connect` by operator opt-in**: the add-on stays
+  outside the suite (`trust: addon`); the chat reaches it only after
+  `papaia-ctl addon chat allow paperless-connect`, through the core's chat
+  relay.
+- **CI** (`ci.yml`, `mediawiki-image.yml`): every image default pinned by tag
+  and digest (`tools/image_refs.py`), manifest conformance and licenses
+  through papaia-kit, denied terms in added lines (`tools/word_check.py`) and
+  commit metadata, a secret scan over the whole history, the vulnerability
+  scan with its gate (`tools/scan_gate.py`) and self test, and for the wiki
+  image a build and scan per platform, a CycloneDX SBOM per platform as a
+  signed attestation and a signature of the image with the release key.
+
+### Changed
+- **Breaking:** `paperless` (2.2.0) and `paperless-connect` (2.2.0) require
+  papaia 1.10.0 (`requires.addon_api: [12]`). Their LibreChat entry,
+  audience mapper and `mcp-paperless` client are no longer shipped: the core
+  generates them from `exposes:`, and the chat entry is named
+  `mcp-paperless`. `paperless` drops its host port (`PAPERLESS_EXT_PORT`)
+  and `KC_MCP_PAPERLESS_CLIENT_SECRET`. The knowledge source
+  `paperless.docs` reaches the archive over `mcp-paperless`.
+- The contributor documentation moved to `docs/development.md`; the
+  repository root holds only `README.md` and `CHANGELOG.md`
+  (`tools/root_markdown.py`).
+- The `requires:` comments of every delivered manifest name their
+  generations in the wording of the core's `ADDON_API` table.
+- **CI tool set on the final papaia-kit 0.1.0**, the kit's first release
+  (MIT license). `vendor/papaia-kit/0.1.0/` holds the release wheel and its
+  `LICENSE`; `kit.lock` names the release record (version, kit commit
+  `849e344`, `source_date_epoch`, wheel sha256). An earlier build carried the
+  same version number, so only commit and checksum tell them apart;
+  `tools/test_kit_lock.py` pins them. The checks and the manifest contract are
+  unchanged; the mediawiki image label `de.fidonis.platform-kit` reads `0.1.0`.
+- **Start boundary of the commit metadata check.** `commit-boundary.toml`
+  names `e0de06f` by its full SHA with the reason for the boundary;
+  `papaia-kit repo commits` leaves that commit and its ancestors out and
+  checks every later commit for author, committer, sign-off and wording.
+
 ### Security
 - **Every scan exception is bound to a digest and runs at most 14 days.**
   Each entry of `security/exceptions.yaml` names the digest of the build it
@@ -42,30 +104,28 @@ based on merged pull requests; this file mirrors the published releases.
   platforms): Paperless-ngx 3.5.1 (`paperless` 2.2.0, adds
   `PAPERLESS_ALLOWED_HOSTS`), Apache Tika 3.4.0.0 (`paperless` 2.2.0,
   `qdrant-ingest` 2.1.1; no CRITICAL or HIGH finding left), the current
-  digest of PostgreSQL 18.7, and MediaWiki MCP Server 0.21.0 (`mediawiki`
-  1.0.1, unreleased). Gotenberg 8.40.0, MariaDB 11.8.9 and Qdrant v1.20.2 stay
+  digest of PostgreSQL 18.7, and MediaWiki MCP Server 0.21.0 by its digest
+  (`mediawiki` 1.1.1). Gotenberg 8.40.0, MariaDB 11.8.9 and Qdrant v1.20.2 stay
   on the newest release of their line. `security/exceptions.yaml` is rewritten
-  for these pins: one pending entry per remaining finding, none for a finding
-  that is gone; `tools/test_scan_gate.py` checks that every entry names the
-  pinned tag it was reviewed for and that no id, package and image appears
-  twice.
-- **Wiki image `1.43.11-1.0.2`** (`mediawiki` 1.0.2, unreleased): rebuilt on
-  the current digest of MediaWiki 1.43.11 with `libzstd1` raised to the
-  Debian security version (CVE-2026-124851); no CRITICAL or HIGH Debian
-  finding with a fix is left in the image. `tools/test_mediawiki_image.py`
-  holds the image's Debian security pins to exact `--only-upgrade` versions,
-  each named next to its advisory.
-
-- **Wiki image `1.43.11-1.0.3`** (`mediawiki` 1.0.3, unreleased): raises
-  `symfony/yaml` in the vendor directory of MediaWiki core to exactly 5.4.57
-  (CVE-2026-109413, HIGH), installed from the committed
-  `mediawiki/image/core-vendor.lock` with its archive checksum; no other
-  vendor package changes. The exception entry for this finding is removed, so
+  for these pins: one entry per remaining finding, none for a finding that is
+  gone; the security officer countersigned the entries of the third-party
+  images on 2026-11-25. `tools/test_scan_gate.py` checks that every entry
+  names the pinned tag it was reviewed for and that no id, package and image
+  appears twice.
+- **Wiki image `1.43.11-1.1.1`** (`mediawiki` 1.1.1): rebuilt on the current
+  digest of MediaWiki 1.43.11 with `libzstd1` raised to the Debian security
+  version (CVE-2026-124851); no CRITICAL or HIGH Debian finding with a fix is
+  left in the image. `tools/test_mediawiki_image.py` holds the image's Debian
+  security pins to exact `--only-upgrade` versions, each named next to its
+  advisory. The image also raises `symfony/yaml` in the vendor directory of
+  MediaWiki core to exactly 5.4.57 (CVE-2026-109413, HIGH), installed from the
+  committed `mediawiki/image/core-vendor.lock` with its archive checksum; no
+  other vendor package changes. The exception entry for this finding is removed, so
   no entry waives a finding of an own image that has a fix. The image test
   job checks the built contents on both platforms
   (`mediawiki/tests/image_contents.sh`).
 - **Document converters of `paperless` without outbound requests**
-  (`paperless` 2.2.0, unreleased). A document sent to Gotenberg's Office
+  (`paperless` 2.2.0). A document sent to Gotenberg's Office
   route could make LibreOffice fetch a resource it names, from any address
   the converter reached. Gotenberg 8.40.0 (image and digest unchanged) now
   starts with anchored allow lists `^file:///tmp/.*` for Chromium and
@@ -79,20 +139,24 @@ based on merged pull requests; this file mirrors the published releases.
   settings; `tools/test_paperless_conversion_live.py` proves them with probe
   servers in the add-on network, on a public address and on
   `169.254.169.254`, and shows that `.docx`, `.xlsx`, `.odt` and `.eml` (HTML
-  body and attachment) still pass through Paperless. `security/exceptions.yaml` is unchanged.
+  body and attachment) still pass through Paperless. `security/exceptions.yaml`
+  is unchanged.
+- **Own images on fixed builds:** paperless-mcp-rbac 0.1.1 → 0.2.0
+  (`paperless`) and 0.1.2 (`paperless-connect`), qdrant-mcp-rbac 0.3.0 →
+  0.3.1 (`qdrant`, `qdrant-connect`) and qdrant-ingest 0.3.0 → 0.3.1
+  (`qdrant-ingest`), each on a fixed base image and dependency set.
 
-### Changed
-- **CI tool set on the final papaia-kit 0.1.0**, the kit's first release
-  (MIT license). `vendor/papaia-kit/0.1.0/` holds the release wheel and its
-  `LICENSE`; `kit.lock` names the release record (version, kit commit
-  `849e344`, `source_date_epoch`, wheel sha256). An earlier build carried the
-  same version number, so only commit and checksum tell them apart;
-  `tools/test_kit_lock.py` pins them. The checks and the manifest contract are
-  unchanged; the mediawiki image label `de.fidonis.platform-kit` reads `0.1.0`.
-- **Start boundary of the commit metadata check.** `commit-boundary.toml`
-  names `e0de06f` by its full SHA with the reason for the boundary;
-  `papaia-kit repo commits` leaves that commit and its ancestors out and
-  checks every later commit for author, committer, sign-off and wording.
+### Add-on versions
+
+| Add-on | Version | Components |
+|---|---|---|
+| mediawiki | 1.1.0 → 1.1.1 | MediaWiki 1.43.11-1.1.0 → 1.43.11-1.1.1; MediaWiki MCP Server 0.21.0; MariaDB 11.8.9 |
+| n8n | 1.0.0 | n8n 2.36.6; oauth2-proxy v7.15.3; nginx 1.31-alpine; PostgreSQL 18 |
+| paperless | 2.1.0 → 2.2.0 | Paperless-ngx 3.0.5 → 3.5.1; paperless-mcp-rbac 0.1.1 → 0.2.0; nginx 1.31.10-alpine (new, `paperless-gate`); Valkey 9-alpine → 9.2.0-alpine; PostgreSQL 18 → 18.7; Gotenberg 8.34 → 8.40.0; Apache Tika 3.2.3.0 → 3.4.0.0 |
+| paperless-connect | 2.1.0 → 2.2.0 | paperless-mcp-rbac 0.1.1 → 0.1.2 |
+| qdrant | 2.1.0 → 2.2.0 | Qdrant v1.19.0 → v1.20.2; qdrant-mcp-rbac 0.3.0 → 0.3.1 |
+| qdrant-connect | 2.1.0 → 2.1.1 | qdrant-mcp-rbac 0.3.0 → 0.3.1 |
+| qdrant-ingest | 2.0.0 → 2.1.1 | qdrant-ingest 0.3.0 → 0.3.1; Apache Tika 3.2.3.0 → 3.4.0.0 |
 
 ## [1.3.0] - 2026-11-28
 

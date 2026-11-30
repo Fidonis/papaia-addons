@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [Unreleased]
+## [2.1.1] - 2026-11-30
 
 ### Security
 - qdrant-mcp-rbac 0.3.0 -> 0.3.1, a patch release of the same line on a fixed

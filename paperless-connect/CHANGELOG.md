@@ -5,7 +5,7 @@ file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [Unreleased]
+## [2.2.0] - 2026-11-30
 
 ### Security
 - paperless-mcp-rbac 0.1.1 -> 0.1.2, a patch release of the same line on a

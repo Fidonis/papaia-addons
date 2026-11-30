@@ -49,7 +49,7 @@ papaia-addons/
 │   ├── image_refs.py          # Every image default pinned by tag and digest
 │   ├── scan_gate.py           # Decides a Trivy report against security/exceptions.yaml; writes no-fix.txt and the step summary
 │   ├── release_line.py        # Refuses a release while an exception entry is pending
-│   ├── word_check.py          # Denied terms in the lines a revision range adds (papaia-kit term list)
+│   ├── word_check.py          # Denied terms in the lines a revision range adds (papaia-kit term list); places listed in words-baseline.toml pass
 │   ├── ci/                    # pyproject.toml + uv.lock: the pinned Python tool set of CI, including papaia-kit
 │   ├── fixtures/              # Test inputs, e.g. the seeded scan reports of the gate self test
 │   └── test_*.py              # Unit tests for the tools
@@ -58,6 +58,7 @@ papaia-addons/
 ├── license-records.json       # License records of the base images and raised vendor packages of the mediawiki image
 ├── license-exceptions.toml    # License exceptions (papaia-kit format), see "Licenses" below
 ├── commit-boundary.toml       # Start commit of the commit metadata check (papaia-kit format), see "Continuous integration" below
+├── words-baseline.toml        # Places where a denied term is the real name of something (papaia-kit baseline format), read by word_check.py
 ├── CHANGELOG.md
 └── README.md
 ```
@@ -194,6 +195,7 @@ shellcheck --severity=warning <script>
 - **Component versions**: `python tools/components.py check` must pass; after changing an image tag in a Compose file, run `python tools/components.py fix` instead of editing the manifest, `.env.example` and README by hand. The unit tests run with `python -m unittest discover -s tools`
 - **Repository root**: the only Markdown files at the root are `README.md`, `CHANGELOG.md` and the short contributor guide that points to this document; `python tools/root_markdown.py` fails for any other, and CI runs it. Further documentation goes under `docs/` or into the add-on directory it belongs to
 - **Image pins**: `python tools/image_refs.py check` (see the pin policy below)
+- **Denied terms**: `python tools/word_check.py <base>..HEAD` fails on a line the change adds with a term of the papaia-kit list. A place where such a term is the real name of something (a file, a directory or a feature of another product) is listed in `words-baseline.toml`, in the format of the kit's `repo words --baseline`: path, term, SHA-256 fingerprint of the line text, count and reason. Only listed hits pass, at most as often as the count; an entry whose line no longer holds the term fails as stale. Add or change an entry only in a reviewed change of its own, with the reason for that place
 - The CI tool set is pinned in `tools/ci/uv.lock`; run any of the above through it with `UV_PROJECT=tools/ci uv run --locked <command>` to use the exact CI versions (ruff, yamllint, PyYAML, papaia-kit)
 - **papaia-kit**: the repository vendors one published kit release, `vendor/papaia-kit/<version>/` with the release wheel and its `LICENSE`. `kit.lock` names the version, the kit commit, its `source_date_epoch` and the wheel's sha256 exactly as the kit's release record (`SHA256SUMS`) states them; `tools/ci/pyproject.toml` pins the same version with the wheel as path source and `tools/ci/uv.lock` carries its sha256, so CI installs nothing else. To move to a new kit release, replace the folder with the release files, update `kit.lock`, the pin and the path in `tools/ci/pyproject.toml`, run `uv lock` in `tools/ci` and the expected record in `tools/test_kit_lock.py`, which also fails when a file outside the changelogs names another kit version. The mediawiki image label `de.fidonis.platform-kit` is read from `kit.lock`
 - Once a Python `src/` is introduced, the license-check workflow for `src/` starts applying as well
@@ -211,7 +213,7 @@ shellcheck --severity=warning <script>
 | Scan gate self test | The seeded report with a CRITICAL and a HIGH finding with a fix (`tools/fixtures/scan/seeded-fixable.json`) must fail `scan_gate.py`; the seeded report with findings without a fix (`seeded-no-fix.json`) must pass and give two lines of `no-fix.txt` |
 | Manifest conformance | `papaia-kit conformance manifest` for every manifest with `exposes:`, with its compose file |
 | License check | `papaia-kit licenses check` over the CI tool set (`tools/ci/uv.lock`, build scope) and the base images and raised vendor packages in `license-records.json` |
-| Word check and commit metadata | Denied terms of papaia-kit in the lines the change adds (`word_check.py`), counted from the merge base; author, committer, sign-off and wording of its commits (`papaia-kit repo commits`), from the start boundary in `commit-boundary.toml` on |
+| Word check and commit metadata | Denied terms of papaia-kit in the lines the change adds (`word_check.py`), counted from the merge base, except the places listed in `words-baseline.toml` (a stale entry fails); author, committer, sign-off and wording of its commits (`papaia-kit repo commits`), from the start boundary in `commit-boundary.toml` on |
 | Vulnerability scan | Trivy over every pinned image default of the delivered add-ons (`image_refs.py list`), each for `linux/amd64` and `linux/arm64`, and over the CI tool set (`tools/ci/uv.lock`), each through `scan_gate.py`; nightly too, so a new CRITICAL or HIGH finding with a fix fails the scheduled run. See "Vulnerability scan" below |
 | Secret scan (full history) | gitleaks, pinned by version and sha256, over every commit; `.gitleaks.toml` allows only the pinned extension commits of the mediawiki image build |
 | Conventional Commit PR title | The PR title |

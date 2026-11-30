@@ -18,7 +18,13 @@ index digest.
   the upstream build), none of which a newer build ships yet.
 - Gotenberg 8.34 -> 8.40.0, the newest 8.x release; 8.34 has no patch
   release, and Chromium fixes arrive only with new Gotenberg releases.
-  Gotenberg 9 is a major step and is not taken here.
+  Gotenberg 9 is a major step and is not taken here. Its Chromium
+  156.0.8078.79 has 109 further HIGH findings fixed in later Debian Chromium
+  builds that no Gotenberg 8 release ships; each is listed in
+  `security/exceptions.yaml` for at most 14 days, until the move to
+  Gotenberg 9 in papaia-addons 1.4.1. The converter has no published
+  port, sits on its own internal network without egress and loads nothing
+  but `file:///tmp`.
 - Apache Tika 3.2.3.0 -> 3.4.0.0, the same reference as in the add-on
   `qdrant-ingest`. 3.4.0.0 has no CRITICAL or HIGH finding (3.2.3.0: 15 with a
   fix).

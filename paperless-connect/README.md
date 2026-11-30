@@ -41,16 +41,14 @@ variable in `<papaia-config>/addons/paperless-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.1.2` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.0` | primary | `PAPERLESS_MCP_IMAGE` |
 <!-- components:end -->
 
-**Before the 0.1.2 release of paperless-mcp-rbac.** Until it is published, the default of
-`PAPERLESS_MCP_IMAGE` is its signed release candidate `0.1.2` from a local test registry
-(`127.0.0.1:57500/unpublished/`), pinned by digest; it carries the security
-fixes of this version. Hosts without that registry set `PAPERLESS_MCP_IMAGE` to an
-image they can pull. `python3 tools/image_refs.py release` refuses any test
-registry image, so the published `ghcr.io/fidonis/paperless-mcp-rbac:0.1.2@sha256:<digest>`
-replaces the candidate before this add-on is released.
+**paperless-mcp-rbac 0.2.0**, the same release as in the `paperless` add-on (both pin one
+reference). This add-on sets no `PAPERLESS_GATE_SECRET_FILE`, so the server sends no gate
+header and reaches your Paperless with the bearer token alone, as the 0.1 releases did. It
+serves `describe_access` and `check_access` and checks every call against the input schema
+the catalog entry declares (see [Catalog entry](#catalog-entry-exposes)).
 
 ---
 
@@ -315,9 +313,8 @@ The add-on keeps no data of its own and has no named volume: `storage` declares
 and accounts stay in your Paperless, outside the papaia installation; record them in that
 system's own records of processing, backup and erasure procedures.
 
-`describe_access` and `check_access` need a `paperless-mcp-rbac` release that serves
-them; with the 0.1 releases pinned here a call to them fails at the server, and every
-consumer that follows the contract refuses `delete_document` (fails closed).
+`describe_access` and `check_access` are served from `paperless-mcp-rbac` 0.2.0 on;
+consumers that follow the contract confirm `delete_document` with `check_access` first.
 
 ---
 

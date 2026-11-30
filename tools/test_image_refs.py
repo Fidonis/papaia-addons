@@ -8,6 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import image_refs
 
@@ -194,10 +195,15 @@ class SharedPinTest(ComposeCheckTest):
         self.assertEqual(self.run_check(), (0, ""))
 
     def test_declared_separate_lines_may_differ(self) -> None:
-        name = next(iter(image_refs.SEPARATE_LINES))
-        self.addon("one", compose(f"ghcr.io/fidonis/{name}:0.1.2@{DIGEST}"))
-        self.addon("two", compose(f"127.0.0.1:57500/unpublished/{name}:0.2.0-rc.2@{DIGEST}"))
-        self.assertEqual(self.run_check(), (0, ""))
+        name = "demo-server"
+        reason = "one add-on needs the 2 line, the other stays on 1 for a while"
+        with mock.patch.dict(image_refs.SEPARATE_LINES, {name: reason}):
+            self.addon("one", compose(f"ghcr.io/fidonis/{name}:1.0.2@{DIGEST}"))
+            self.addon("two", compose(f"ghcr.io/fidonis/{name}:2.0.0@{DIGEST}"))
+            self.assertEqual(self.run_check(), (0, ""))
+
+    def test_paperless_addons_share_one_mcp_line(self) -> None:
+        self.assertNotIn("paperless-mcp-rbac", image_refs.SEPARATE_LINES)
 
     def test_separate_lines_name_their_reason(self) -> None:
         for name, reason in image_refs.SEPARATE_LINES.items():

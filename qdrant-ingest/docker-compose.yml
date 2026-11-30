@@ -37,7 +37,7 @@ services:
   #  server refuses writes to its system collections.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-ingest:
-    image: ${QI_INGEST_IMAGE:-127.0.0.1:57500/unpublished/qdrant-ingest:0.3.1@sha256:38acb6118b5af95ad365c59000c4119eccfc33fc86a7b0c9eca76b21dd57767e}
+    image: ${QI_INGEST_IMAGE:-ghcr.io/fidonis/qdrant-ingest:0.3.1@sha256:f73c9caa8e07961e742e9abe5eea06cc590e879a347df578594789ed74c1fa7a}
     restart: unless-stopped
     # Jobs stop cooperatively between documents; give them room to finish.
     stop_grace_period: 60s

@@ -44,7 +44,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.5.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.0-rc.2` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.0` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.10-alpine` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.0-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
@@ -317,15 +317,6 @@ see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be na
 list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends its gate secret;
 0.1.1 sends none, and the gate refuses every call).
 
-**Before the 0.2.0 release of paperless-mcp-rbac.** Until it is published, the
-default of `PAPERLESS_MCP_IMAGE` is its signed release candidate `0.2.0-rc.2` from a
-local test registry (`127.0.0.1:57500/unpublished/`), pinned by digest. Hosts
-without that registry set `PAPERLESS_MCP_IMAGE` to an image they can pull.
-`python3 tools/image_refs.py release` refuses any test registry image and any
-release candidate tag; CI runs it for `main` and for every pull request into it,
-so the published `ghcr.io/fidonis/paperless-mcp-rbac:0.2.0@sha256:<digest>`
-replaces the candidate (in `docker-compose.yml`, `.env.example`, the manifest and
-the table above) before this add-on is released.
 
 ---
 

@@ -8,10 +8,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [2.2.0] - 2026-11-30
 
 ### Security
-- paperless-mcp-rbac 0.1.1 -> 0.1.2, a patch release of the same line on a
-  fixed base image; it removes every CRITICAL and HIGH finding with a fix of
-  0.1.1. Pinned by tag and digest; until 0.1.2 is published, the default is its
-  signed release candidate from a local test registry.
+- paperless-mcp-rbac 0.1.1 -> 0.2.0, the release the add-on `paperless` runs,
+  on a fixed base image and dependency set (Authlib, PyJWT, anyio, certifi,
+  cryptography and others raised for known vulnerabilities). Without
+  `PAPERLESS_GATE_SECRET_FILE`, which this add-on does not set, it sends no
+  gate header and authenticates with the bearer token alone, as 0.1 did. It
+  serves `describe_access` and `check_access`.
 
 ### Added
 - `exposes:` entry `paperless.documents`: the same tool server, audience and
@@ -47,6 +49,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
   manifest.
 
 ### Upgrade notes
+- paperless-mcp-rbac 0.2.0 refuses input outside the input schemas of the
+  catalog entry instead of correcting it, for example a `page_size` above 100
+  (clamped before), an `ordering` that is no field name or a `created` that is
+  no date. `get_notes`, `add_note` and `upload_document`, which failed on every
+  call with 0.1, answer `{id, notes}` and `{task_id}`; `download_document`
+  returns the file in base64 (hex before). The parameters of the tools are
+  unchanged.
 - After the upgrade the chat lists no Paperless tools until the operator runs
   `papaia-ctl addon chat allow paperless-connect` (README, "Chat access").
 - With an external identity provider: remove the `mcp-paperless-audience`

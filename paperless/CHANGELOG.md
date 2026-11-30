@@ -26,8 +26,9 @@ index digest.
   2026-11-24): it removes the Kerberos and zlib findings; the Go runtime of
   `gosu` and zstd remain. No newer 18.x release exists.
 - Valkey 9-alpine -> 9.2.0-alpine, without findings.
-- paperless-mcp-rbac 0.1.1 -> 0.2.0-rc.2, the candidate of 0.2.0 rebuilt on a
-  fixed base image, from the local test registry until 0.2.0 is published.
+- paperless-mcp-rbac 0.1.1 -> 0.2.0, on a fixed base image and dependency set
+  (Authlib, PyJWT, anyio, certifi, cryptography and others raised for known
+  vulnerabilities).
 - The document converters send no requests any more. An HTML document sent
   to Gotenberg's Office route made LibreOffice fetch a style sheet it named,
   from any address Gotenberg reached (the add-on network, the metadata
@@ -105,6 +106,13 @@ index digest.
   The core writes the proxy's gate secret and the name list
   (`papaia-ctl realm sync`, also run on every `start`), and the proxy host
   now points at the gate (`paperless:8001`).
+- paperless-mcp-rbac 0.2.0 refuses input outside the input schemas of the
+  catalog entry instead of correcting it, for example a `page_size` above 100
+  (clamped before), an `ordering` that is no field name or a `created` that is
+  no date. `get_notes`, `add_note` and `upload_document`, which failed on every
+  call with 0.1, answer `{id, notes}` and `{task_id}`; `download_document`
+  returns the file in base64 (hex before). The parameters of the tools are
+  unchanged.
 - `PAPERLESS_EXT_PORT` is no longer read and can be removed from the add-on's
   `.env`; a bookmark or script that used the published port goes through the
   proxy host instead.

@@ -38,16 +38,13 @@ variable in `<papaia-config>/addons/qdrant/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Qdrant](https://github.com/qdrant/qdrant) | `v1.20.2` | primary | `QDRANT_IMAGE` |
-| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.3.1` | primary | `QDRANT_MCP_IMAGE` |
+| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.4.3` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
 
-**Before the 0.3.1 release of qdrant-mcp-rbac.** Until it is published, the default of
-`QDRANT_MCP_IMAGE` is its signed release candidate `0.3.1` from a local test registry
-(`127.0.0.1:57500/unpublished/`), pinned by digest; it carries the security
-fixes of this version. The add-on `qdrant-connect` pins the same reference. Hosts without that registry set `QDRANT_MCP_IMAGE` to an
-image they can pull. `python3 tools/image_refs.py release` refuses any test
-registry image, so the published `ghcr.io/fidonis/qdrant-mcp-rbac:0.3.1@sha256:<digest>`
-replaces the candidate before this add-on is released.
+The add-on `qdrant-connect` pins the same `qdrant-mcp-rbac` reference, so one scan and one
+upgrade cover both. From 0.4.0 on the server rejects a bearer token without an `exp` or an `aud`
+claim (Keycloak sets both) and warns when `QDRANT_JWT_SECRET` is shorter than 32 bytes; the
+generated value has 48.
 
 ---
 

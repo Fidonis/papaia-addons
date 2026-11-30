@@ -81,13 +81,9 @@ variable in `<papaia-config>/addons/qdrant-ingest/.env` to run another one.
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `QI_TIKA_IMAGE` |
 <!-- components:end -->
 
-**Before the 0.3.1 release of qdrant-ingest.** Until it is published, the default of
-`QI_INGEST_IMAGE` is its signed release candidate `0.3.1` from a local test registry
-(`127.0.0.1:57500/unpublished/`), pinned by digest; it carries the security
-fixes of this version. Hosts without that registry set `QI_INGEST_IMAGE` to an
-image they can pull. `python3 tools/image_refs.py release` refuses any test
-registry image, so the published `ghcr.io/fidonis/qdrant-ingest:0.3.1@sha256:<digest>`
-replaces the candidate before this add-on is released.
+**qdrant-ingest 0.3.1** is a security release of the 0.3 line, which keeps the operator web
+interface this add-on publishes. The 1.x releases removed that interface and are not used
+here.
 
 ---
 

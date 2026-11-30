@@ -8,14 +8,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [2.1.1] - 2026-11-30
 
 ### Security
-- qdrant-mcp-rbac 0.3.0 -> 0.3.1, a patch release of the same line on a fixed
-  base image and dependency set; it removes every CRITICAL and HIGH finding with
-  a fix of 0.3.0. Pinned by tag and digest; until 0.3.1 is published, the
-  default is its signed release candidate from a local test registry, the same
-  reference as in the add-on `qdrant`.
+- qdrant-mcp-rbac 0.3.0 -> 0.4.3, the newest release, the same reference as
+  in the add-on `qdrant`: a fixed base image (0.4.3) and dependencies (0.4.1:
+  Authlib for CVE-2026-96760, certifi). Its tools and configuration are those
+  of 0.3.0.
 
 ### Upgrade notes
-- Nothing to do: configuration, environment and behaviour are unchanged.
+- Configuration and environment are unchanged.
+- qdrant-mcp-rbac 0.4 rejects a bearer token without an `exp` or an `aud`
+  claim (accepted by 0.3); tokens of the bundled Keycloak carry both; check the tokens of an external identity provider.
+- It warns when `QDRANT_MCP_QDRANT_JWT_SECRET` is shorter than 32 bytes; it must equal the api-key of your Qdrant, so a longer value means a new key there too.
 
 ## [2.1.0] - 2026-11-28
 

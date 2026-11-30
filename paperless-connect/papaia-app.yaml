@@ -28,7 +28,7 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.1.2"
+    version: "0.2.0"
     source: https://github.com/Fidonis/paperless-mcp-rbac
 
 networks:

@@ -26,10 +26,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [2.1.0] - 2026-11-24
 
 ### Security
-- qdrant-ingest 0.3.0 -> 0.3.1, a patch release of the same line on a fixed
-  base image and dependency set; it removes every CRITICAL and HIGH finding with
-  a fix of 0.3.0. Pinned by tag and digest; until 0.3.1 is published, the
-  default is its signed release candidate from a local test registry.
+- qdrant-ingest 0.3.0 -> 0.3.1, a security release of the 0.3 line, which
+  keeps the operator web interface (the 1.x releases removed it): fixed
+  dependencies (Authlib, PyJWT, certifi, dnspython, mcp, joserfc, urllib3),
+  rclone 1.76.0 and a fixed base image. Pinned by tag and digest.
 - Apache Tika 3.2.3.0 -> 3.3.3.1, the same reference as in the add-on
   `paperless`. 3.2.3.0 is the newest 3.2 release and has 15 CRITICAL and HIGH
   findings with a fix; 3.3.3.1 leaves 4 (cxf-core, jetty-http,

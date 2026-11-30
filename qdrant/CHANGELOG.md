@@ -12,10 +12,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   findings with a fix of v1.19.0 (v1.19.2, the newest patch, still has 16 of
   them, 2 critical); v1.20.2 leaves one (zlib1g, see
   `security/exceptions.yaml`).
-- qdrant-mcp-rbac 0.3.0 -> 0.3.1, a patch release of the same line on a fixed
-  base image and dependency set. Until 0.3.1 is published, the default is its
-  signed release candidate from a local test registry, the same reference as in
-  the add-on `qdrant-connect`.
+- qdrant-mcp-rbac 0.3.0 -> 0.4.3, the newest release, the same reference as
+  in the add-on `qdrant-connect`: a fixed base image (0.4.3) and dependencies (0.4.1:
+  Authlib for CVE-2026-96760, certifi). Its tools and configuration are those
+  of 0.3.0.
 
 ### Upgrade notes
 - Configuration and environment are unchanged, and the existing storage volume
@@ -25,6 +25,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Qdrant upgrades one minor version at a time: an installation still on a
   version older than v1.19 first moves to the previous add-on version.
 - Qdrant v1.20 writes log timestamps in the time zone of `TZ` (UTC when unset).
+- qdrant-mcp-rbac 0.4 rejects a bearer token without an `exp` or an `aud`
+  claim (accepted by 0.3); tokens of the bundled Keycloak carry both.
+- It warns when `QDRANT_JWT_SECRET` is shorter than 32 bytes; the value generated on install has 48.
 
 ## [2.1.0] - 2026-11-28
 

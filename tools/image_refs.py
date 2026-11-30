@@ -10,7 +10,8 @@ Each `${VAR:-ref}` default in an add-on's `docker-compose.yml` must read
 * the digest is the sha256 of the image index the tag pointed to when it was
   pinned, so a re-pushed tag cannot change what an installation pulls;
 * an image that several add-ons use (tika in paperless and qdrant-ingest,
-  qdrant-mcp-rbac in qdrant and qdrant-connect) is pinned to the same
+  paperless-mcp-rbac in paperless and paperless-connect, qdrant-mcp-rbac in
+  qdrant and qdrant-connect) is pinned to the same
   reference in each of them, so one scan and one upgrade cover all of them.
   Images are matched by name (the last path segment), so a release candidate
   from a test registry and the published image of the same name count as
@@ -56,12 +57,7 @@ EXCLUDED = {
 }
 
 # Images that add-ons pin on different release lines on purpose, with the reason.
-SEPARATE_LINES = {
-    "paperless-mcp-rbac": (
-        "paperless needs the 0.2 line, which sends the gate header of its loopback "
-        "gate; paperless-connect keeps the 0.1 line until it moves to that gate"
-    ),
-}
+SEPARATE_LINES: dict[str, str] = {}
 
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 NAME = re.compile(

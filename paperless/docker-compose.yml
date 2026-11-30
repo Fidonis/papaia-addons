@@ -204,10 +204,9 @@ services:
   #  OIDC_ISSUER via extra_hosts.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-mcp:
-    # Release candidate of paperless-mcp-rbac 0.2.0 from a local test
-    # registry, pinned by its digest; `tools/image_refs.py release` refuses
-    # it, so the published 0.2.0 replaces it before this add-on is released.
-    image: ${PAPERLESS_MCP_IMAGE:-127.0.0.1:57500/unpublished/paperless-mcp-rbac:0.2.0-rc.2@sha256:d417014920e674bffb5fe08cacddd5737876d2d0e0cf32ecbd0d52b9a4c6b1fa}
+    # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
+    # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.0@sha256:336d4bd3bf7d79c533fe22c8794c79f65d1463b215e69cfd1f2397286ffb2afb}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}

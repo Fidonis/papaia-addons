@@ -24,6 +24,7 @@ class RootMarkdownTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         touch(self.root / "README.md")
         touch(self.root / "CHANGELOG.md")
+        touch(self.root / "AGENTS.md")
         touch(self.root / "LICENSE")
         (self.root / "addon").mkdir()
         touch(self.root / "addon" / "README.md")

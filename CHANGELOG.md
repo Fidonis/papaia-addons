@@ -55,9 +55,9 @@ the other add-ons keep their minimum core.
   `mcp-paperless`. `paperless` drops its host port (`PAPERLESS_EXT_PORT`)
   and `KC_MCP_PAPERLESS_CLIENT_SECRET`. The knowledge source
   `paperless.docs` reaches the archive over `mcp-paperless`.
-- The contributor documentation moved to `docs/development.md`; the
-  repository root holds only `README.md` and `CHANGELOG.md`
-  (`tools/root_markdown.py`).
+- The contributor documentation moved to `docs/development.md`; besides
+  `README.md` and `CHANGELOG.md` the repository root keeps only a short
+  contributor guide that points there (`tools/root_markdown.py`).
 - The `requires:` comments of every delivered manifest name their
   generations in the wording of the core's `ADDON_API` table.
 - **CI tool set on the final papaia-kit 0.1.0**, the kit's first release

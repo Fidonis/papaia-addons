@@ -2,8 +2,9 @@
 """Fail when the repository root holds a Markdown file other than the allowed ones.
 
 The root carries only the files a reader of the catalog needs first:
-README.md and CHANGELOG.md. Contributor and development documentation
-lives under docs/, add-on documentation next to each add-on.
+README.md, CHANGELOG.md and the short contributor guide that points to
+docs/development.md. Contributor and development documentation lives under
+docs/, add-on documentation next to each add-on.
 
 Usage: python tools/root_markdown.py [ROOT]
 
@@ -17,7 +18,7 @@ import argparse
 import sys
 from pathlib import Path
 
-ALLOWED = frozenset({"CHANGELOG.md", "README.md"})
+ALLOWED = frozenset({"AGENTS.md", "CHANGELOG.md", "README.md"})
 MARKDOWN_SUFFIXES = frozenset({".md", ".markdown", ".mdown", ".mkd", ".mdx"})
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 

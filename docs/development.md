@@ -45,7 +45,7 @@ papaia-addons/
 │   ├── catalogue.py           # Checks, pins, verifies and fetches the entries of catalogue.yaml
 │   ├── components.py          # Keeps component versions, .env.example and README tables equal to Compose; checks manifests and changelogs
 │   ├── exposes.py             # Holds the `exposes:` section to the add-on directory; compares generation comments with the core
-│   ├── root_markdown.py       # Allows only README.md and CHANGELOG.md as Markdown files at the repository root
+│   ├── root_markdown.py       # Allows only README.md, CHANGELOG.md and the short contributor guide as Markdown files at the repository root
 │   ├── image_refs.py          # Every image default pinned by tag and digest
 │   ├── scan_gate.py           # Decides a Trivy report against security/exceptions.yaml; writes no-fix.txt and the step summary
 │   ├── release_line.py        # Refuses a release while an exception entry is pending
@@ -192,7 +192,7 @@ shellcheck --severity=warning <script>
 - **PHP** (`mediawiki/runtime/`): tabs, following the MediaWiki coding conventions the code extends
 - **Manifests and changelogs**: `python tools/components.py check` also validates each manifest against its add-on directory and each `CHANGELOG.md` (see the contracts above)
 - **Component versions**: `python tools/components.py check` must pass; after changing an image tag in a Compose file, run `python tools/components.py fix` instead of editing the manifest, `.env.example` and README by hand. The unit tests run with `python -m unittest discover -s tools`
-- **Repository root**: the only Markdown files at the root are `README.md` and `CHANGELOG.md`; `python tools/root_markdown.py` fails for any other, and CI runs it. Further documentation goes under `docs/` or into the add-on directory it belongs to
+- **Repository root**: the only Markdown files at the root are `README.md`, `CHANGELOG.md` and the short contributor guide that points to this document; `python tools/root_markdown.py` fails for any other, and CI runs it. Further documentation goes under `docs/` or into the add-on directory it belongs to
 - **Image pins**: `python tools/image_refs.py check` (see the pin policy below)
 - The CI tool set is pinned in `tools/ci/uv.lock`; run any of the above through it with `UV_PROJECT=tools/ci uv run --locked <command>` to use the exact CI versions (ruff, yamllint, PyYAML, papaia-kit)
 - **papaia-kit**: the repository vendors one published kit release, `vendor/papaia-kit/<version>/` with the release wheel and its `LICENSE`. `kit.lock` names the version, the kit commit, its `source_date_epoch` and the wheel's sha256 exactly as the kit's release record (`SHA256SUMS`) states them; `tools/ci/pyproject.toml` pins the same version with the wheel as path source and `tools/ci/uv.lock` carries its sha256, so CI installs nothing else. To move to a new kit release, replace the folder with the release files, update `kit.lock`, the pin and the path in `tools/ci/pyproject.toml`, run `uv lock` in `tools/ci` and the expected record in `tools/test_kit_lock.py`, which also fails when a file outside the changelogs names another kit version. The mediawiki image label `de.fidonis.platform-kit` is read from `kit.lock`

@@ -1,5 +1,5 @@
 name: paperless-connect
-version: 2.0.1
+version: 2.1.0
 addon_repo: papaia-addon-paperless-connect
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -478,3 +478,42 @@ exposes:
     # them in its own records of processing (README, Personal data).
     storage:
       personal_data: false
+
+# Knowledge sources this add-on contributes to the knowledge-map profile
+# (addon_api 6, ADR 0014, 0015). The same source as the `paperless` add-on
+# declares, under the same id: the two add-ons are mutually exclusive, and an
+# operator switching between them keeps the overrides and governance records
+# of the entry. Rendered only while that profile is active; operators refine
+# topics and delimitations in overlay/knowledge-map/overrides.yaml. The source
+# is reached over the chat entry `mcp-paperless`, which the chat has only
+# after the operator's opt-in (README, "Chat access"); until then the map
+# lists the path as not connected. `key_tools` are operations of
+# `paperless.documents` above, which the core checks. `not_covered` carries no
+# `instead` redirects: the sources that hold that content belong to other
+# add-ons that may not be installed, so the overrides add them where they are.
+knowledge:
+  sources:
+    - id: paperless.docs
+      system: "Document archive (Paperless-ngx)"
+      access:
+        - via: mcp
+          target: mcp-paperless
+          key_tools: [search_documents, get_document]
+      coverage: >-
+        The scanned and filed originals in the connected Paperless-ngx
+        instance: invoices, contracts, letters, receipts and other documents
+        with their tags and correspondents. The place where "show me the
+        actual document" is answered.
+      topics:
+        - {id: docs.archive, label: "Filed documents", synonyms: [scans, originals, PDF]}
+        - {id: finance.receipts, label: "Invoices & receipts"}
+      not_covered:
+        - {what: "process documentation or how-tos"}
+        - {what: "customer master data or tickets"}
+      example_queries:
+        - "find the signed contract with supplier X"
+        - "show the invoice from March"
+      counter_examples:
+        - "how does our approval process work"
+      required_roles: []
+      source_of_truth_for: [docs.archive]

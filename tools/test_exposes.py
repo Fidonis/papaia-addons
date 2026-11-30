@@ -658,9 +658,11 @@ class PaperlessConnectTests(unittest.TestCase):
 
     def test_changelog_names_the_chat_opt_in_walkthrough(self) -> None:
         changelog = (self.path / "CHANGELOG.md").read_text(encoding="utf-8")
-        unreleased = changelog[changelog.index("## [Unreleased]"):changelog.index("## [2.0.1]")]
-        self.assertIn("papaia-ctl addon chat revoke paperless-connect", unreleased)
-        self.assertIn("second host account", unreleased)
+        # The newest section: Unreleased, or the version that carries the opt-in.
+        start = changelog.index("\n## [") + 1
+        newest = changelog[start:changelog.index("\n## [", start)]
+        self.assertIn("papaia-ctl addon chat revoke paperless-connect", newest)
+        self.assertIn("second host account", newest)
 
 
 class RepositoryTests(unittest.TestCase):

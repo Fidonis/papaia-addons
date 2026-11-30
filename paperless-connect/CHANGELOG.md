@@ -7,6 +7,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Security
+- paperless-mcp-rbac 0.1.1 -> 0.1.2, a patch release of the same line on a
+  fixed base image; it removes every CRITICAL and HIGH finding with a fix of
+  0.1.1. Pinned by tag and digest; until 0.1.2 is published, the default is its
+  signed release candidate from a local test registry.
+
 ### Added
 - `exposes:` entry `paperless.documents`: the same tool server, audience and
   operations as the `paperless` add-on, with data classes, `header_identity:
@@ -29,6 +35,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   LibreChat entry, no `librechat` audience mapper and no Keycloak client, and no
   longer attaches `librechat` to its network. The chat reaches it only after
   the operator allows it with `papaia-ctl addon chat allow paperless-connect`.
+- The knowledge source `paperless.docs` reaches the archive over the chat entry
+  `mcp-paperless` (an `access` path with the key tools `search_documents` and
+  `get_document`, which the core checks against `paperless.documents`). Until
+  the operator's opt-in the knowledge map lists that path as not connected.
 
 ### Removed
 - `integration/ai/librechat/librechat.yaml`,
@@ -43,23 +53,25 @@ operator has to do by hand are listed under `### Upgrade notes`.
   mapper from the `librechat` client, and the `Paperless` entry from a
   hand-maintained `librechat.yaml`, if you added them for an earlier version.
 
-## [2.0.1] - 2026-11-24
+## [2.1.0] - 2026-11-28
 
-### Security
-- paperless-mcp-rbac 0.1.1 -> 0.1.2, a patch release of the same line on a
-  fixed base image; it removes every CRITICAL and HIGH finding with a fix of
-  0.1.1. Pinned by tag and digest; until 0.1.2 is published, the default is its
-  signed release candidate from a local test registry.
+### Added
+- A knowledge source `paperless.docs` for the core's knowledge-map profile
+  (add-on API 6, papaia 1.9.0 or newer). Older cores ignore it.
+  It is the same source the `paperless` add-on declares, so the map no
+  longer lists the `Paperless` MCP server as undeclared.
+- `PAPERLESS_MCP_HOST` is documented in `.env.example`.
 
-### Upgrade notes
-- Nothing to do: configuration, environment and behaviour are unchanged.
+### Changed
+- The README states that `paperless-connect` and `paperless` are mutually
+  exclusive. Installed together, the knowledge-map render stops on the
+  duplicate source id.
 
 ## [2.0.0] - 2026-10-24
 
 ### Added
 - `components` in the manifest, naming the software the add-on bundles
   (paperless-mcp-rbac 0.1.1).
-- `PAPERLESS_MCP_HOST` is documented in `.env.example`.
 
 ### Changed
 - **Breaking:** the Docker bridge is scoped to the deployment,

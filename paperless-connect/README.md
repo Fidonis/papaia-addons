@@ -366,6 +366,10 @@ docker compose -f addons/paperless-connect/docker-compose.yml down
 
 ## Known limitations
 
+- **Mutually exclusive with the `paperless` add-on.** Both declare the catalog entry
+  `paperless.documents` with the audience `mcp-paperless`, the same `paperless-mcp` service
+  name and the knowledge-map source `paperless.docs`; the core refuses an installation with
+  both. Run one or the other.
 - **External identity provider:** the client `mcp-paperless` is created by hand (step 2
   above), and so are the chat relay's scope `aud-mcp-paperless` and its exchange rights for
   the chat opt-in.

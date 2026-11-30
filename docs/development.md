@@ -105,7 +105,7 @@ Through `tools/exposes.py` it also checks that no manifest carries `@UNDECIDED@`
 
 ### The module catalogue (`catalogue.yaml`)
 
-Studio (`papaia-studio`), Data (`papaia-data`), Flow (`papaia-flow`), the assistant (`papaia-assist`) and the SQL Server source (`mssql-mcp`) ship their add-on bundle in their own repository under `deploy/papaia-addon/`. `catalogue.yaml` (schema `papaia.addon-catalogue/1`) lists them; an entry never names an add-on directory of this repository.
+Studio (`papaia-studio`), Data (`papaia-data`), Flow (`papaia-flow`) and the assistant (`papaia-assist`) ship their add-on bundle in their own repository under `deploy/papaia-addon/`. `catalogue.yaml` (schema `papaia.addon-catalogue/1`) lists them; an entry never names an add-on directory of this repository.
 
 | Field | Meaning |
 |---|---|

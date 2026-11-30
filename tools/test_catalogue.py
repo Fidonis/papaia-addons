@@ -17,7 +17,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-MODULES = {"papaia-studio", "papaia-data", "papaia-flow", "papaia-assist", "mssql-mcp"}
+MODULES = {"papaia-studio", "papaia-data", "papaia-flow", "papaia-assist"}
 
 MANIFEST = """\
 name: demo-module
@@ -119,7 +119,7 @@ class RepositoryCatalogueTests(unittest.TestCase):
     def test_catalogue_passes_the_check(self) -> None:
         self.assertEqual(catalogue.check(REPO_ROOT), [])
 
-    def test_catalogue_lists_the_five_modules(self) -> None:
+    def test_catalogue_lists_the_four_modules(self) -> None:
         names = {item["name"] for item in self.doc["entries"]}
         self.assertEqual(names, MODULES)
 

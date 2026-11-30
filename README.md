@@ -19,8 +19,8 @@ deployment.
 
 ## Modules in their own repositories
 
-Studio, Data, Flow, the assistant and the SQL Server source keep their add-on
-bundle in their own repository (`deploy/papaia-addon/`). They are listed in
+Studio, Data, Flow and the assistant keep their add-on bundle in their own
+repository (`deploy/papaia-addon/`). They are listed in
 [`catalogue.yaml`](catalogue.yaml), each pinned to one bundle by version, full
 commit and bundle digest:
 
@@ -30,7 +30,6 @@ commit and bundle digest:
 | `papaia-data` | Data | [`Fidonis/papaia-data`](https://github.com/Fidonis/papaia-data) |
 | `papaia-flow` | Flow | [`Fidonis/papaia-flow`](https://github.com/Fidonis/papaia-flow) |
 | `papaia-assist` | Assistant | [`Fidonis/papaia-assist`](https://github.com/Fidonis/papaia-assist) |
-| `mssql-mcp` | SQL Server source | [`Fidonis/mssql-mcp-rbac`](https://github.com/Fidonis/mssql-mcp-rbac) |
 
 `python tools/catalogue.py list` shows version, description and prerequisites
 of each entry. `python tools/catalogue.py fetch <name> --repo <clone> --into <dir>`

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The module catalogue: add-ons that live in their own repositories.
 
-Studio, Data, Flow, the assistant and the SQL source ship their add-on bundle in
-their own repository (`deploy/papaia-addon/`). `catalogue.yaml` at the root of
+Studio, Data, Flow and the assistant ship their add-on bundle in their own
+repository (`deploy/papaia-addon/`). `catalogue.yaml` at the root of
 this repository lists them, each pinned to one bundle:
 
 * `version`, `description`, `requires` are copied from the bundle's

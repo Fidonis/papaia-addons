@@ -55,15 +55,3 @@ entries:
       commit: "33aee2f219ac9703e47f7b11a521de5c86913af3"
       path: deploy/papaia-addon
     digest: "sha256:2e97c42480cf931a66ed25a413441c50a50aa345bac6c62c6ccf0d61c62a4540"
-  - name: mssql-mcp
-    title: "SQL Server source"
-    version: "0.1.0"
-    description: "SQL Server source: OIDC MCP server with rights enforced by the database"
-    requires:
-      addon_api: [12]
-      papaia_compat: ">=1.10.0"
-    source:
-      repo: https://github.com/Fidonis/mssql-mcp-rbac.git
-      commit: "233c54c5997660d7e3fa3e88d59d6a70d03c8164"
-      path: deploy/papaia-addon
-    digest: "sha256:13e6d1e21b6bb3e5b1282a3a20065291311e6189798c1e82f9f72dca177960fc"

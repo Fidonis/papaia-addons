@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [2.2.0] - 2026-11-30
+## [2.2.0] - 2026-12-01
 
 ### Security
 Every moved image was scanned on linux/amd64 and linux/arm64 (Trivy
@@ -31,13 +31,20 @@ index digest.
 - PostgreSQL 18 -> 18.7 on the current digest of that tag (rebuilt
   2026-11-24): it removes the Kerberos and zlib findings; the Go runtime of
   `gosu` and zstd remain. No newer 18.x release exists.
-- Valkey 9-alpine -> 9.2.0-alpine, without findings.
+- Valkey 9-alpine -> 9.2.0-alpine. Its OpenSSL 3.5.9-r1 has one HIGH
+  finding since 2026-12-01, CVE-2026-124709 (a denial of service of the QUIC
+  server of OpenSSL), fixed in 3.5.9-r2 but in no Valkey image yet
+  (9.2.1-alpine neither); it is listed in `security/exceptions.yaml` for at
+  most 14 days. The broker serves neither TLS nor QUIC.
 - `paperless-gate` runs nginx 1.31.10-alpine-slim, which carries no libxml2:
   the alpine variant of the same release ships libxml2 2.13.9-r3 with six
   HIGH findings that have a fix (CVE-2026-11979, CVE-2026-86138,
   CVE-2026-86139, CVE-2026-86140, CVE-2026-86142, CVE-2026-86143), also in
   its current rebuild. The gate needs only the nginx core and the busybox
-  tools of the image.
+  tools of the image. Its OpenSSL 3.5.9-r1 has the same QUIC finding
+  CVE-2026-124709, which no nginx image fixes yet; it is listed in
+  `security/exceptions.yaml` for at most 14 days. The gate listens on plain
+  HTTP only.
 - paperless-mcp-rbac 0.1.1 -> 0.2.0, on a fixed base image and dependency set
   (Authlib, PyJWT, anyio, certifi, cryptography and others raised for known
   vulnerabilities).

@@ -10,7 +10,7 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
-## [1.4.0] - 2026-11-30
+## [1.4.0] - 2026-12-01
 
 Needs papaia 1.10.0 for `paperless` and `paperless-connect` (add-on API 12);
 the other add-ons keep their minimum core.
@@ -106,11 +106,17 @@ the other add-ons keep their minimum core.
   `PAPERLESS_ALLOWED_HOSTS`), Apache Tika 3.4.0.0 (`paperless` 2.2.0,
   `qdrant-ingest` 2.1.1; no CRITICAL or HIGH finding left), the current
   digest of PostgreSQL 18.7, and MediaWiki MCP Server 0.21.0 by its digest
-  (`mediawiki` 1.1.1). Gotenberg 8.40.0, MariaDB 11.8.9 and Qdrant v1.20.2 stay
-  on the newest release of their line. `security/exceptions.yaml` is rewritten
+  (`mediawiki` 1.1.1). Gotenberg 8.40.0 and MariaDB 11.8.9 stay on the newest
+  release of their line, Qdrant on v1.20.2: v1.20.3 of 2026-12-01 fixes none
+  of its React Router findings. `security/exceptions.yaml` is rewritten
   for these pins: one entry per remaining finding, none for a finding that is
   gone; the security officer countersigned the entries of the third-party
-  images on 2026-11-25. `tools/test_scan_gate.py` checks that every entry
+  images on 2026-11-25. Nine entries of 2026-12-01, countersigned the same
+  day, list CVE-2026-124709 in the OpenSSL of nginx, Valkey and MediaWiki MCP
+  Server (a denial of service of the QUIC server, which none of them runs)
+  and two React Router findings of the Qdrant dashboard that need server
+  rendering; no upstream build ships these fixes yet.
+  `tools/test_scan_gate.py` checks that every entry
   names the pinned tag it was reviewed for and that no id, package and image
   appears twice. The gate of `paperless` runs nginx 1.31.10-alpine-slim,
   without the libxml2 findings of the alpine variant.

@@ -5,13 +5,17 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [2.2.0] - 2026-11-30
+## [2.2.0] - 2026-12-01
 
 ### Security
 - Qdrant v1.19.0 -> v1.20.2. No v1.19 release removes the CRITICAL and HIGH
   findings with a fix of v1.19.0 (v1.19.2, the newest patch, still has 16 of
-  them, 2 critical); v1.20.2 leaves one (zlib1g, see
-  `security/exceptions.yaml`).
+  them, 2 critical); v1.20.2 leaves two in Debian packages (zlib1g,
+  libzstd1) and, since 2026-12-01, two in React Router of the web dashboard
+  (CVE-2026-139995, CVE-2026-139996). Both need server-side rendering, which
+  the dashboard, a single-page app served as static files, does not use;
+  v1.20.3 of 2026-12-01 fixes neither. All are listed in
+  `security/exceptions.yaml` for at most 14 days.
 - qdrant-mcp-rbac 0.3.0 -> 0.5.0, the newest release, the same reference as
   in the add-on `qdrant-connect`: a fixed base image (0.4.3) and dependencies (0.4.1:
   Authlib for CVE-2026-96760, certifi). The configuration is that of 0.3.0;

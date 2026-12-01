@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [1.1.1] - 2026-11-30
+## [1.1.1] - 2026-12-01
 
 ### Security
 - The wiki image is rebuilt on the current digest of MediaWiki 1.43.11, the
@@ -38,7 +38,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   The remaining findings of the MCP server (undici, brace-expansion in the
   bundled Node.js dependencies) are fixed upstream, but no MediaWiki MCP
   Server release ships the fixes yet; they stay listed in
-  `security/exceptions.yaml`.
+  `security/exceptions.yaml`. Since 2026-12-01 its OpenSSL 3.5.9-r0 also has
+  CVE-2026-124709 (a denial of service of the QUIC server of OpenSSL), fixed
+  in 3.5.9-r2. 0.22.0, the newest release, ships neither that nor the Node.js
+  fixes, so 0.21.0 stays and the finding is listed as well; the server speaks
+  plain HTTP behind the wiki's `/mcp` proxy.
 
 ### Upgrade notes
 - Configuration, environment, ports, networks, user and the database volume

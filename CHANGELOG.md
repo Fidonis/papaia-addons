@@ -17,12 +17,13 @@ the other add-ons keep their minimum core.
 
 ### Added
 - **Module catalogue** (`catalogue.yaml`, schema `papaia.addon-catalogue/1`):
-  Studio (`papaia-studio`), Data (`papaia-data`), Flow (`papaia-flow`) and
-  the assistant (`papaia-assist`), add-ons that keep their bundle in their own
-  repository, each pinned by version, full commit and SHA-256 bundle digest.
+  the list of add-ons that keep their bundle in their own repository, each
+  pinned by version, full commit and SHA-256 bundle digest.
   `tools/catalogue.py` checks, lists, pins, verifies and fetches the entries
   and compares them with the core's compatibility matrix;
-  `components.py check` runs its check.
+  `components.py check` runs its check. This release ships the catalogue
+  without entries: the module entries (Studio, Data, Flow and the assistant)
+  follow with the module wave.
 - **`exposes:` for `paperless` and `paperless-connect`** (add-on API 7): the
   MCP server of both add-ons described once as the catalog entry
   `paperless.documents`, with every operation, its effect, input schema and

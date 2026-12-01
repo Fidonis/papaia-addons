@@ -77,9 +77,13 @@ variable in `<papaia-config>/addons/qdrant-ingest/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [qdrant-ingest](https://github.com/Fidonis/qdrant-ingest) | `0.3.0` | primary | `QI_INGEST_IMAGE` |
-| [Apache Tika](https://tika.apache.org) | `3.2.3.0` | sidecar | `QI_TIKA_IMAGE` |
+| [qdrant-ingest](https://github.com/Fidonis/qdrant-ingest) | `0.3.1` | primary | `QI_INGEST_IMAGE` |
+| [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `QI_TIKA_IMAGE` |
 <!-- components:end -->
+
+**qdrant-ingest 0.3.1** is a security release of the 0.3 line, which keeps the operator web
+interface this add-on publishes. The 1.x releases removed that interface and are not used
+here.
 
 ---
 

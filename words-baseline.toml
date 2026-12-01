@@ -1,0 +1,41 @@
+# Frozen baseline of `papaia-kit repo words` for this repository.
+#
+# Each entry is one place that already held a denied term when the baseline
+# was frozen: the file (relative to the repository root), the term as found,
+# the SHA-256 fingerprint of the line text without surrounding white space,
+# the number of hits of this term on lines with this text in that file
+# (`count`, default 1; a line that holds the term twice counts twice) and the
+# reason. A listed hit passes, also after its line moved; any other hit fails.
+# An entry whose hit disappeared fails as stale until it is removed.
+#
+# The file is written once with `repo words --write-baseline`. Removing an
+# entry needs no review; adding or changing one does, in its own reviewed
+# change with a reason for that place.
+
+version = 1
+
+[[entry]]
+path = "docs/development.md"
+term = "agents"
+fingerprint = "b4e1c8aff169bf89152272e6eaa007ef3296807f7963a1dbd544ca15e9a43d76"
+count = 2
+reason = "Manifest field table: the chat content directories and example file of the core's add-on API generation 4 under their real names; names in the product, no tool."
+
+[[entry]]
+path = "docs/development.md"
+term = "agent"
+fingerprint = "b4e1c8aff169bf89152272e6eaa007ef3296807f7963a1dbd544ca15e9a43d76"
+count = 3
+reason = "Manifest field table: the chat content directories and example file of the core's add-on API generation 4 under their real names; names in the product, no tool."
+
+[[entry]]
+path = "tools/root_markdown.py"
+term = "AGENTS"
+fingerprint = "b1089a44f1b1ff53884ec5acf44b7d76eb1506f163d566fd3002da8d788de639"
+reason = "Entry of the list of Markdown files allowed at the repository root; a file name, no tool."
+
+[[entry]]
+path = "tools/test_root_markdown.py"
+term = "AGENTS"
+fingerprint = "07a5b82c58bdcff66825af44c80b97482679284e70e1c6cf6f9619c733747c24"
+reason = "The test seeds the Markdown files allowed at the root; a file name, no tool."

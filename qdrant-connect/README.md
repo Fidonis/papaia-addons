@@ -33,8 +33,16 @@ variable in `<papaia-config>/addons/qdrant-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.3.0` | primary | `QDRANT_MCP_IMAGE` |
+| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.0` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
+
+The add-on `qdrant` pins the same `qdrant-mcp-rbac` reference, so one scan and one upgrade
+cover both. From 0.4.0 on the server rejects a bearer token without an `exp` or an `aud` claim
+(Keycloak sets both; check an external identity provider) and warns when
+`QDRANT_MCP_QDRANT_JWT_SECRET` is shorter than 32 bytes. From 0.5.0 on it also serves `describe_access` and `check_access`, admits a
+person whose roles carry no grant with an empty access list (no HTTP 403 `no_mapped_roles`),
+and refuses input outside the declared schemas (numbers sent as strings, oversized input) with
+`invalid_input: <field>: <rule>`.
 
 ---
 

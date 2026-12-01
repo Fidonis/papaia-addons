@@ -10,7 +10,10 @@
 #   VisualEditor, Cite, ParserFunctions, WikiEditor  bundled with core
 #
 # Extensions are pinned to a commit on their REL1_43 branch rather than the
-# branch head, so two builds of the same tag produce the same image.
+# branch head, and both base images to the tag and the digest of their image
+# index, so two builds of the same tag start from the same layers. A rebuilt
+# upstream tag (new Debian packages under the same MediaWiki release) is
+# taken by moving the digest, together with a new add-on version.
 #
 # The image holds no add-on logic: LocalSettings.php, the entrypoint and the
 # OAuth bootstrap live in ../runtime and are mounted read-only by
@@ -18,9 +21,9 @@
 # without a new image. A change in this directory needs a new image tag:
 # <MediaWiki version>-<add-on version>, see papaia-app.yaml.
 # ═══════════════════════════════════════════════════════════════════════════
-FROM docker.io/library/composer:2.8.12 AS composer
+FROM docker.io/library/composer:2.8.12@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c AS composer
 
-FROM docker.io/library/mediawiki:1.43.11
+FROM docker.io/library/mediawiki:1.43.11@sha256:491be985fd966e97b7df2d2dbd1bb005fa5e26924693de22fc4c8e52c536357c
 
 ARG PLUGGABLEAUTH_REF=afec61097c7b08e0c67641cc9cb5ee27b2d627f7
 ARG OPENIDCONNECT_REF=975992f2978e11f66b1ad5fd64e005592ba2fec3
@@ -31,8 +34,51 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# hadolint ignore=DL3008
-RUN apt-get update \
+# Debian security updates that the base digest does not carry yet, each
+# raised to exactly the fixed version (no blanket upgrade). Drop a line once
+# the base image ships that version or a newer one. One comment line per pin
+# names the package, the version and the advisory it fixes
+# (tools/test_mediawiki_image.py holds the two lists together):
+#
+#   libzstd1  1.5.7+dfsg-1+deb13u1  CVE-2026-124851
+#
+# The build fails on purpose when a pin no longer applies: the Debian security
+# mirror keeps only the newest version of a package, and `--only-upgrade` to a
+# version older than the one in the base digest would be a downgrade. Both
+# break a rebuild of an already released tag (and the compose `build:`
+# fallback), instead of silently taking a different package set than the one
+# that was scanned. So the pins move with every rebuild: re-pin each line to
+# the current fixed version or drop it, and remove the whole block at the next
+# wiki base image bump that carries these versions.
+ARG DEBIAN_SECURITY_UPGRADES="\
+libzstd1=1.5.7+dfsg-1+deb13u1"
+
+# PHP packages of the vendor directory of MediaWiki core (/var/www/html/vendor)
+# with a published security fix that the MediaWiki release does not ship yet,
+# each raised to exactly the fixed version (no other package is upgraded).
+# One comment line per pin names the package, the version and the advisory
+# it fixes; the entry itself (version, dist reference and sha1 checksum of the
+# archive) is in core-vendor.lock, which tools/test_mediawiki_image.py holds
+# to this list:
+#
+#   symfony/yaml  v5.4.57  CVE-2026-109413
+#
+# Composer installs the entries from that file alone: packagist is switched
+# off for the vendor directory, so an entry cannot resolve to anything else,
+# and the archive is checked against its checksum. Only the pinned packages
+# may change (`composer update <names>` without -w); a pin that needs another
+# package changed fails the build. No dev packages, scripts or plugins.
+# vendor/composer.json and composer.lock keep the result, so the installed
+# set stays reviewable in the image. Core's own composer.json names the same
+# exact versions, which MediaWiki's update.php checks the vendor directory
+# against (checkComposerLockUpToDate). Drop a line (and its entry) once the
+# MediaWiki release ships that version or a newer one.
+# PHP code in single quotes is meant to reach php unexpanded (SC2016).
+# hadolint ignore=DL3008,SC2016
+RUN --mount=type=bind,source=core-vendor.lock,target=/tmp/core-vendor.lock \
+    apt-get update \
+    && read -r -a upgrades <<< "$DEBIAN_SECURITY_UPGRADES" \
+    && apt-get install -y --no-install-recommends --only-upgrade "${upgrades[@]}" \
     && apt-get install -y --no-install-recommends git unzip \
     && fetch() { \
          git init -q "$2" \
@@ -48,6 +94,15 @@ RUN apt-get update \
          COMPOSER_ALLOW_SUPERUSER=1 composer install --working-dir="extensions/$ext" \
            --no-dev --no-interaction --no-progress --optimize-autoloader || exit 1; \
        done \
+    && export COMPOSER_ALLOW_SUPERUSER=1 \
+    && pins="$(php -r '$l = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); foreach ($l["packages"] as $p) { echo $p["name"], ":", ltrim($p["version"], "v"), " "; }' /tmp/core-vendor.lock)" \
+    && repo="$(php -r '$l = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); echo json_encode(["type" => "package", "package" => $l["packages"]], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);' /tmp/core-vendor.lock)" \
+    && read -r -a pins <<< "$pins" \
+    && composer config --working-dir=vendor --no-plugins repositories.packagist.org false \
+    && composer config --working-dir=vendor --no-plugins repositories.papaia-core-vendor "$repo" \
+    && composer require --working-dir=vendor --no-plugins --no-scripts --no-update "${pins[@]}" \
+    && composer update --working-dir=vendor --no-dev --no-scripts --no-plugins --no-audit --prefer-dist --no-interaction --no-progress "${pins[@]%%:*}" \
+    && composer require --no-plugins --no-scripts --no-update "${pins[@]}" \
     && rm /usr/local/bin/composer \
     && apt-get purge -y --auto-remove git unzip \
     && rm -rf /var/lib/apt/lists/* /root/.composer

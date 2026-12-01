@@ -1,11 +1,11 @@
 name: qdrant-ingest
-version: 2.0.0
+version: 2.1.1
 addon_repo: papaia-addon-qdrant-ingest
 requires:
-  # Contract generation this addon is built against; checked against the
+  # Contract generation this add-on is built against; checked against the
   # core's ADDON_API window by cores that support compatibility gating.
-  # 2: networks.app_network carries a ${PAPAIA_PROJECT:-papaia} template
-  # that the core resolves against its .env (needs a core serving addon_api 2).
+  # Meaning as in the core's table:
+  #   2  `networks.app_network` may be the `${PAPAIA_PROJECT:-papaia}-<name>-net` template
   addon_api: 2
 # Fallback axis for cores that do not read `requires` yet. 1.3.0 is the first
 # core serving addon_api 2 (deployment-scoped add-on networks).
@@ -21,14 +21,14 @@ components:
     role: primary
     kind: fidonis
     image_var: QI_INGEST_IMAGE
-    version: "0.3.0"
+    version: "0.3.1"
     source: https://github.com/Fidonis/qdrant-ingest
   - id: tika
     name: Apache Tika
     role: sidecar
     kind: upstream
     image_var: QI_TIKA_IMAGE
-    version: "3.2.3.0"
+    version: "3.4.0.0"
     source: https://tika.apache.org
 
 networks:

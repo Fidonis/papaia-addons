@@ -5,6 +5,63 @@ file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.0] - 2026-12-01
+
+### Security
+- paperless-mcp-rbac 0.1.1 -> 0.2.0, the release the add-on `paperless` runs,
+  on a fixed base image and dependency set (Authlib, PyJWT, anyio, certifi,
+  cryptography and others raised for known vulnerabilities). Without
+  `PAPERLESS_GATE_SECRET_FILE`, which this add-on does not set, it sends no
+  gate header and authenticates with the bearer token alone, as 0.1 did. It
+  serves `describe_access` and `check_access`.
+
+### Added
+- `exposes:` entry `paperless.documents`: the same tool server, audience and
+  operations as the `paperless` add-on, with data classes, `header_identity:
+  false` and `storage: {personal_data: false}`. The core creates the
+  resource-server client `mcp-paperless` from it.
+- README, "Chat access (operator opt-in)": the operator's steps to let the chat
+  use the archive through the core's chat relay. One host account runs
+  `papaia-ctl addon chat allow paperless-connect`, a second host account
+  approves it with the same command (the add-on writes and deletes), and
+  `papaia-ctl start` applies it. The section names what the chat then reaches:
+  the relay entry, a token for `mcp-paperless` only, every tool with its effect
+  and data class, and the cap `professional_secret`. It also explains how
+  `papaia-ctl addon chat revoke paperless-connect` withdraws it. The add-on
+  never receives the shared chat token, and the identity header still reaches
+  your Paperless only through your proxy.
+
+### Changed
+- **Breaking:** the add-on requires papaia 1.10.0 (`requires.addon_api: [12]`).
+- **Breaking:** the add-on stays outside the suite (`trust: addon`). It ships no
+  LibreChat entry, no `librechat` audience mapper and no Keycloak client, and no
+  longer attaches `librechat` to its network. The chat reaches it only after
+  the operator allows it with `papaia-ctl addon chat allow paperless-connect`.
+- The knowledge source `paperless.docs` reaches the archive over the chat entry
+  `mcp-paperless` (an `access` path with the key tools `search_documents` and
+  `get_document`, which the core checks against `paperless.documents`). Until
+  the operator's opt-in the knowledge map lists that path as not connected.
+
+### Removed
+- `integration/ai/librechat/librechat.yaml`,
+  `integration/infra/keycloak/librechat-audience-mapper.json` and
+  `integration/infra/keycloak/mcp-paperless.json`, and `integration:` in the
+  manifest.
+
+### Upgrade notes
+- paperless-mcp-rbac 0.2.0 refuses input outside the input schemas of the
+  catalog entry instead of correcting it, for example a `page_size` above 100
+  (clamped before), an `ordering` that is no field name or a `created` that is
+  no date. `get_notes`, `add_note` and `upload_document`, which failed on every
+  call with 0.1, answer `{id, notes}` and `{task_id}`; `download_document`
+  returns the file in base64 (hex before). The parameters of the tools are
+  unchanged.
+- After the upgrade the chat lists no Paperless tools until the operator runs
+  `papaia-ctl addon chat allow paperless-connect` (README, "Chat access").
+- With an external identity provider: remove the `mcp-paperless-audience`
+  mapper from the `librechat` client, and the `Paperless` entry from a
+  hand-maintained `librechat.yaml`, if you added them for an earlier version.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added

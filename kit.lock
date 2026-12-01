@@ -1,0 +1,15 @@
+# Vendored papaia-kit release used by the CI jobs of this repository
+# (word check, commit check, license check, manifest conformance).
+# version, commit, source_date_epoch and sha256 are those of the kit's
+# release record (SHA256SUMS of the release); the wheel is the kit's
+# reproducible release build of that commit. CI installs the wheel only
+# after its sha256 matches the entry below; tools/test_kit_lock.py checks
+# the file, the wheel and the locked tool set in tools/ci/uv.lock against
+# each other.
+version = "0.1.0"
+commit = "849e344064472d94a5c934170f58162ef296c94c"
+source_date_epoch = 1795592298
+
+[[files]]
+path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl"
+sha256 = "7ecccf90d47cce795a5b07712f9f4806839dcd0211aba71bf2f16eb6e7b1211e"

@@ -5,6 +5,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.1.1] - 2026-12-01
+
+### Security
+- qdrant-mcp-rbac 0.3.0 -> 0.5.0, the newest release, the same reference as
+  in the add-on `qdrant`: a fixed base image (0.4.3) and dependencies (0.4.1:
+  Authlib for CVE-2026-96760, certifi). The configuration is that of 0.3.0;
+  0.5.0 also serves `describe_access` and `check_access`, which the core's
+  catalog entry `qdrant.collections` declares, and checks every call against
+  the declared input schemas.
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+- qdrant-mcp-rbac 0.4 rejects a bearer token without an `exp` or an `aud`
+  claim (accepted by 0.3); tokens of the bundled Keycloak carry both; check
+  the tokens of an external identity provider.
+- It warns when `QDRANT_MCP_QDRANT_JWT_SECRET` is shorter than 32 bytes; it
+  must equal the api-key of your Qdrant, so a longer value means a new key
+  there too.
+- qdrant-mcp-rbac 0.5 admits a person whose roles carry no grant with an
+  empty access list (`list_collections` answers an empty list, every other
+  tool `forbidden`) instead of refusing the request with HTTP 403
+  `no_mapped_roles`.
+- It checks every call against the declared input schemas: numbers and
+  booleans sent as strings (for example `"limit": "10"`) and oversized input
+  (a `query` above 8000 characters, more than 10000 points) are refused
+  instead of converted or passed on, and refusals read
+  `invalid_input: <field>: <rule>` (for example `invalid_input: limit:
+  maximum`). The parameter names of the twelve tools are unchanged.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added

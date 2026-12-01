@@ -5,6 +5,49 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.1.1] - 2026-12-01
+
+### Security
+- The wiki image is rebuilt on the current digest of MediaWiki 1.43.11, the
+  newest 1.43 release (Debian 13.8, rebuilt upstream on 2026-11-24), and
+  Composer 2.8.12, the newest 2.8 release, both now pinned by tag and image
+  index digest. The base digest already carries the fixed Kerberos libraries,
+  `zlib1g` and `linux-libc-dev`; `libzstd1` is raised to exactly
+  1.5.7+dfsg-1+deb13u1 (CVE-2026-124851, HIGH), the only Debian package of the
+  image with a published fix that the base digest does not carry. No other
+  package is added or upgraded. The image is published as
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.1` (index
+  `sha256:93fbd24a589f09f2242c479cdfce1d399f16b0feec50b102980c7a2a1fa2342c`,
+  linux/amd64 and linux/arm64), signed with the release key and with a
+  CycloneDX SBOM per platform as a signed attestation, and is the default of
+  `MEDIAWIKI_IMAGE`.
+- The image raises `symfony/yaml` in the vendor directory of MediaWiki core
+  from 5.4.52 to exactly 5.4.57, the newest 5.4 release (CVE-2026-109413,
+  HIGH, fixed in 5.4.54). MediaWiki 1.43.11 ships 5.4.52, so the image takes
+  the fix itself instead of excepting it: `image/core-vendor.lock` holds the
+  package entry with its dist reference and archive checksum, and the build
+  installs it from there with Composer (no other repository, no dev packages,
+  scripts or plugins; Composer is removed in the same layer). Core's
+  `composer.json` names the same version, so update.php's check of the vendor
+  directory passes on every start. No other vendor package changes;
+  `tests/image_contents.sh` checks that against the base image on every image
+  build.
+- MediaWiki MCP Server 0.21.0 and MariaDB 11.8.9 stay and are now pinned by
+  tag and image index digest. MariaDB 11.8.9 is the newest 11.8 release; its
+  findings are in the Go runtime of `gosu`, fixed in no MariaDB 11.8 image.
+  The remaining findings of the MCP server (undici, brace-expansion in the
+  bundled Node.js dependencies) are fixed upstream, but no MediaWiki MCP
+  Server release ships the fixes yet; they stay listed in
+  `security/exceptions.yaml`. Since 2026-12-01 its OpenSSL 3.5.9-r0 also has
+  CVE-2026-124709 (a denial of service of the QUIC server of OpenSSL), fixed
+  in 3.5.9-r2. 0.22.0, the newest release, ships neither that nor the Node.js
+  fixes, so 0.21.0 stays and the finding is listed as well; the server speaks
+  plain HTTP behind the wiki's `/mcp` proxy.
+
+### Upgrade notes
+- Configuration, environment, ports, networks, user and the database volume
+  are unchanged; only the images change.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

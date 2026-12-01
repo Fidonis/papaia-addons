@@ -5,6 +5,185 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.0] - 2026-12-01
+
+### Security
+Every moved image was scanned on linux/amd64 and linux/arm64 (Trivy
+vulnerability database of 2026-11-25); what remains is listed one by one in
+`security/exceptions.yaml`. Every image default is now pinned by tag and image
+index digest.
+- Paperless-ngx 3.0.5 -> 3.5.1, the newest release. 3.0.5 is the newest 3.0
+  release and is built on Debian 13.5 (624 findings with a fix); 3.5.1 leaves
+  206 CRITICAL and HIGH findings with a fix (the Debian and Python packages of
+  the upstream build), none of which a newer build ships yet.
+- Gotenberg 8.34 -> 8.40.0, the newest 8.x release; 8.34 has no patch
+  release, and Chromium fixes arrive only with new Gotenberg releases.
+  Gotenberg 9 is a major step and is not taken here. Its Chromium
+  156.0.8078.79 has 109 further HIGH findings fixed in later Debian Chromium
+  builds that no Gotenberg 8 release ships; each is listed in
+  `security/exceptions.yaml` for at most 14 days, until the move to
+  Gotenberg 9 in papaia-addons 1.4.1. The converter has no published
+  port, sits on its own internal network without egress and loads nothing
+  but `file:///tmp`.
+- Apache Tika 3.2.3.0 -> 3.4.0.0, the same reference as in the add-on
+  `qdrant-ingest`. 3.4.0.0 has no CRITICAL or HIGH finding (3.2.3.0: 15 with a
+  fix).
+- PostgreSQL 18 -> 18.7 on the current digest of that tag (rebuilt
+  2026-11-24): it removes the Kerberos and zlib findings; the Go runtime of
+  `gosu` and zstd remain. No newer 18.x release exists.
+- Valkey 9-alpine -> 9.2.0-alpine. Its OpenSSL 3.5.9-r1 has one HIGH
+  finding since 2026-12-01, CVE-2026-124709 (a denial of service of the QUIC
+  server of OpenSSL), fixed in 3.5.9-r2 but in no Valkey image yet
+  (9.2.1-alpine neither); it is listed in `security/exceptions.yaml` for at
+  most 14 days. The broker serves neither TLS nor QUIC.
+- `paperless-gate` runs nginx 1.31.10-alpine-slim, which carries no libxml2:
+  the alpine variant of the same release ships libxml2 2.13.9-r3 with six
+  HIGH findings that have a fix (CVE-2026-11979, CVE-2026-86138,
+  CVE-2026-86139, CVE-2026-86140, CVE-2026-86142, CVE-2026-86143), also in
+  its current rebuild. The gate needs only the nginx core and the busybox
+  tools of the image. Its OpenSSL 3.5.9-r1 has the same QUIC finding
+  CVE-2026-124709, which no nginx image fixes yet; it is listed in
+  `security/exceptions.yaml` for at most 14 days. The gate listens on plain
+  HTTP only.
+- paperless-mcp-rbac 0.1.1 -> 0.2.0, on a fixed base image and dependency set
+  (Authlib, PyJWT, anyio, certifi, cryptography and others raised for known
+  vulnerabilities).
+- The document converters send no requests any more. An HTML document sent
+  to Gotenberg's Office route made LibreOffice fetch a style sheet it named,
+  from any address Gotenberg reached (the add-on network, the metadata
+  address, the internet); a webhook or `downloadFrom` named in a request was
+  called as well. Now:
+  - Gotenberg starts with `--chromium-allow-list=^file:///tmp/.*` and
+    `--libreoffice-allow-list=^file:///tmp/.*` (anchored; before: Chromium
+    only, unanchored), `--chromium-deny-private-ips`,
+    `--chromium-deny-public-ips`, `--libreoffice-deny-private-ips`,
+    `--libreoffice-deny-public-ips`, `--webhook-disable` and
+    `--api-disable-download-from` (all `true`); JavaScript stays off. Every
+    flag exists in 8.40.0 (README, "Document converters").
+  - `paperless-gotenberg` and `paperless-tika` each leave
+    `papaia-paperless-net` for their own network with `internal: true`
+    (`<project>-paperless-gotenberg-net`, `<project>-paperless-tika-net`),
+    shared only with `paperless`: no egress, no path to the database,
+    Valkey or the other converter.
+  - Both run as the image's unprivileged user (Gotenberg `1001`, Tika
+    `35002`), with `cap_drop: [ALL]`, `no-new-privileges`, a read-only root
+    file system with a tmpfs `/tmp`, and limits sized from a measured
+    conversion run (Gotenberg `2g` and 512 processes for a peak of 450 MiB
+    and 202; Tika `1536m` and 256 for 308 MiB and 50). Gotenberg reports its
+    health.
+  - Tika sent no request for any test document even next to the probes;
+    its network keeps it that way.
+  `security/exceptions.yaml` is unchanged.
+
+### Added
+- `exposes:` entry `paperless.documents` (contract generation 7): the MCP
+  server described once, with its 17 operations (every tool of
+  paperless-mcp-rbac plus `describe_access` and `check_access`), their
+  effects, input schemas and data classes, the backup items of the add-on's
+  volumes, its personal data categories and the exit export
+  (`schemas/paperless-export-1.json`). The core renders the platform catalog
+  from it and creates the resource-server client `mcp-paperless`, its
+  audience mapper on the `librechat` client and the chat entry
+  `mcp-paperless` (README, "Catalog entry").
+- `paperless-gate`: stock nginx in Paperless' network namespace on port 8001.
+  A request reaches Paperless only with the secret of one of its two callers
+  in `X-Papaia-Gate`, the proxy (secret written by papaia-ctl) or the MCP
+  server (secret generated by the gate into the new volume
+  `paperless-gate-mcp`); `X-Papaia-Remote-User` passes only for the MCP
+  server and only for a name on the list the core's realm sync writes, so
+  Paperless creates no account for an unknown name (README, "Paperless behind
+  its gate").
+- `PAPERLESS_ALLOWED_HOSTS` (default `paperless`): the host names Paperless
+  accepts besides the one in `PAPERLESS_PUBLIC_URL` and `localhost`.
+
+### Changed
+- **Breaking:** the add-on requires papaia 1.10.0 (`requires.addon_api:
+  [12]`, `papaia_compat: ">=1.10.0"`), which writes the proxy's gate secret and
+  the name list and renders the catalog entry, and paperless-mcp-rbac 0.2.0,
+  which sends its gate secret.
+- **Breaking:** Paperless listens on its container's loopback only and no
+  service of the add-on publishes a port; `PAPERLESS_EXT_PORT` is gone. The
+  browser reaches Paperless through the proxy host, the MCP server through
+  the gate (`PAPERLESS_MCP_PAPERLESS_URL=http://paperless:8001`).
+- LibreChat joins only the new network `<project>-paperless-front`, shared
+  with the MCP server, instead of `papaia-paperless-net`.
+- The knowledge source `paperless.docs` reaches the archive over the chat
+  entry `mcp-paperless` (an `access` path with the key tools
+  `search_documents` and `get_document`, which the core checks against
+  `paperless.documents`).
+
+### Removed
+- `integration/ai/librechat/librechat.yaml`,
+  `integration/infra/keycloak/librechat-audience-mapper.json` and
+  `integration/infra/keycloak/mcp-paperless.json`: the core generates the chat
+  entry, the audience mapper and the client from `exposes:`. The chat entry
+  is now named `mcp-paperless` instead of `Paperless`.
+- `KC_MCP_PAPERLESS_CLIENT_SECRET`, which the bearer-only client never used.
+
+### Upgrade notes
+- Upgrade the core to papaia 1.10.0 first; older cores refuse the add-on.
+  The core writes the proxy's gate secret and the name list
+  (`papaia-ctl realm sync`, also run on every `start`), and the proxy host
+  now points at the gate (`paperless:8001`).
+- paperless-mcp-rbac 0.2.0 refuses input outside the input schemas of the
+  catalog entry instead of correcting it, for example a `page_size` above 100
+  (clamped before), an `ordering` that is no field name or a `created` that is
+  no date. `get_notes`, `add_note` and `upload_document`, which failed on every
+  call with 0.1, answer `{id, notes}` and `{task_id}`; `download_document`
+  returns the file in base64 (hex before). The parameters of the tools are
+  unchanged.
+- `PAPERLESS_EXT_PORT` is no longer read and can be removed from the add-on's
+  `.env`; a bookmark or script that used the published port goes through the
+  proxy host instead.
+- With an external identity provider: create the client `mcp-paperless` and
+  its audience mapper by hand as before, and rename a `Paperless` entry of a
+  hand-maintained `librechat.yaml` to `mcp-paperless` (README, step 4).
+- From 3.5.0 on, with `PAPERLESS_URL` set, Paperless accepts only that host
+  name and `localhost`. The add-on adds `paperless`, the name under which
+  `paperless-mcp` reaches it, so the MCP server keeps working. If you set
+  `PAPERLESS_ALLOWED_HOSTS` in `.env`, keep `paperless` in the list; never
+  use `*`.
+- Paperless-ngx applies its database migrations from 3.0.5 to 3.5.1 on the
+  first start (3.5.0 replaces the tag tree storage with an adjacency list);
+  the existing `paperless-data` and `paperless-pgdata` volumes are used as
+  they are. A downgrade to 3.0.5 afterwards is not supported, so take a
+  backup (`document_exporter`) first if a rollback must stay possible.
+- Tested upgrade path: 3.4.2 to 3.5.1 on the same volumes with the add-on's
+  compose file (`tools/test_paperless_upgrade_live.py`). Documents with their
+  original and archive files, notes, custom field values, the tag tree,
+  full-text search, users, groups, object permissions and the gate came
+  through unchanged. Upgrades from older releases, such as 3.0.5 of the
+  previous add-on version, were not tested; the backup with
+  `document_exporter` before the step stays recommended.
+- Other changes of Paperless-ngx 3.5 (upstream release notes): bulk actions
+  run in the background, expired sessions are cleared automatically, OCR
+  arguments that Paperless sets itself are ignored in `PAPERLESS_OCR_USER_ARGS`,
+  and the file name filter of scheduled workflows uses a PostgreSQL-compatible
+  pattern.
+- Apache Tika 3.4: tika-server runs on Java 17 (in the image), caps
+  `multipart/form-data` uploads at 50 MB by default, limits embedded
+  documents to a depth of 20 and measures the zip-bomb ratio (1000) across
+  the whole document. Image user, port and start command are unchanged; Tika
+  keeps no data.
+- The document converters move to two new internal networks,
+  `<project>-paperless-gotenberg-net` and `<project>-paperless-tika-net`.
+  `docker compose up` (`papaia-ctl addon start paperless`) creates them and
+  reconnects the containers; there is no data step. Nothing else may call
+  Gotenberg or Tika: a service of your own that used them on
+  `papaia-paperless-net` loses that path. Gotenberg ignores webhook headers
+  and `downloadFrom` from now on.
+- Gotenberg and Tika run read-only as their image's unprivileged user with
+  process and memory limits (README, "Document converters"); a host that
+  converts very large documents may need a higher `mem_limit` in an
+  override.
+- The new volume `paperless-gate-mcp` holds only the MCP server's gate
+  secret; the other volumes, users and capabilities are unchanged.
+- Paperless-ngx 3.2 changed the automatic matching of correspondents, storage
+  paths and labels (a minimum match threshold); suggestions can differ for
+  new documents.
+- PostgreSQL and Valkey keep their major versions, so their volumes start
+  unchanged.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added

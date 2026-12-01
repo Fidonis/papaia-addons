@@ -5,6 +5,47 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.0] - 2026-12-01
+
+### Security
+- Qdrant v1.19.0 -> v1.20.2. No v1.19 release removes the CRITICAL and HIGH
+  findings with a fix of v1.19.0 (v1.19.2, the newest patch, still has 16 of
+  them, 2 critical); v1.20.2 leaves two in Debian packages (zlib1g,
+  libzstd1) and, since 2026-12-01, two in React Router of the web dashboard
+  (CVE-2026-139995, CVE-2026-139996). Both need server-side rendering, which
+  the dashboard, a single-page app served as static files, does not use;
+  v1.20.3 of 2026-12-01 fixes neither. All are listed in
+  `security/exceptions.yaml` for at most 14 days.
+- qdrant-mcp-rbac 0.3.0 -> 0.5.0, the newest release, the same reference as
+  in the add-on `qdrant-connect`: a fixed base image (0.4.3) and dependencies (0.4.1:
+  Authlib for CVE-2026-96760, certifi). The configuration is that of 0.3.0;
+  0.5.0 also serves `describe_access` and `check_access`, which the core's
+  catalog entry `qdrant.collections` declares, and checks every call against
+  the declared input schemas.
+
+### Upgrade notes
+- Configuration and environment are unchanged, and the existing storage volume
+  is used as it is: Qdrant supports the upgrade from the previous minor version
+  in place. A downgrade to v1.19 is not supported, so take a snapshot before
+  the upgrade if a rollback must stay possible.
+- Qdrant upgrades one minor version at a time: an installation still on a
+  version older than v1.19 first moves to the previous add-on version.
+- Qdrant v1.20 writes log timestamps in the time zone of `TZ` (UTC when unset).
+- qdrant-mcp-rbac 0.4 rejects a bearer token without an `exp` or an `aud`
+  claim (accepted by 0.3); tokens of the bundled Keycloak carry both.
+- It warns when `QDRANT_JWT_SECRET` is shorter than 32 bytes; the value
+  generated on install has 48.
+- qdrant-mcp-rbac 0.5 admits a person whose roles carry no grant with an
+  empty access list (`list_collections` answers an empty list, every other
+  tool `forbidden`) instead of refusing the request with HTTP 403
+  `no_mapped_roles`.
+- It checks every call against the declared input schemas: numbers and
+  booleans sent as strings (for example `"limit": "10"`) and oversized input
+  (a `query` above 8000 characters, more than 10000 points) are refused
+  instead of converted or passed on, and refusals read
+  `invalid_input: <field>: <rule>` (for example `invalid_input: limit:
+  maximum`). The parameter names of the twelve tools are unchanged.
+
 ## [2.1.0] - 2026-11-28
 
 ### Added

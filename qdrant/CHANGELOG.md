@@ -5,6 +5,19 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.1] - 2026-12-02
+
+### Security
+- Qdrant v1.20.2 -> v1.20.3, the newest release. It fixes the zlib1g finding
+  (CVE-2026-85091), whose exception could not be renewed while a newer build
+  ships the fix. libzstd1 and the two React Router findings of the web
+  dashboard (CVE-2026-139995, CVE-2026-139996) stay; their entries in
+  `security/exceptions.yaml` move to the new digest without a later expiry.
+
+### Upgrade notes
+- Configuration, environment and the storage volume are unchanged; v1.20.3 is
+  a patch release of the same minor version.
+
 ## [2.2.0] - 2026-12-01
 
 ### Security

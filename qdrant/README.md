@@ -37,7 +37,7 @@ variable in `<papaia-config>/addons/qdrant/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [Qdrant](https://github.com/qdrant/qdrant) | `v1.20.2` | primary | `QDRANT_IMAGE` |
+| [Qdrant](https://github.com/qdrant/qdrant) | `v1.20.3` | primary | `QDRANT_IMAGE` |
 | [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.0` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
 

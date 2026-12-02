@@ -7544,43 +7544,33 @@ exceptions:
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/qdrant/qdrant
-    digest: sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
     severity: HIGH
     reason: >-
-      libzstd1 1.5.7+dfsg-1 (debian 13.7) in docker.io/qdrant/qdrant:v1.20.2; fixed in 1.5.7+dfsg-1+deb13u1, but v1.20.2 is the newest Qdrant release and its digest does not ship it yet. qdrant: API port behind API key and JWT rules; parses no documents. Resolved by a pin of an upstream build with the fix.
+      libzstd1 1.5.7+dfsg-1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 1.5.7+dfsg-1+deb13u1, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. qdrant: API port behind API key and JWT rules; parses no documents. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
-  - id: CVE-2026-85091
-    package: zlib1g
-    image: docker.io/qdrant/qdrant
-    digest: sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac
-    severity: HIGH
-    reason: >-
-      zlib1g 1:1.3.dfsg+really1.3.1-1+b1 (debian 13.7) in docker.io/qdrant/qdrant:v1.20.2; fixed in 1:1.3.dfsg+really1.3.1-1+deb13u1, but v1.20.2 is the newest Qdrant release and its digest does not ship it yet. qdrant: API port behind API key and JWT rules; parses no documents. Resolved by a pin of an upstream build with the fix.
-    added: 2026-11-25
-    expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-139995
     package: react-router
     image: docker.io/qdrant/qdrant
-    digest: sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
     severity: HIGH
     reason: >-
-      react-router 8.3.0 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.2; fixed in 7.18.5, 8.5.1, but neither v1.20.2 nor the newer v1.20.3 (sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649, checked 2026-12-01) ships it yet. The package belongs to the prebuilt web dashboard, a single-page app that Qdrant serves as static files; both flaws need React Router's server rendering or its data decoder (Framework or RSC mode), which the dashboard does not use. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+      react-router 8.3.0 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 7.18.5, 8.5.1, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The package belongs to the prebuilt web dashboard, a single-page app that Qdrant serves as static files; both flaws need React Router's server rendering or its data decoder (Framework or RSC mode), which the dashboard does not use. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-01
     expires: 2026-12-15
-    approved_by: ISB, Fidonis GmbH, 2026-12-01
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-139996
     package: react-router
     image: docker.io/qdrant/qdrant
-    digest: sha256:d277592721d2e3b73f9b797b53cf05e6a5bb2134f6d13fdbda4ca51782afbcac
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
     severity: HIGH
     reason: >-
-      react-router 8.3.0 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.2; fixed in 7.18.5, 8.5.1, but neither v1.20.2 nor the newer v1.20.3 (sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649, checked 2026-12-01) ships it yet. The package belongs to the prebuilt web dashboard, a single-page app that Qdrant serves as static files; both flaws need React Router's server rendering or its data decoder (Framework or RSC mode), which the dashboard does not use. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+      react-router 8.3.0 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 7.18.5, 8.5.1, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The package belongs to the prebuilt web dashboard, a single-page app that Qdrant serves as static files; both flaws need React Router's server rendering or its data decoder (Framework or RSC mode), which the dashboard does not use. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-01
     expires: 2026-12-15
-    approved_by: ISB, Fidonis GmbH, 2026-12-01
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-124709
     package: libcrypto3
     image: docker.io/valkey/valkey

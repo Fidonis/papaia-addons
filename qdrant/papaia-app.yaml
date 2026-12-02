@@ -1,5 +1,5 @@
 name: qdrant
-version: 2.2.0
+version: 2.2.1
 addon_repo: papaia-addon-qdrant
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -24,7 +24,7 @@ components:
     role: primary
     kind: upstream
     image_var: QDRANT_IMAGE
-    version: "v1.20.2"
+    version: "v1.20.3"
     source: https://github.com/qdrant/qdrant
   - id: qdrant-mcp-rbac
     name: qdrant-mcp-rbac

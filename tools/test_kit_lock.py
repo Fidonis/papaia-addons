@@ -1,10 +1,10 @@
 """Tests for the pinned CI tool set (kit.lock, tools/ci/uv.lock).
 
-The repository vendors the final papaia-kit 0.1.0, the kit's first release.
-An earlier build carried the same version number, so only the release record
-tells them apart: kit commit, SOURCE_DATE_EPOCH and the sha256 of the wheel in
-the release's SHA256SUMS are pinned here, so a different build of the same
-version number cannot slip in.
+The repository vendors papaia-kit 0.1.0 as published, the kit's first
+release (tag v0.1.0). Earlier builds carried the same version number, so only
+the release record tells them apart: kit commit, SOURCE_DATE_EPOCH and the
+sha256 of the wheel in the release's SHA256SUMS are pinned here, so a
+different build of the same version number cannot slip in.
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ CI_PROJECT = REPO_ROOT / "tools" / "ci"
 VENDOR = REPO_ROOT / "vendor" / "papaia-kit"
 HASH = re.compile(r"^sha256:[0-9a-f]{64}$")
 
-# Release record of the final papaia-kit 0.1.0.
+# Release record of papaia-kit 0.1.0 as published (tag v0.1.0).
 RELEASE_VERSION = "0.1.0"
-RELEASE_COMMIT = "849e344064472d94a5c934170f58162ef296c94c"
-RELEASE_EPOCH = 1795592298
+RELEASE_COMMIT = "b0d9d819b7eef89ad3efd3c9916d604c776663dc"
+RELEASE_EPOCH = 1795884962
 RELEASE_WHEEL = "papaia_kit-0.1.0-py3-none-any.whl"
-RELEASE_WHEEL_SHA256 = "7ecccf90d47cce795a5b07712f9f4806839dcd0211aba71bf2f16eb6e7b1211e"
+RELEASE_WHEEL_SHA256 = "e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2"
 
 # Kit version numbers that were never published: major 0, minor 1 with patch 1
 # to 9 (local cuts, folded into 0.1.0), minor 2 with any patch, and both minor
@@ -37,11 +37,13 @@ _ZERO = "0"
 UNPUBLISHED = re.compile(
     rf"(?<![\w.]){_ZERO}\.(?:1\.[1-9]|2\.[0-9]|[12]\.x)(?![\w-]|\.\d)"
 )
-# Kit commits of builds the final 0.1.0 replaces: the earlier 0.1.0 build and
-# the two local cuts. Abbreviated to seven characters and built from parts, so
-# this file names none of them; any longer spelling starts with the prefix.
+# Kit commits of builds the published 0.1.0 replaces: the two earlier 0.1.0
+# builds (the second one vendored up to papaia-addons 1.4.0) and the two local
+# cuts. Abbreviated to seven characters and built from parts, so this file
+# names none of them; any longer spelling starts with the prefix.
+_SUPERSEDED = ("0ce" + "4127", "14b" + "9c83", "fd6" + "9b66", "849" + "e344")
 SUPERSEDED_COMMITS = re.compile(
-    r"(?<![0-9a-f])(?:" + "|".join(("0ce" + "4127", "14b" + "9c83", "fd6" + "9b66")) + r")",
+    r"(?<![0-9a-f])(?:" + "|".join(_SUPERSEDED) + r")",
     re.IGNORECASE,
 )
 KIT_WORD = re.compile(r"kit", re.IGNORECASE)
@@ -173,7 +175,7 @@ class KitVersionNamesTest(unittest.TestCase):
             with self.subTest(version=version):
                 self.assertTrue(kit_version_findings(f"papaia-kit {version}"))
                 self.assertTrue(kit_version_findings(f"see vendor/papaia-kit/{version}/"))
-        for commit in ("0ce" + "4127", "14b" + "9c83", "fd6" + "9b66"):
+        for commit in _SUPERSEDED:
             for spelling in (commit, commit.upper(), commit + "0" * 33):
                 with self.subTest(commit=spelling):
                     self.assertTrue(kit_version_findings(f"kit commit {spelling}"))

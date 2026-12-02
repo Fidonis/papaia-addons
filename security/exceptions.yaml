@@ -7280,6 +7280,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox
+    image: docker.io/library/nginx
+    digest: sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc
+    severity: HIGH
+    reason: >-
+      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.10-alpine-slim; fixed in 1.37.0-r32, but 1.31.10-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-02 (built 2026-11-24), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-gate starts only nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox-binsh
+    image: docker.io/library/nginx
+    digest: sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc
+    severity: HIGH
+    reason: >-
+      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.10-alpine-slim; fixed in 1.37.0-r32, but 1.31.10-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-02 (built 2026-11-24), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-gate starts only nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: ssl_client
+    image: docker.io/library/nginx
+    digest: sha256:c293b28729906d97fa5302fce3bd79bd27a3ea9a5d9604e21c6ff0ebf14549fc
+    severity: HIGH
+    reason: >-
+      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.10-alpine-slim; fixed in 1.37.0-r32, but 1.31.10-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-02 (built 2026-11-24), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-gate starts only nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
   - id: CVE-2025-61726
     package: stdlib
     image: docker.io/library/postgres
@@ -7610,6 +7640,166 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140234
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140235
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140236
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140238
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140239
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140240
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.2, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140241
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140242
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 7.5.24, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140244
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140245
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140246
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140247
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140248
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140249
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140250
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140251
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-02, does not ship it yet. The flaw concerns parsing and extracting crafted tar archives. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
   - id: CVE-2026-124709
     package: libcrypto3
     image: docker.io/valkey/valkey
@@ -7667,6 +7857,36 @@ exceptions:
     severity: HIGH
     reason: >-
       openssl 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.10-r0, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and uses no QUIC. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox
+    image: docker.io/valkey/valkey
+    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    severity: HIGH
+    reason: >-
+      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox-binsh
+    image: docker.io/valkey/valkey
+    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    severity: HIGH
+    reason: >-
+      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: ssl_client
+    image: docker.io/valkey/valkey
+    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    severity: HIGH
+    reason: >-
+      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
@@ -9837,6 +10057,196 @@ exceptions:
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, and the flaw only stalls a synchronous stream extraction after a failing entry. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      busybox 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: busybox-binsh
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      busybox-binsh 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140044
+    package: ssl_client
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      ssl_client 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140234
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140235
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140236
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140238
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140239
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140240
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140241
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140242
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 7.5.24, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140244
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140245
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140246
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140247
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140248
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140249
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140250
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-02
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140251
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-02) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02

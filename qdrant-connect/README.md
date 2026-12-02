@@ -10,7 +10,7 @@ without touching the existing Qdrant installation.
 Use the full [`qdrant`](https://github.com/Fidonis/papaia-addon-qdrant) add-on if you want papaia
 to manage the Qdrant vector database itself.
 
-**Requires papaia ≥ 1.3.0** (`addon_api` 2).
+**Requires papaia ≥ 1.11.0** (`addon_api` 21).
 
 ---
 
@@ -163,27 +163,28 @@ tokens against Keycloak's public JWKS endpoint and never authenticates itself to
 
 In the Keycloak admin UI, in the `papaia` realm:
 
-**Client `mcp-qdrant`** (resource server, no flows):
+**Client `mcp-qdrant`** (bearer-only resource server, no flows):
 - Client ID: `mcp-qdrant`
-- No redirect URIs
-- All flows disabled
-- (see `integration/infra/keycloak/mcp-qdrant.json`)
+- Client authentication on, no redirect URIs
+- Standard flow, implicit flow, direct access grants and service accounts off
+- Full scope allowed off
 
-**Audience mapper on the `librechat` client — mandatory, do not skip:**
+With the bundled Keycloak, `papaia-ctl` creates this client itself from the
+manifest's `exposes:` entry (realm sync on every start); create it by hand only
+with an external identity provider.
+
+**Audience mapper on the `librechat` client:**
 Add a protocol mapper of type *Audience* to the existing `librechat` client:
 - Name: `mcp-qdrant-audience`
 - Included Client Audience: `mcp-qdrant`
-- Add to access token: yes
-- (see `integration/infra/keycloak/librechat-audience-mapper.json`)
+- Add to ID token: no; add to access token: yes; add to token introspection: yes
 
-> **Why this step is security-critical.** This mapper is the only thing that puts `mcp-qdrant`
-> into the `aud` claim of the access token LibreChat forwards. `qdrant-mcp` rejects any token
-> whose audience does not match `QDRANT_MCP_OIDC_AUDIENCE`, so without the mapper every MCP call
-> fails with `401 invalid_token`.
->
-> Verify it with **Clients → librechat → Client scopes → Evaluate**: generate an access token and
-> confirm `mcp-qdrant` appears in `aud`. Checking the *Dedicated* mappers tab alone is not
-> sufficient — a mapper can also arrive through an assigned client scope.
+With the bundled Keycloak, `papaia-ctl` adds this mapper itself; with an external
+identity provider, `papaia-ctl addon install` names the audience to map by hand.
+`qdrant-mcp` rejects every token whose audience does not match
+`QDRANT_MCP_OIDC_AUDIENCE`, so without the mapper every call from the chat fails
+with `401 invalid_token`. Verify it with **Clients → librechat → Client scopes →
+Evaluate**: the access token must list `mcp-qdrant` in `aud`.
 
 **Realm role `qdrant-admin` — mandatory, manual:**
 Realm roles are outside the add-on integration contract, so neither `papaia-ctl` nor the papaia
@@ -235,14 +236,15 @@ docker compose -f papaia/src/docker-compose.yml \
 
 ### 4. Add the MCP server to LibreChat (Seam 3)
 
-Add the following to your effective `librechat.yaml`
-(or to `papaia-config/overlay/ai/librechat/librechat.yaml`):
+`papaia-ctl` renders this entry from the manifest's `exposes:` entry; the add-on
+ships no LibreChat fragment. Without `papaia-ctl`, add the following to your
+effective `librechat.yaml` (or to `papaia-config/overlay/ai/librechat/librechat.yaml`):
 
 ```yaml
 mcpServers:
-  Qdrant:
-    title: 'Qdrant'
-    description: 'OIDC-secured vector search over your Qdrant collections.'
+  mcp-qdrant:
+    title: 'Vector collections'
+    description: 'Search, read and maintain collections and points of a Qdrant instance with the rights of the person from the grant list of the server.'
     type: streamable-http
     url: http://qdrant-mcp:8000/mcp
     headers:
@@ -258,6 +260,49 @@ mcpSettings:
     - "http://qdrant-mcp:8000"
     # ... keep any existing entries
 ```
+
+---
+
+## Catalog entry (`exposes:`)
+
+The manifest describes the MCP server once, in `exposes:` (contract generation 7,
+schema `exposes.v1` of papaia-kit). The core renders the platform catalog from it,
+and every module that talks to the vector store reads the catalog instead of
+keeping its own description of the server.
+
+| Field | Value |
+|---|---|
+| `id` | `qdrant.collections` |
+| Address | `qdrant-mcp:8000/mcp` (internal) |
+| Audience | `mcp-qdrant` |
+| Identity | the person |
+| Operations | every tool of `qdrant-mcp-rbac` 0.5.0, with effect (`read`, `write`, `delete`, `check`), input schema and highest data class |
+| Standard operations | `describe_access`, `check_access` |
+
+The entry is the one the core's `rag` profile declares for the same server, with the
+same id, audience and operations; the [`qdrant`](https://github.com/Fidonis/papaia-addon-qdrant) add-on declares it as well. The core refuses this
+add-on next to that profile or next to `qdrant`, so an installation has one of
+them.
+
+The core generates from this entry what the add-on used to ship: the
+resource-server client `mcp-qdrant`, the audience mapper `mcp-qdrant-audience` on
+the `librechat` client and the LibreChat entry `mcp-qdrant`. Only the role export
+`qdrant-admin-role.json` stays under `integration/`, for the manual step above.
+
+A module that calls the server with a token of its own, such as papaia-work,
+exchanges the person's token for one that carries the single audience
+`mcp-qdrant`. The realm sync allows that exchange only for a confirmed pairing.
+
+The suite offers papaia-work the reading pairing (effect `r`) at setup, for the
+operator to confirm. Without the suite's offer, or to confirm it later:
+
+```bash
+papaia-ctl pairing approve --client papaia-work --audience mcp-qdrant --effects r
+```
+
+The suite never offers the writing and deleting tools. They need the effects `w`
+and `d`, approved with the same command (`--effects rwd`); such a pairing waits
+until a second host account confirms it.
 
 ---
 
@@ -336,9 +381,8 @@ Your Qdrant data is untouched by any of these — this add-on does not own the i
 ## Known limitations
 
 - **Mutually exclusive with the `qdrant` add-on.** Both register the same Keycloak client
-  (`mcp-qdrant`), the same LibreChat MCP entry and the same `qdrant-mcp` service name. Run one
+  (`mcp-qdrant`), the same catalog entry (`qdrant.collections`) and the same `qdrant-mcp` service name. Run one
   or the other, not both.
-- **`mcpSettings.allowedDomains`** must be updated manually (or via overlay) when adding this
-  addon to a papaia core that merges lists by replacement rather than by append.
-- **Keycloak client registration** is not automated in this version; see step 2 above.
+- **External identity provider:** the client `mcp-qdrant` and the audience mapper are created
+  only in the bundled Keycloak; see step 2 above.
 - **Realm roles** are outside the integration contract — `qdrant-admin` is always a manual step.

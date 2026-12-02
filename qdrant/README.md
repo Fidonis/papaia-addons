@@ -247,14 +247,18 @@ the `librechat` client and the LibreChat entry `mcp-qdrant`. Only the role expor
 
 A module that calls the server with a token of its own, such as papaia-work,
 exchanges the person's token for one that carries the single audience
-`mcp-qdrant`. The realm sync allows that exchange only for a confirmed pairing:
+`mcp-qdrant`. The realm sync allows that exchange only for a confirmed pairing.
+
+The suite offers papaia-work the reading pairing (effect `r`) at setup, for the
+operator to confirm. Without the suite's offer, or to confirm it later:
 
 ```bash
 papaia-ctl pairing approve --client papaia-work --audience mcp-qdrant --effects r
 ```
 
-Add `w` and `d` for the writing and deleting tools; such a pairing waits until a
-second host account approves it.
+The suite never offers the writing and deleting tools. They need the effects `w`
+and `d`, approved with the same command (`--effects rwd`); such a pairing waits
+until a second host account confirms it.
 
 | Volume | Backup |
 |---|---|

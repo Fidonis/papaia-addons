@@ -7264,283 +7264,283 @@ exceptions:
   - id: CVE-2025-61726
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.12, 1.25.6, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.12, 1.25.6, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2025-61729
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.11, 1.25.5, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.11, 1.25.5, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2025-68121
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: CRITICAL
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-111943
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.10, 1.27.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.10, 1.27.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      libzstd1 1.5.7+dfsg-1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 1.5.7+dfsg-1+deb13u1, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      libzstd1 1.5.7+dfsg-1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 1.5.7+dfsg-1+deb13u1, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-124851
     package: zstd
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      zstd 1.5.7+dfsg-1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 1.5.7+dfsg-1+deb13u1, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      zstd 1.5.7+dfsg-1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 1.5.7+dfsg-1+deb13u1, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-25679
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.8, 1.26.1, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.8, 1.26.1, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-27145
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-32280
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-32281
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-32283
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-33811
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-33814
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-33818
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-39820
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-39821
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-39822
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-39836
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-42499
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-42504
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-56853
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-56858
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-56859
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-56860
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-56862
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-78667
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-78669
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-97031
     package: stdlib
     image: docker.io/library/postgres
-    digest: sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (rebuilt 2026-11-24) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is the newest PostgreSQL 18 release and its current digest (linux/amd64 and linux/arm64 rebuilt 2026-11-24, index re-published 2026-11-26 with a new linux/riscv64 build only) does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-11-25
     expires: 2026-12-09
-    approved_by: ISB, Fidonis GmbH, 2026-11-25
+    approved_by: pending (security officer countersignature)
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/qdrant/qdrant

@@ -1,5 +1,5 @@
 name: paperless
-version: 2.2.0
+version: 2.2.1
 addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the

@@ -7800,6 +7800,26 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140230
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-04, does not ship it yet. The flaw concerns extracting crafted tar archives (memory exhaustion through deeply nested link paths). The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-04
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-04
+  - id: CVE-2026-140231
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-04, does not ship it yet. The flaw concerns decompressing and listing crafted tar archives (memory exhaustion through unbounded buffering). The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-04
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-04
   - id: CVE-2026-124709
     package: libcrypto3
     image: docker.io/valkey/valkey
@@ -10250,3 +10270,23 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140230
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-04) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns extracting crafted tar archives (memory exhaustion through deeply nested link paths). The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-04
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-04
+  - id: CVE-2026-140231
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-04) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns decompressing and listing crafted tar archives (memory exhaustion through unbounded buffering). The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-04
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-04

@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.1.2] - 2026-12-04
+
+### Security
+- qdrant-mcp-rbac 0.5.0 -> 0.5.1, a security release whose image raises
+  `libssl3t64`, `openssl` and `openssl-provider-legacy` to exactly
+  3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH; DSA-6682-1),
+  the fixed OpenSSL of Debian 13, and pins its `python:3.12-slim` base by digest.
+  The server, its dependencies and the configuration stay as in 0.5.0. The
+  add-on `qdrant` pins the same reference.
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+
 ## [2.1.1] - 2026-12-01
 
 ### Security

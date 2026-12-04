@@ -13,6 +13,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   ships the fix. libzstd1 and the two React Router findings of the web
   dashboard (CVE-2026-139995, CVE-2026-139996) stay; their entries in
   `security/exceptions.yaml` move to the new digest without a later expiry.
+- qdrant-mcp-rbac 0.5.0 -> 0.5.1, a security release whose image raises
+  `libssl3t64`, `openssl` and `openssl-provider-legacy` to exactly
+  3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH; DSA-6682-1),
+  the fixed OpenSSL of Debian 13, and pins its `python:3.12-slim` base by digest.
+  The server, its dependencies and the configuration stay as in 0.5.0. The
+  add-on `qdrant-connect` pins the same reference.
 
 ### Upgrade notes
 - Configuration, environment and the storage volume are unchanged; v1.20.3 is

@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.1.2] - 2026-12-04
+
+### Security
+- qdrant-ingest 0.3.1 -> 0.3.2, a security release of the 0.3 line whose image
+  raises `libssl3t64`, `openssl` and `openssl-provider-legacy` to exactly
+  3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH; DSA-6682-1),
+  the fixed OpenSSL of Debian 13, and pins its `python:3.12-slim` and
+  `node:20-slim` bases by digest. The configuration, the job catalog and the
+  state database stay as in 0.3.1.
+
+### Upgrade notes
+- Configuration, environment and the state database are unchanged; nothing is
+  migrated.
+
 ## [2.1.1] - 2026-11-25
 
 ### Security

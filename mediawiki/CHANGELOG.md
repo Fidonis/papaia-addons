@@ -15,9 +15,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   so the image takes the fix itself, as for `libzstd1`. The base image,
   Composer, the extensions, the `libzstd1` upgrade and the vendor upgrade of
   `symfony/yaml` stay as in 1.1.1; no other package is added or upgraded. The
-  image of this version is `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.2`;
-  until it is published, the default of `MEDIAWIKI_IMAGE` stays the published
-  `1.43.11-1.1.1`, pinned by digest.
+  image is published as `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.2` (index
+  `sha256:2288727de3b45138ac40c130457360cfc0c18f3e88c0983a8d924e540bbab016`,
+  linux/amd64 and linux/arm64), signed with the release key and with a
+  CycloneDX SBOM per platform as a signed attestation, and is the default of
+  `MEDIAWIKI_IMAGE`.
 
 ## [1.1.1] - 2026-12-01
 

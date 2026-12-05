@@ -5,6 +5,22 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.1.2] - 2026-12-04
+
+### Security
+- The wiki image raises `libssl3t64`, `openssl` and `openssl-provider-legacy`
+  to exactly 3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH;
+  DSA-6682-1), the fixed OpenSSL of Debian 13. The base digest of MediaWiki
+  1.43.11 carries 3.5.9-1~deb13u1 and no rebuilt upstream image exists yet,
+  so the image takes the fix itself, as for `libzstd1`. The base image,
+  Composer, the extensions, the `libzstd1` upgrade and the vendor upgrade of
+  `symfony/yaml` stay as in 1.1.1; no other package is added or upgraded. The
+  image is published as `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.2` (index
+  `sha256:2288727de3b45138ac40c130457360cfc0c18f3e88c0983a8d924e540bbab016`,
+  linux/amd64 and linux/arm64), signed with the release key and with a
+  CycloneDX SBOM per platform as a signed attestation, and is the default of
+  `MEDIAWIKI_IMAGE`.
+
 ## [1.1.1] - 2026-12-01
 
 ### Security

@@ -17,8 +17,8 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The catalogue of this release lists no module; they follow with their own release wave.
-MODULES: set[str] = set()
+# The catalogue of this release lists Flow, Data and the assistant, each at 0.1.0.
+MODULES: set[str] = {"papaia-assist", "papaia-data", "papaia-flow"}
 
 MANIFEST = """\
 name: demo-module

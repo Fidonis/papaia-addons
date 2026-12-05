@@ -206,7 +206,7 @@ services:
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
     # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.0@sha256:336d4bd3bf7d79c533fe22c8794c79f65d1463b215e69cfd1f2397286ffb2afb}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.1@sha256:db9b1bb7f3966ceaddcdb0bea04a236503d9ad6d6d92fc49f7113fa4c59904cf}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}
@@ -274,7 +274,7 @@ services:
   #  DATABASE — PostgreSQL
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-db:
-    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b}
+    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328}
     restart: unless-stopped
     environment:
       POSTGRES_DB:       ${PAPERLESS_DB:-paperless}

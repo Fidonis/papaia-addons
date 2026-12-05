@@ -22,8 +22,9 @@ deployment.
 Modules that keep their add-on bundle in their own repository
 (`deploy/papaia-addon/`) are listed in [`catalogue.yaml`](catalogue.yaml), each
 pinned to one bundle by version, full commit and bundle digest. This release
-lists none: Studio, Data, Flow and the assistant follow with their own release
-wave.
+lists papaia Flow (`papaia-flow`), papaia Data (`papaia-data`) and papaia
+Assist (`papaia-assist`), each at 0.1.0 and pinned to the commit of its
+release tag.
 
 `python tools/catalogue.py list` shows version, description and prerequisites
 of each entry. `python tools/catalogue.py fetch <name> --repo <clone> --into <dir>`

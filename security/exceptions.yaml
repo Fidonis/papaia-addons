@@ -110,6 +110,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-107494
+    package: libssl3t64
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      openssl 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl-provider-legacy
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-112315
     package: libgssapi-krb5-2
     image: docker.io/gotenberg/gotenberg
@@ -3530,6 +3560,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-124709
+    package: libssl3t64
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      openssl 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl-provider-legacy
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.7-1~deb13u3 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 8.40.0 is the newest release of Gotenberg 8, which Paperless-ngx 3.5.1 needs, and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Gotenberg serves plain HTTP on an internal network without egress, Chromium does not use OpenSSL, and Chromium and LibreOffice load only local files; libcurl, used by LibreOffice and by the health check against plain HTTP on 127.0.0.1, speaks HTTP/3 only when a caller asks for it, and then through ngtcp2, which has its own QUIC stack and uses OpenSSL only for the TLS handshake. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/gotenberg/gotenberg
@@ -7340,6 +7400,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-107494
+    package: libssl3t64
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      openssl 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl-provider-legacy
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-111943
     package: stdlib
     image: docker.io/library/postgres
@@ -7350,6 +7440,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-124709
+    package: libssl3t64
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      openssl 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl-provider-legacy
+    image: docker.io/library/postgres
+    digest: sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.9-1~deb13u1 (debian 13.8) in docker.io/library/postgres:18.7; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 18.7 is the newest PostgreSQL 18 release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; PostgreSQL and libpq use OpenSSL only for TLS over TCP, the image has no QUIC library, and paperless-db publishes no port and is reached only on the add-on's own network. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/library/postgres
@@ -7590,6 +7710,66 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-107494
+    package: libssl3t64
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      openssl 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl-provider-legacy
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: libssl3t64
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      openssl 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl-provider-legacy
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.9-1~deb13u1 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.3; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Qdrant uses rustls with aws-lc-rs and ring for TLS and quinn for QUIC, not OpenSSL; in the image only apt, ca-certificates and the openssl command line tool use OpenSSL, and the add-on runs none of them. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/qdrant/qdrant
@@ -8000,6 +8180,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-107494
+    package: libssl3t64
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      openssl 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-107494
+    package: openssl-provider-legacy
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-107815
     package: libmariadb3
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -9190,6 +9400,36 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-124709
+    package: libssl3t64
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libssl3t64 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      openssl 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
+  - id: CVE-2026-124709
+    package: openssl-provider-legacy
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      openssl-provider-legacy 3.5.7-1~deb13u3 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 3.5.10-1~deb13u1 (DSA-6682-1, trixie-security), but 3.5.1 is the newest Paperless-ngx release and its digest, checked 2026-12-05 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a remote client make a QUIC server built on the QUIC stack of OpenSSL keep the state of streams it rejected and the client reset, until its memory is exhausted; Paperless-ngx uses OpenSSL through Python's ssl module and the database clients only for TLS over TCP; libcurl 8.14.1 of the image would reach the QUIC stack of OpenSSL only for HTTP/3, which a caller has to ask for, and nothing in the add-on asks for it: its users here are the curl command line tool and Tesseract, which reads the local files Paperless passes to it. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-05
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-05
   - id: CVE-2026-124851
     package: libzstd1
     image: ghcr.io/paperless-ngx/paperless-ngx

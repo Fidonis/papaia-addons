@@ -23,7 +23,7 @@
 # ═══════════════════════════════════════════════════════════════════════════
 FROM docker.io/library/composer:2.8.12@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c AS composer
 
-FROM docker.io/library/mediawiki:1.43.11@sha256:491be985fd966e97b7df2d2dbd1bb005fa5e26924693de22fc4c8e52c536357c
+FROM docker.io/library/mediawiki:1.43.12@sha256:f552ec5c19f2d9e24b1a73eefebb899be30a5d82d0ec59837596021cecd977a1
 
 ARG PLUGGABLEAUTH_REF=afec61097c7b08e0c67641cc9cb5ee27b2d627f7
 ARG OPENIDCONNECT_REF=975992f2978e11f66b1ad5fd64e005592ba2fec3

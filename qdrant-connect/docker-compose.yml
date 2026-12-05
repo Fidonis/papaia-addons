@@ -31,7 +31,7 @@ services:
   #  same host.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-mcp:
-    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.5.0@sha256:00c01724e67ba711e1acbe6b39c1d66c850fdbcc30d7c22393f51c8eba908243}
+    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.5.1@sha256:2a6971a9e72d512c84d988bb3f4de13aa4642db1ed73e4d268166a819f620a5b}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:           ${OIDC_ISSUER}

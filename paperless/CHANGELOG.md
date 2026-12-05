@@ -5,6 +5,21 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.1] - 2026-12-02
+
+### Security
+- PostgreSQL 18.7 is pinned to the image index that upstream re-published on
+  2026-11-26 (`sha256:64c8b0d3…`). That index adds only a new linux/riscv64
+  build; the linux/amd64 and linux/arm64 images are the ones of 2026-11-24, so
+  the scan finds the same 28 findings with a fix, and their entries in
+  `security/exceptions.yaml` move to the new digest without a later expiry.
+- paperless-mcp-rbac 0.2.0 -> 0.2.1, a security release whose image raises
+  `libssl3t64`, `openssl` and `openssl-provider-legacy` to exactly
+  3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH; DSA-6682-1),
+  the fixed OpenSSL of Debian 13. The base image, the dependencies and the
+  configuration stay as in 0.2.0. The add-on `paperless-connect` pins the same
+  reference.
+
 ## [2.2.0] - 2026-12-01
 
 ### Security

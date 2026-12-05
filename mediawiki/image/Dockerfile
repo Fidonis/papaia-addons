@@ -40,7 +40,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # names the package, the version and the advisory it fixes
 # (tools/test_mediawiki_image.py holds the two lists together):
 #
-#   libzstd1  1.5.7+dfsg-1+deb13u1  CVE-2026-124851
+#   libzstd1                 1.5.7+dfsg-1+deb13u1  CVE-2026-124851
+#   libssl3t64               3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
+#   openssl                  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
+#   openssl-provider-legacy  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
 #
 # The build fails on purpose when a pin no longer applies: the Debian security
 # mirror keeps only the newest version of a package, and `--only-upgrade` to a
@@ -51,7 +54,10 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # the current fixed version or drop it, and remove the whole block at the next
 # wiki base image bump that carries these versions.
 ARG DEBIAN_SECURITY_UPGRADES="\
-libzstd1=1.5.7+dfsg-1+deb13u1"
+libzstd1=1.5.7+dfsg-1+deb13u1 \
+libssl3t64=3.5.10-1~deb13u1 \
+openssl=3.5.10-1~deb13u1 \
+openssl-provider-legacy=3.5.10-1~deb13u1"
 
 # PHP packages of the vendor directory of MediaWiki core (/var/www/html/vendor)
 # with a published security fix that the MediaWiki release does not ship yet,

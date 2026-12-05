@@ -10,6 +10,88 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-05
+
+The module entries of the catalogue need papaia 1.10.1 (add-on API 20); the
+add-ons of this repository keep their minimum core. Add-on versions:
+`mediawiki` 1.1.2, `paperless` 2.2.1, `paperless-connect` 2.2.1, `qdrant`
+2.2.1, `qdrant-connect` 2.1.2, `qdrant-ingest` 2.1.2; `n8n` stays 1.0.0.
+
+### Added
+- **Module entries in the catalogue**: `catalogue.yaml` pins papaia-flow
+  0.1.0, papaia-assist 0.1.0 and papaia-data 0.1.0, each by version, full
+  release commit and bundle digest, with the requirements of the bundle's
+  manifest: add-on API 20 for all three, and papaia-assist names papaia-flow
+  as an optional add-on.
+
+### Changed
+- **CI tool set on the published papaia-kit 0.1.0.** The vendored wheel is
+  now the build that was published as tag v0.1.0 (kit commit `b0d9d81`, with
+  its own `SOURCE_DATE_EPOCH`); `kit.lock`, `tools/ci/uv.lock` and
+  `tools/test_kit_lock.py` name its release record and count the earlier
+  build of kit commit `849e344` among the superseded ones. License text and
+  declared dependencies are the same, and the checks pass with the published
+  build.
+- **Gotenberg stays on 8.40.0**, the newest release of its line.
+  Paperless-ngx 3.5.1 uses the PDF merge route and the PDF/A option that
+  Gotenberg 9 drops or renames, so `paperless` moves to Gotenberg 9 together
+  with a Paperless-ngx release that supports it.
+
+### Security
+- **OpenSSL 3.5.10-1~deb13u1 in the own images** (CVE-2026-107494 and
+  CVE-2026-124709, HIGH; DSA-6682-1). Their base images still carry
+  3.5.9-1~deb13u1, so each image raises libssl3t64, openssl and
+  openssl-provider-legacy to the fixed version itself:
+  - `mediawiki` 1.1.2: the wiki image
+    `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.2`, built from this release
+    line for linux/amd64 and linux/arm64.
+  - the bundled MCP servers as security releases: paperless-mcp-rbac 0.2.1
+    in `paperless` and `paperless-connect`, qdrant-mcp-rbac 0.5.1 in `qdrant`
+    and `qdrant-connect`, qdrant-ingest 0.3.2 in `qdrant-ingest`.
+
+  Each image is pinned by the digest of its image index (linux/amd64 and
+  linux/arm64), signed with the release key and carries a CycloneDX SBOM as
+  a signed attestation. Configuration and environment are unchanged.
+- **Third-party images re-pinned**: the re-published index of PostgreSQL
+  18.7 in `paperless` (the linux/amd64 and linux/arm64 manifests are the
+  same as before), and Qdrant v1.20.3 in `qdrant`, which no longer has the
+  zlib1g finding of v1.20.2.
+- **Scan exceptions renewed after a fresh scan.** Every pinned image was
+  scanned again on 2026-12-02 on linux/amd64 and linux/arm64; no upstream tag
+  was rebuilt since its pin and every finding of an entry was still there,
+  so the entries are renewed until 2026-12-16, each with the tag and digest
+  checked on that day. New entries, each with the reason why the finding
+  does not reach the add-on:
+  - CVE-2026-107494 in the Alpine OpenSSL of nginx, Valkey and the MediaWiki
+    MCP Server: none of these services uses QUIC.
+  - CVE-2026-139998 in the Qdrant web dashboard: the route matching runs in
+    the visitor's browser.
+  - CVE-2026-140044 in BusyBox of nginx, Valkey and the MediaWiki MCP
+    Server: none of these images has busybox-extras or OpenRC, and their
+    busybox has no httpd applet.
+  - node-tar 7.5.22 findings in Qdrant and the MediaWiki MCP Server
+    (CVE-2026-140230, CVE-2026-140231 and CVE-2026-140234 to
+    CVE-2026-140252): in Qdrant the package is named only in the bill of
+    materials of the web dashboard and the image has no Node.js runtime; in
+    the MediaWiki MCP Server it is the copy bundled with npm, which the
+    add-on never runs.
+
+  The security officer countersigned every entry. The own images have no
+  entry: they take each fix in the image.
+- **OpenSSL findings in four Debian-based third-party images**
+  (CVE-2026-107494 and CVE-2026-124709 in libssl3t64, openssl and
+  openssl-provider-legacy): PostgreSQL 18.7 and Qdrant v1.20.3 still carry
+  3.5.9-1~deb13u1, Gotenberg 8.40.0 and Paperless-ngx 3.5.1 carry
+  3.5.7-1~deb13u3, and no rebuilt upstream image exists yet. Each finding
+  gets an entry bound to the pinned digest until 2026-12-16, countersigned
+  by the security officer, because none of the four reaches the QUIC stack
+  of OpenSSL: PostgreSQL uses OpenSSL only for TLS over TCP and publishes no
+  port; Qdrant uses rustls and quinn instead of OpenSSL; Gotenberg serves
+  plain HTTP on an internal network, and its libcurl speaks HTTP/3 only
+  through ngtcp2 and only when a caller asks for it; Paperless-ngx uses
+  OpenSSL only for TLS over TCP, and nothing in the add-on asks its libcurl
+  for HTTP/3.
+
 ## [1.4.0] - 2026-12-01
 
 Needs papaia 1.10.0 for `paperless` and `paperless-connect` (add-on API 12);

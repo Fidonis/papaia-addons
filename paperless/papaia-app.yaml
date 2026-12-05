@@ -1,5 +1,5 @@
 name: paperless
-version: 2.2.0
+version: 2.2.1
 addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -35,7 +35,7 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.2.0"
+    version: "0.2.1"
     source: https://github.com/Fidonis/paperless-mcp-rbac
   - id: nginx
     name: nginx

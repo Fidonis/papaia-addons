@@ -5,6 +5,19 @@ file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.1] - 2026-12-04
+
+### Security
+- paperless-mcp-rbac 0.2.0 -> 0.2.1, a security release whose image raises
+  `libssl3t64`, `openssl` and `openssl-provider-legacy` to exactly
+  3.5.10-1~deb13u1 (CVE-2026-107494 and CVE-2026-124709, HIGH; DSA-6682-1),
+  the fixed OpenSSL of Debian 13. The base image, the dependencies and the
+  configuration stay as in 0.2.0. The add-on `paperless` pins the same
+  reference.
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+
 ## [2.2.0] - 2026-12-01
 
 ### Security

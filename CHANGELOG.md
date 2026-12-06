@@ -10,6 +10,59 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
+The add-ons with an MCP server dock onto papaia-work, the workplace of papaia
+1.11.0 (add-on API 21). `qdrant`, `qdrant-connect` and `paperless` attach its
+backend `papaia-work-bff` and need papaia 1.11.0; `mediawiki` allows its OAuth
+callback. Add-on versions: `mediawiki` 1.2.0, `paperless` 3.0.0,
+`paperless-connect` 2.2.1, `qdrant` 3.0.0, `qdrant-connect` 3.0.0,
+`qdrant-ingest` 2.1.2; `n8n` stays 1.0.0.
+
+### Added
+- **papaia-work as a client of the MCP servers.**
+  - `qdrant` and `qdrant-connect` attach `papaia-work-bff` to their network
+    next to LibreChat and LiteLLM.
+  - `paperless` attaches it to `<project>-paperless-front`, whose only add-on
+    member is the MCP server, never to the Paperless network.
+  - papaia-work reaches `mcp-qdrant` and `mcp-paperless` by token exchange
+    once a pairing is confirmed (READMEs).
+  - `mediawiki` 1.2.0: the MCP server of the wiki allows papaia-work's callback
+    `<WORK_PUBLIC_URL>/api/v1/mcp/oauth/callback`; `papaia-ctl` passes the
+    core's `WORK_PUBLIC_URL`, and each person signs in to the wiki and consents
+    once, as in LibreChat.
+- **Catalog entry `qdrant.collections`.** `qdrant` and `qdrant-connect` declare
+  their MCP server in `exposes:` (audience `mcp-qdrant`), the entry of the
+  core's `rag` profile. papaia 1.11.0 generates the client `mcp-qdrant`, the
+  audience mapper on `librechat` and the LibreChat entry `mcp-qdrant` from it.
+  `qdrant` lists its volume `qdrant-storage` for the backup.
+
+### Changed
+- **Breaking:** `qdrant`, `qdrant-connect` and `paperless` declare contract
+  generation 21 and need papaia 1.11.0 or newer. Suite 1.11.0 admits
+  `>=3.0.0,<4.0.0` for each of them; suite 1.10.1 keeps `paperless` 2.x.
+- **Breaking:** the LibreChat entry of the Qdrant server is named `mcp-qdrant`
+  instead of `Qdrant`.
+- `mediawiki` 1.2.0: the wiki image tag follows the add-on version. The image
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.2.0`, built from the same
+  sources as `1.43.11-1.1.2` for linux/amd64 and linux/arm64, is the default
+  of `MEDIAWIKI_IMAGE`.
+
+### Removed
+- `qdrant` and `qdrant-connect` no longer ship a LibreChat fragment, an
+  audience mapper or the export of the client `mcp-qdrant`; the core generates
+  them. The role export for the manual admin step stays.
+
+### Security
+- **Scan exceptions for new upstream findings.** CVE-2026-140229 (tar 7.5.22,
+  fixed in 8.0.0) in Qdrant v1.20.3 and mediawiki-mcp-server 0.21.0, and 46
+  FFmpeg CVEs (CVE-2026-135736 as CRITICAL) in libavcodec61, libavformat61,
+  libavutil59 and libswresample5 of Paperless-ngx 3.5.1 (fixed in
+  7:7.1.6-0+deb13u1). No upstream build ships the fixes yet: Qdrant v1.20.3
+  and Paperless-ngx 3.5.1 are the newest releases, and mediawiki-mcp-server
+  0.24.0 still ships tar 7.5.22. The 186 entries in `security/exceptions.yaml`
+  run until 2026-12-16 and are countersigned by the security officer.
+
 ## [1.4.1] - 2026-12-05
 
 The module entries of the catalogue need papaia 1.10.1 (add-on API 20); the

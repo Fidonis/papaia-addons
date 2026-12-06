@@ -12,7 +12,8 @@ import exposes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The generation table of the core's ADDON_API file (papaia 1.10.0), rows 6 to 12.
+# The generation table of the core's ADDON_API file (papaia 1.11.0), rows 6 to 12
+# and 21.
 CORE_ADDON_API = """\
 # Generations (all additive, so `min` stays 1). Binding meaning; the same table
 # is ADDON_API_GENERATIONS in tools/lib/compat.py and in the contract snapshot.
@@ -23,7 +24,12 @@ CORE_ADDON_API = """\
 #      (ADR 0017, 0018)
 #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
 #   12  add-on ingress `integration.nginx` (ADR 0023)
-current=12
+#   21  soft docking onto the chat: an add-on that attaches a service of the profile
+#      `librechat` stays compatible while the profile is off, without a warning; what
+#      it brings for the chat (its network, tool server entry, chat content and
+#      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
+#      (profile `work`, the workplace) attachable
+current=21
 min=1
 """
 
@@ -333,7 +339,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 12])
+        self.assertEqual(sorted(table), [6, 7, 8, 12, 21])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -377,14 +383,14 @@ class PaperlessTests(unittest.TestCase):
     def test_manifest_and_files_agree(self) -> None:
         self.assertEqual(components.check_addon(self.path), [])
 
-    def test_requires_generation_twelve(self) -> None:
-        self.assertEqual(self.manifest["requires"]["addon_api"], [12])
-        self.assertEqual(self.entry()["requires"]["addon_api"], [12])
-        self.assertEqual(self.manifest["papaia_compat"], ">=1.10.0")
+    def test_requires_generation_twenty_one(self) -> None:
+        self.assertEqual(self.manifest["requires"]["addon_api"], [21])
+        self.assertEqual(self.entry()["requires"]["addon_api"], [21])
+        self.assertEqual(self.manifest["papaia_compat"], ">=1.11.0")
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 21])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()

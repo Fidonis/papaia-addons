@@ -18,7 +18,7 @@ to manage the Qdrant vector database itself.
 
 | Service | Port | Description |
 |---|---|---|
-| `qdrant-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat |
+| `qdrant-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat and papaia-work |
 
 All services run on the add-on's own isolated Docker bridge network,
 `${PAPAIA_PROJECT:-papaia}-qdrant-connect-net` — `papaia-qdrant-connect-net` on a default
@@ -201,7 +201,7 @@ The role name must match `QDRANT_MCP_RBAC_ADMIN_ROLE`. It reaches the MCP server
 
 `papaia-ctl` writes this override for you (`papaia-ctl addon install qdrant-connect`),
 resolving the network name from `PAPAIA_PROJECT` in the core `.env`. To wire it by hand,
-attach `librechat` and `litellm` to the same network the add-on creates:
+attach `librechat`, `litellm` and `papaia-work-bff` to the same network the add-on creates:
 
 ```yaml
 # papaia-config/overrides/docker-compose.qdrant-connect.override.yml
@@ -212,13 +212,18 @@ services:
   litellm:
     networks:
       - ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
+  papaia-work-bff:
+    networks:
+      - ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
 networks:
   ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net:
     external: true
 ```
 
 `litellm` is attached so the MCP server can reach the embeddings endpoint. Drop it if
-`QDRANT_MCP_EMBEDDING_API_URL` points somewhere else.
+`QDRANT_MCP_EMBEDDING_API_URL` points somewhere else. `papaia-work-bff` is the backend of
+the workplace (papaia-work); it calls the MCP server with a token for the audience
+`mcp-qdrant` (see [Catalog entry](#catalog-entry-exposes)).
 
 Start the addon network first (creates the Docker network):
 
@@ -366,8 +371,8 @@ Your Qdrant data is untouched by any of these — this add-on does not own the i
 
 - **Network isolation:** `qdrant-mcp` runs on the add-on's own bridge
   (`papaia-qdrant-connect-net`, or `papaia-<env>-qdrant-connect-net` — one per deployment on
-  a shared host), isolated from the papaia core network. Only `librechat` and `litellm` are
-  attached to it via the generated compose override.
+  a shared host), isolated from the papaia core network. Only `librechat`, `litellm` and
+  `papaia-work-bff` are attached to it via the generated compose override.
 - **OIDC at the data boundary:** every incoming Bearer token is validated against Keycloak
   before any Qdrant request is made.
 - **Least privilege per request:** the derived Qdrant JWT is scoped to the caller's grants and

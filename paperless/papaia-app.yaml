@@ -4,19 +4,25 @@ addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
-  # `knowledge:` (6) and `exposes:` (7) and declares 12, the generation every
-  # module add-on of this release is built against. Meanings as in the core's
-  # table:
+  # `knowledge:` (6), `exposes:` (7), the add-on ingress (12), the soft docking
+  # onto the chat and the workplace's backend `papaia-work-bff` (21), and
+  # declares 21, the generation every add-on of this release is built against.
+  # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
   #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
-  addon_api: [12]
-# Fallback axis for cores that do not read `requires` yet. 1.10.0 is the first
-# core serving addon_api 12.
-papaia_compat: ">=1.10.0"
+  #   21  soft docking onto the chat: an add-on that attaches a service of the profile
+  #      `librechat` stays compatible while the profile is off, without a warning; what
+  #      it brings for the chat (its network, tool server entry, chat content and
+  #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
+  #      (profile `work`, the workplace) attachable
+  addon_api: [21]
+# Fallback axis for cores that do not read `requires` yet. 1.11.0 is the first
+# core serving addon_api 21.
+papaia_compat: ">=1.11.0"
 description: "Paperless-ngx document management + OIDC/RBAC MCP server"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -79,9 +85,10 @@ networks:
   # single-stack host resolves it to papaia-paperless-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-paperless-net"
   # Only nginx-proxy-manager joins app_network. papaia-ctl attaches every other
-  # service listed here (librechat) to ${PAPAIA_PROJECT:-papaia}-paperless-front,
-  # whose only add-on member is paperless-mcp.
-  attach: [nginx-proxy-manager, librechat]
+  # service listed here (librechat, and papaia-work-bff, the workplace's
+  # backend) to ${PAPAIA_PROJECT:-papaia}-paperless-front, whose only add-on
+  # member is paperless-mcp.
+  attach: [nginx-proxy-manager, librechat, papaia-work-bff]
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -607,7 +614,7 @@ exposes:
         rights_check: server
         timeout: 30s
     requires:
-      addon_api: [12]
+      addon_api: [21]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
     # paths the operator chooses and backs up (README, Backup).

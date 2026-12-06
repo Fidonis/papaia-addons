@@ -27,6 +27,18 @@ host="${host%%/*}"
 host="${host%:*}"
 export MCP_ALLOWED_HOSTS="${MCP_ALLOWED_HOSTS:-$host}"
 
+# papaia-work signs in through this server as well, with one callback under
+# its public URL (WORK_PUBLIC_URL, from the core). Allow it unless the list
+# names it already.
+if [ -n "${WORK_PUBLIC_URL:-}" ]; then
+    work_callback="${WORK_PUBLIC_URL%/}/api/v1/mcp/oauth/callback"
+    case ",${MCP_OAUTH_ALLOWED_REDIRECTS:-}," in
+        *",$work_callback,"*) ;;
+        *) MCP_OAUTH_ALLOWED_REDIRECTS="${MCP_OAUTH_ALLOWED_REDIRECTS:+$MCP_OAUTH_ALLOWED_REDIRECTS,}$work_callback" ;;
+    esac
+    export MCP_OAUTH_ALLOWED_REDIRECTS
+fi
+
 # An MCP client in a container -- LibreChat among them -- resolves localhost
 # to itself and can neither fetch the sign-in metadata nor exchange tokens.
 case "$host" in

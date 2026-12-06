@@ -5,6 +5,29 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [3.0.0] - 2026-12-06
+
+### Added
+- **papaia-work.** `attach` names the workplace's backend `papaia-work-bff`.
+  `papaia-ctl` attaches it, like `librechat`, to
+  `<project>-paperless-front`, whose only add-on member is `paperless-mcp`,
+  never to `papaia-paperless-net`. papaia-work reaches the MCP server
+  (`mcp-paperless`) by token exchange once a pairing is confirmed, for reading
+  for example with `papaia-ctl pairing approve --client papaia-work --audience
+  mcp-paperless --effects r` (README).
+
+### Changed
+- **Breaking:** the add-on and its catalog entry `paperless.documents` declare
+  contract generation 21 (`requires.addon_api: [21]`, `papaia_compat:
+  ">=1.11.0"`); the add-on needs papaia 1.11.0 or newer.
+
+### Upgrade notes
+- Needs papaia 1.11.0 or newer; suite 1.11.0 admits `paperless`
+  `>=3.0.0,<4.0.0`. Suite 1.10.1 keeps `>=2.0.0,<3.0.0`, so a host on papaia
+  1.10.1 stays on 2.2.1 until the core is upgraded.
+- Images, configuration, the gate, the networks and the volumes are
+  unchanged.
+
 ## [2.2.1] - 2026-12-02
 
 ### Security

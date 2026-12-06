@@ -197,11 +197,11 @@ services:
   #  API requests via X-Papaia-Remote-User so Paperless enforces per-user RBAC.
   #  No admin credentials stored here.
   #
-  #  LibreChat reaches it over the front network (papaia-ctl attaches the
-  #  librechat container there, never to papaia-paperless-net). It calls
-  #  Paperless through paperless-gate with its own secret, read from the
-  #  paperless-gate-mcp volume. OIDC token validation reaches Keycloak at
-  #  OIDC_ISSUER via extra_hosts.
+  #  LibreChat and papaia-work reach it over the front network (papaia-ctl
+  #  attaches the librechat and papaia-work-bff containers there, never to
+  #  papaia-paperless-net). It calls Paperless through paperless-gate with its
+  #  own secret, read from the paperless-gate-mcp volume. OIDC token
+  #  validation reaches Keycloak at OIDC_ISSUER via extra_hosts.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
@@ -376,8 +376,9 @@ networks:
     # papaia-ctl resolves the same value when it generates the Seam-1 override.
     # A default single-stack host keeps the name papaia-paperless-net.
     name: ${PAPAIA_PROJECT:-papaia}-paperless-net
-  # The MCP server's side towards LibreChat. papaia-ctl attaches librechat
-  # here and generates the same declaration at `addon start`.
+  # The MCP server's side towards LibreChat and papaia-work. papaia-ctl
+  # attaches librechat and papaia-work-bff here and generates the same
+  # declaration at `addon start`.
   paperless-front:
     driver: bridge
     name: ${PAPAIA_PROJECT:-papaia}-paperless-front

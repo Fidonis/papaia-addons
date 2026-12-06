@@ -183,6 +183,11 @@ services:
       # OAuth callbacks of the MCP clients allowed to sign in, comma-separated
       # (LibreChat: <DOMAIN_SERVER>/api/mcp/MediaWiki/oauth/callback).
       MCP_OAUTH_ALLOWED_REDIRECTS: ${MEDIAWIKI_MCP_ALLOWED_REDIRECTS:-}
+      # The workplace's public URL, from the core .env that papaia-ctl passes
+      # to every add-on's compose. mcp-start.sh adds papaia-work's callback,
+      # <WORK_PUBLIC_URL>/api/v1/mcp/oauth/callback, to the list above; empty
+      # adds none.
+      WORK_PUBLIC_URL:             ${WORK_PUBLIC_URL:-}
       MCP_ALLOWED_ORIGINS:         ${MEDIAWIKI_MCP_ALLOWED_ORIGINS:-}
       # The wiki is reached on the add-on network, which the outbound SSRF
       # guard refuses unless listed.

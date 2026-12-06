@@ -4,9 +4,10 @@ addon_repo: papaia-addon-qdrant-connect
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
-  # `knowledge:` (6), `exposes:` (7) and the soft docking onto the chat (21),
-  # and declares 21, the generation every add-on of this release is built
-  # against. Meanings as in the core's table:
+  # `knowledge:` (6), `exposes:` (7), the soft docking onto the chat and the
+  # workplace's backend `papaia-work-bff` (21), and declares 21, the generation
+  # every add-on of this release is built against. Meanings as in the core's
+  # table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
   #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
@@ -15,7 +16,8 @@ requires:
   #   21  soft docking onto the chat: an add-on that attaches a service of the profile
   #      `librechat` stays compatible while the profile is off, without a warning; what
   #      it brings for the chat (its network, tool server entry, chat content and
-  #      audience mappers) lies unused until the profile is switched on
+  #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
+  #      (profile `work`, the workplace) attachable
   addon_api: [21]
 # Fallback axis for cores that do not read `requires` yet. 1.11.0 is the first
 # core serving addon_api 21.
@@ -40,8 +42,9 @@ networks:
   # single-stack host resolves it to papaia-qdrant-connect-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-qdrant-connect-net"
   # litellm is attached because the MCP server embeds natural-language queries
-  # through it (search_collection_by_text); librechat is the MCP client.
-  attach: [librechat, litellm]
+  # through it (search_collection_by_text); librechat and papaia-work-bff
+  # (the workplace's backend, profile `work`) are the MCP clients.
+  attach: [librechat, litellm, papaia-work-bff]
 
 # SSL_CERT_FILE defaults to empty (system trust store) in docker-compose.yml;
 # it is opt-in via QDRANT_MCP_SSL_CERT_FILE for a local-dev core whose Keycloak

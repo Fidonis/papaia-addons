@@ -277,7 +277,7 @@ env_prompts:
 
   MEDIAWIKI_MCP_ALLOWED_REDIRECTS:
     label: "MCP client callbacks"
-    hint: "Comma-separated; LibreChat: <DOMAIN_SERVER>/api/mcp/MediaWiki/oauth/callback"
+    hint: "Comma-separated; LibreChat: <DOMAIN_SERVER>/api/mcp/MediaWiki/oauth/callback. papaia-work's callback is added from the core's WORK_PUBLIC_URL"
     type: text
 
   MEDIAWIKI_MCP_ALLOWED_ORIGINS:

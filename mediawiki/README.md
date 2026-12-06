@@ -38,6 +38,8 @@ Either way:
 - LibreChat's sign-in callback must be allowed. The default covers LibreChat
   at `http://host.docker.internal:8000` and at `http://localhost:<any port>`;
   any other `DOMAIN_SERVER` goes into `MEDIAWIKI_MCP_ALLOWED_REDIRECTS`.
+- papaia-work's sign-in callback is allowed from the core's
+  `WORK_PUBLIC_URL`; see [papaia-work](#papaia-work).
 
 If LibreChat reports *"The MCP server must be authenticated"* or *"No OAuth
 metadata discovered"* when connecting, one of these does not hold; see
@@ -482,7 +484,7 @@ step 2.
 | `MW_SERVICE_PASSWORD` | Service account bot password, at least 32 characters from `0-9` and `a-w` (e.g. `openssl rand -hex 32`); empty = no service access |
 | `KC_MEDIAWIKI_CLIENT_SECRET` | Secret of the `mediawiki` Keycloak client |
 | `MEDIAWIKI_MCP_SIGNING_KEY` | Random value, at least 32 characters |
-| `MEDIAWIKI_MCP_ALLOWED_REDIRECTS` | OAuth callbacks of the MCP clients, e.g. LibreChat's |
+| `MEDIAWIKI_MCP_ALLOWED_REDIRECTS` | OAuth callbacks of the MCP clients, e.g. LibreChat's; papaia-work's is added from `WORK_PUBLIC_URL` |
 
 With an external identity provider whose certificate is publicly trusted, set
 `MW_OIDC_CA_FILE` of the wiki and `NODE_EXTRA_CA_CERTS` of the MCP server to
@@ -620,6 +622,25 @@ documentation); any other client's callback goes into
 
 ---
 
+## papaia-work
+
+The workplace (papaia-work) connects to the MCP server as a server with its
+own sign-in: papaia-work registers with the MCP server, and each person signs
+in to the wiki and consents once, as in LibreChat.
+
+papaia-work's callback is `<WORK_PUBLIC_URL>/api/v1/mcp/oauth/callback`. The
+MCP server allows it without a setting: `papaia-ctl` passes the core's
+`WORK_PUBLIC_URL` to the add-on, and the server's start script adds the
+callback to the list in `MEDIAWIKI_MCP_ALLOWED_REDIRECTS`. A changed
+`WORK_PUBLIC_URL` takes effect with the next `papaia-ctl addon start
+mediawiki`. Without the core, set `WORK_PUBLIC_URL` in the add-on `.env`; an
+empty value allows no papaia-work callback.
+
+papaia-work's backend must reach `<MW_SERVER>/mcp` and trust its certificate,
+like LibreChat (see [LibreChat](#librechat)).
+
+---
+
 ## Site-specific settings
 
 Every `*.php` file in `settings.d/` (or in `MW_SETTINGS_DIR`) is loaded after
@@ -720,8 +741,9 @@ before connecting; see [After a reinstall](#after-a-reinstall).
   add-on's consumer is confidential (client secret), uses PKCE through the MCP
   server, and accepts exactly one callback URL.
 - **Sign-in callbacks:** the MCP server hands an authorization only to
-  loopback addresses, a few vendor clients and the callbacks in
-  `MEDIAWIKI_MCP_ALLOWED_REDIRECTS`.
+  loopback addresses, a few vendor clients, the callbacks in
+  `MEDIAWIKI_MCP_ALLOWED_REDIRECTS` and papaia-work's callback under
+  `WORK_PUBLIC_URL`.
 - **Administrators** (`MW_SYSOP_GROUPS`) can reach every tier; see
   [Administrators](#administrators).
 - **Account linking by e-mail** is off (`MW_OIDC_MIGRATE_BY_EMAIL=false`), so

@@ -35,8 +35,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ### Upgrade notes
 - Needs papaia 1.11.0 or newer; suite 1.11.0 admits `qdrant` `>=3.0.0,<4.0.0`.
-- LibreChat lists the server as `mcp-qdrant` after the upgrade; an agent or
-  preset that named the entry `Qdrant` has to choose `mcp-qdrant`.
+- LibreChat lists the server as `mcp-qdrant` after the upgrade; a preset or
+  tool selection that named the entry `Qdrant` has to choose `mcp-qdrant`.
 - Qdrant v1.20.3, qdrant-mcp-rbac 0.5.1, the network and the volume are
   unchanged.
 

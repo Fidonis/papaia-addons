@@ -104,6 +104,12 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 | [MariaDB](https://mariadb.org) | `11.8.9` | sidecar | `MEDIAWIKI_DB_IMAGE` |
 <!-- components:end -->
 
+**Before the 1.43.11-1.2.0 image is published.** The image of this add-on version,
+`1.43.11-1.2.0`, is built from the same sources as `1.43.11-1.1.2` (see `CHANGELOG.md`).
+Until the `mediawiki-image` workflow has published it, the default of `MEDIAWIKI_IMAGE`
+stays the published `1.43.11-1.1.2`, pinned by digest; the new tag with its digest
+replaces it before this add-on is released.
+
 ---
 
 ## Installation via papaia-ctl

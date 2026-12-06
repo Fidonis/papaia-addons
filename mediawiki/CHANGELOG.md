@@ -5,6 +5,32 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- **papaia-work as an MCP client.** The start script of the MCP server adds
+  papaia-work's callback `<WORK_PUBLIC_URL>/api/v1/mcp/oauth/callback` to the
+  redirects it allows (`MEDIAWIKI_MCP_ALLOWED_REDIRECTS`), so the workplace
+  registers with the MCP server and each person signs in to the wiki and
+  consents once, as in LibreChat. `papaia-ctl` passes the core's
+  `WORK_PUBLIC_URL` to the add-on; without the core it is set in the add-on
+  `.env`, and an empty value allows no papaia-work callback (README section
+  "papaia-work").
+
+### Changed
+- The image tag follows the add-on version: the image of this version is
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.2.0`, built from the same
+  sources as `1.43.11-1.1.2` (base image, Composer, extensions, Debian
+  security upgrades and the vendor upgrade of `symfony/yaml` unchanged).
+  Until it is published, the default of `MEDIAWIKI_IMAGE` stays the published
+  `1.43.11-1.1.2`, pinned by digest.
+
+### Upgrade notes
+- New optional variable `WORK_PUBLIC_URL` in the add-on `.env`. With papaia
+  1.11.0, `papaia-ctl` passes the core's value, so nothing is to be done by
+  hand; a changed value takes effect with the next `papaia-ctl addon start
+  mediawiki`. Ports, networks, user and the database volume are unchanged.
+
 ## [1.1.2] - 2026-12-04
 
 ### Security

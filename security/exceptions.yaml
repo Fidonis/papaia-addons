@@ -7810,6 +7810,16 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140229
+    package: tar
+    image: docker.io/qdrant/qdrant
+    digest: sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.3; fixed in 8.0.0, but v1.20.3 is the newest Qdrant release and its digest, checked 2026-12-06, does not ship it yet. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-140252
     package: tar
     image: docker.io/qdrant/qdrant
@@ -9440,6 +9450,606 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-125201
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125201
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125201
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125201
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125202
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125202
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125202
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125202
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125203
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125203
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125203
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125203
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125204
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125204
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125204
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125204
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125209
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125209
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125209
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125209
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125212
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125212
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125212
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125212
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125213
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125213
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125213
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125213
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125214
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125214
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125214
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125214
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125229
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125229
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125229
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125229
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125233
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125233
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125233
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125233
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125244
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125244
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125244
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125244
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125250
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125250
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125250
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125250
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125259
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125259
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125259
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125259
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125262
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125262
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125262
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125262
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125267
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125267
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125267
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-125267
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-126297
     package: nltk
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -9590,6 +10200,566 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-135706
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135706
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135706
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135706
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135709
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135709
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135709
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135709
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135722
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135722
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135722
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135722
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135723
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135723
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135723
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135723
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135725
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135725
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135725
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135725
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135734
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135734
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135734
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135734
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135736
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: CRITICAL
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135736
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: CRITICAL
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135736
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: CRITICAL
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135736
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: CRITICAL
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135737
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135737
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135737
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135737
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135738
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135738
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135738
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135738
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135739
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135739
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135739
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135739
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135740
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135740
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135740
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135740
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135742
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135742
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135742
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135742
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135743
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135743
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135743
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-135743
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-137907
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-137907
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-137907
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-137907
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-14661
     package: libpq5
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -9880,6 +11050,46 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-58049
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-58049
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-58049
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-58049
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-6460
     package: libpq5
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -9920,6 +11130,446 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-64830
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64830
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64830
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64830
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64832
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64832
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64832
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64832
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64833
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64833
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64833
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64833
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64834
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64834
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64834
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64834
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64835
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64835
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64835
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-64835
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66036
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66036
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66036
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66036
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66039
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66039
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66039
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66039
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66040
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66040
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66040
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66040
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66041
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66041
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66041
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-66041
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70628
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70628
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70628
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70628
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70632
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70632
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70632
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-70632
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-71199
     package: libgssapi-krb5-2
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -10000,6 +11650,206 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-75141
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75141
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75141
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75141
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75142
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75142
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75142
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75142
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75143
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75143
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75143
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75143
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75144
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75144
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75144
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75144
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75146
+    package: libavcodec61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavcodec61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75146
+    package: libavformat61
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavformat61 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75146
+    package: libavutil59
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libavutil59 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
+  - id: CVE-2026-75146
+    package: libswresample5
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      libswresample5 7:7.1.5-0+deb13u1 (debian 13.7) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 7:7.1.6-0+deb13u1, but 3.5.1 is still the newest Paperless-ngx release and its digest, checked 2026-12-06, does not ship it yet. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-81726
     package: nltk
     image: ghcr.io/paperless-ngx/paperless-ngx
@@ -10250,6 +12100,16 @@ exceptions:
     added: 2026-12-02
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-02
+  - id: CVE-2026-140229
+    package: tar
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    severity: HIGH
+    reason: >-
+      tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-04, digest unchanged on 2026-12-06) ships it yet; 0.22.0 and later also break the NeoWiki tools. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-06
+    expires: 2026-12-16
+    approved_by: ISB, Fidonis GmbH, 2026-12-06
   - id: CVE-2026-19534
     package: undici
     image: ghcr.io/professionalwiki/mediawiki-mcp-server

@@ -19,11 +19,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ### Changed
 - The image tag follows the add-on version: the image of this version is
-  `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.2.0`, built from the same
-  sources as `1.43.11-1.1.2` (base image, Composer, extensions, Debian
-  security upgrades and the vendor upgrade of `symfony/yaml` unchanged).
-  Until it is published, the default of `MEDIAWIKI_IMAGE` stays the published
-  `1.43.11-1.1.2`, pinned by digest.
+  published as `ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.2.0` (index
+  `sha256:d6d86876ff83eaacd000f45e686a736ae14db3166f8fdfd53b9b3c61b858ec9c`,
+  linux/amd64 and linux/arm64), built from the same sources as
+  `1.43.11-1.1.2` (base image, Composer, extensions, Debian security upgrades
+  and the vendor upgrade of `symfony/yaml` unchanged), signed with the release
+  key and with a CycloneDX SBOM per platform as a signed attestation, and is
+  the default of `MEDIAWIKI_IMAGE`.
 
 ### Upgrade notes
 - New optional variable `WORK_PUBLIC_URL` in the add-on `.env`. With papaia

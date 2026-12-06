@@ -6,9 +6,10 @@
 # AI-assisted vector search via LibreChat.
 #
 # All services run on the isolated papaia-qdrant-net bridge network.
-# papaia-ctl generates a compose override that attaches librechat and litellm
-# to this network (Seam 1). Qdrant itself is not proxied publicly — only the
-# host port below is published, for bootstrap and ingestion.
+# papaia-ctl generates a compose override that attaches librechat, litellm
+# and papaia-work-bff to this network (Seam 1). Qdrant itself is not proxied
+# publicly — only the host port below is published, for bootstrap and
+# ingestion.
 #
 # env_file reads from .env in the same directory as this file, materialized
 # from the config bundle by `papaia-ctl addon start qdrant`.
@@ -52,9 +53,10 @@ services:
   #  scoped to exactly the collections (and documents) those roles grant. No
   #  static Qdrant credentials are handed to the caller.
   #
-  #  LibreChat connects via the generated Seam-1 network override
-  #  (papaia-qdrant-net attached to the librechat container). OIDC token
-  #  validation reaches Keycloak at OIDC_ISSUER via extra_hosts.
+  #  LibreChat and papaia-work connect via the generated Seam-1 network
+  #  override (papaia-qdrant-net attached to the librechat and
+  #  papaia-work-bff containers). OIDC token validation reaches Keycloak at
+  #  OIDC_ISSUER via extra_hosts.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-mcp:
     image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.5.1@sha256:2a6971a9e72d512c84d988bb3f4de13aa4642db1ed73e4d268166a819f620a5b}

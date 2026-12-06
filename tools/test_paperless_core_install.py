@@ -16,7 +16,8 @@ The installation lives in a temporary directory: `setup` and `addon install` run
 core's own command line against a copy of the checkout, exactly as the core's tests do.
 No container is started, no port is published and nothing outside the directory is
 written. Generated secrets stay in the temporary directory and are never printed.
-`install_on_core` is shared with tools/test_paperless_connect_core_install.py.
+`install_on_core` is shared with tools/test_paperless_connect_core_install.py and
+tools/test_qdrant_core_install.py.
 """
 
 from __future__ import annotations
@@ -96,12 +97,13 @@ def chat_networks(path):
     return (services.get("librechat") or {}).get("networks") or []
 
 catalog = json.loads((inst.config / "platform/services.json").read_text(encoding="utf-8"))
-entry = next((e for e in catalog["services"] if e["id"] == "paperless.documents"), {})
+# The add-on declares one entry; it is the one this add-on provides.
+entry = next((e for e in catalog["services"] if e.get("provider") == name), {})
 result = {
     "setup": setup_code,
     "install": install_code,
     "install_out": [line for line in install_out.splitlines()
-                    if "mapper" in line.lower() or "mcp-paperless" in line],
+                    if "mapper" in line.lower() or "mcp-" in line],
     "check": check_code,
     "check_out": [line for line in check_out.splitlines() if line.startswith(name + " ")],
     "trust": entry.get("trust"),

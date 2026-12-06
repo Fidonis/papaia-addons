@@ -5,6 +5,41 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [3.0.0] - 2026-12-06
+
+### Added
+- **Catalog entry `qdrant.collections`.** The manifest declares the MCP server
+  in `exposes:` as the catalog entry `qdrant.collections` (kind `mcp`, audience
+  `mcp-qdrant`), the entry the core's `rag` profile declares, with its
+  operations from `list_collections` to `check_access`. papaia 1.11.0
+  generates from it the resource-server client `mcp-qdrant`, the audience
+  mapper on the `librechat` client and the LibreChat entry `mcp-qdrant`.
+- **papaia-work.** `attach` names the workplace's backend `papaia-work-bff`
+  next to `librechat` and `litellm`, so `papaia-ctl` attaches it to the add-on
+  network. papaia-work reaches the MCP server by token exchange once the
+  reading pairing the suite offers it is confirmed (README).
+- The volume `qdrant-storage` is listed for the backup.
+
+### Changed
+- **Breaking:** the add-on declares contract generation 21
+  (`requires.addon_api: [21]`, `papaia_compat: ">=1.11.0"`) and needs papaia
+  1.11.0 or newer.
+- **Breaking:** the LibreChat entry is named `mcp-qdrant` instead of `Qdrant`.
+- The knowledge declarations point at `mcp-qdrant` with the key tool
+  `search_collection_by_text`.
+
+### Removed
+- The LibreChat fragment, the audience mapper and the export of the client
+  `mcp-qdrant`; the core generates them. The role export for the manual admin
+  step stays.
+
+### Upgrade notes
+- Needs papaia 1.11.0 or newer; suite 1.11.0 admits `qdrant` `>=3.0.0,<4.0.0`.
+- LibreChat lists the server as `mcp-qdrant` after the upgrade; a preset or
+  tool selection that named the entry `Qdrant` has to choose `mcp-qdrant`.
+- Qdrant v1.20.3, qdrant-mcp-rbac 0.5.1, the network and the volume are
+  unchanged.
+
 ## [2.2.1] - 2026-12-02
 
 ### Security

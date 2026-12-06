@@ -1,18 +1,27 @@
 name: qdrant-connect
-version: 2.1.2
+version: 3.0.0
 addon_repo: papaia-addon-qdrant-connect
 requires:
   # Contract generations this add-on is built against; checked against the
-  # core's ADDON_API window by cores that support compatibility gating. A core
-  # serving any generation of the list installs the add-on, so every core from
-  # papaia 1.3.0 on does; `knowledge:` below is read by cores serving 6 and
-  # ignored by older ones. Meanings as in the core's table:
-  #   2  `networks.app_network` may be the `${PAPAIA_PROJECT:-papaia}-<name>-net` template
+  # core's ADDON_API window. Generations are cumulative. The add-on uses
+  # `knowledge:` (6), `exposes:` (7), the soft docking onto the chat and the
+  # workplace's backend `papaia-work-bff` (21), and declares 21, the generation
+  # every add-on of this release is built against. Meanings as in the core's
+  # table:
   #   6  `knowledge:` (ADR 0014)
-  addon_api: [2, 6]
-# Fallback axis for cores that do not read `requires` yet. 1.3.0 is the first
-# core serving addon_api 2 (deployment-scoped add-on networks).
-papaia_compat: ">=1.3.0"
+  #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
+  #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
+  #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
+  #      (ADR 0017, 0018)
+  #   21  soft docking onto the chat: an add-on that attaches a service of the profile
+  #      `librechat` stays compatible while the profile is off, without a warning; what
+  #      it brings for the chat (its network, tool server entry, chat content and
+  #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
+  #      (profile `work`, the workplace) attachable
+  addon_api: [21]
+# Fallback axis for cores that do not read `requires` yet. 1.11.0 is the first
+# core serving addon_api 21.
+papaia_compat: ">=1.11.0"
 description: "OIDC/RBAC MCP server for an existing standalone Qdrant instance"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -33,8 +42,9 @@ networks:
   # single-stack host resolves it to papaia-qdrant-connect-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-qdrant-connect-net"
   # litellm is attached because the MCP server embeds natural-language queries
-  # through it (search_collection_by_text); librechat is the MCP client.
-  attach: [librechat, litellm]
+  # through it (search_collection_by_text); librechat and papaia-work-bff
+  # (the workplace's backend, profile `work`) are the MCP clients.
+  attach: [librechat, litellm, papaia-work-bff]
 
 # SSL_CERT_FILE defaults to empty (system trust store) in docker-compose.yml;
 # it is opt-in via QDRANT_MCP_SSL_CERT_FILE for a local-dev core whose Keycloak
@@ -69,7 +79,7 @@ env_prompts:
   # ── MCP server — OIDC ─────────────────────────────────────────────────────
   QDRANT_MCP_OIDC_AUDIENCE:
     label: "MCP server token audience"
-    hint: "Must match the mcp-qdrant-audience mapper on the LibreChat Keycloak client"
+    hint: "Must equal the audience in exposes (mcp-qdrant); the core maps it into the LibreChat token"
     type: text
 
   QDRANT_MCP_OIDC_JWKS_CACHE_TTL:
@@ -151,14 +161,315 @@ env_prompts:
     hint: "One of: DEBUG, INFO, WARNING, ERROR"
     type: text
 
-integration:
-  keycloak:
-    clients:
-      - integration/infra/keycloak/mcp-qdrant.json
-    client_mappers:
-      librechat:
-        - integration/infra/keycloak/librechat-audience-mapper.json
-  librechat: integration/ai/librechat/librechat.yaml
+# The one description of what this add-on offers (contract generation 7,
+# schema exposes.v1 of papaia-kit). The core renders the platform catalog from
+# it and generates the rest: the resource-server client `mcp-qdrant` (realm
+# sync), the audience mapper on the `librechat` client and the chat entry,
+# named after the audience. The add-on runs the same tool server as `qdrant`
+# (qdrant-mcp-rbac) in front of an existing Qdrant, so the entry keeps the id,
+# audience and operations of `qdrant` and of the core profile `rag`: a consumer
+# binds to `qdrant.collections` either way. The core refuses two of them in one
+# installation. Rights are checked by the server for the person in the token
+# on every call, from its grant list.
+exposes:
+  - id: qdrant.collections
+    kind: mcp
+    title: {de: "Vektorsammlungen", en: "Vector collections"}
+    description:
+      de: "Sammlungen und Punkte einer Qdrant-Instanz suchen, lesen und pflegen, mit den Rechten der Person aus der Rechteliste des Servers."
+      en: "Search, read and maintain collections and points of a Qdrant instance with the rights of the person from the grant list of the server."
+    address: {service: qdrant-mcp, port: 8000, scheme: http, path: /mcp}
+    audience: mcp-qdrant
+    identity: [person]
+    standard_operations: [describe_access, check_access]
+    operations:
+      - name: list_collections
+        version: 1
+        title: {de: "Sammlungen auflisten", en: "List collections"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties: {}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: get_collection_info
+        version: 1
+        title: {de: "Sammlung beschreiben", en: "Describe collection"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: search_collection
+        version: 1
+        title: {de: "Mit Vektor suchen", en: "Search by vector"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection, vector]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            vector:
+              type: array
+              minItems: 1
+              maxItems: 65536
+              items: {type: number}
+            limit: {type: integer, minimum: 1, maximum: 1000}
+            query_filter: {type: [object, "null"]}
+            with_payload: {type: boolean}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+      - name: search_collection_by_text
+        version: 1
+        title: {de: "Mit Text suchen", en: "Search by text"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection, query]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            query: {type: string, minLength: 1, maxLength: 8000}
+            limit: {type: integer, minimum: 1, maximum: 1000}
+            query_filter: {type: [object, "null"]}
+            with_payload: {type: boolean}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+        timeout: 60s
+      - name: scroll_collection
+        version: 1
+        title: {de: "Punkte durchblättern", en: "Scroll points"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            limit: {type: integer, minimum: 1, maximum: 1000}
+            offset: {type: [string, integer, "null"], maxLength: 255}
+            query_filter: {type: [object, "null"]}
+            with_payload: {type: boolean}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+      - name: list_documents
+        version: 1
+        title: {de: "Dokumente auflisten", en: "List documents"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            limit: {type: integer, minimum: 1, maximum: 10000}
+            query_filter: {type: [object, "null"]}
+        output_schema: {type: object}
+        data_class_max: confidential
+        rights_check: server
+      - name: upsert_points
+        version: 1
+        title: {de: "Punkte schreiben", en: "Upsert points"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection, points]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            points:
+              type: array
+              minItems: 1
+              maxItems: 10000
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, vector]
+                properties:
+                  id: {type: [string, integer], maxLength: 64, minimum: 0}
+                  vector: {type: [array, object]}
+                  payload: {type: [object, "null"]}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: collection, id_field: collection}
+        rights_check: server
+      - name: delete_points
+        version: 1
+        title: {de: "Punkte löschen", en: "Delete points"}
+        via: tools
+        effect: delete
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [collection, point_ids]
+          properties:
+            collection: {type: string, minLength: 1, maxLength: 255}
+            point_ids:
+              type: array
+              minItems: 1
+              maxItems: 10000
+              items: {type: [string, integer], maxLength: 64, minimum: 0}
+        output_schema: {type: object}
+        data_class_max: confidential
+        resource: {type: collection, id_field: collection}
+        rights_check: server
+      - name: list_acl
+        version: 1
+        title: {de: "Freigaben auflisten", en: "List grants"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties:
+            role: {type: [string, "null"], minLength: 1, maxLength: 255}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+        role_hint: "Collection administrators only"
+      - name: grant_access
+        version: 1
+        title: {de: "Freigabe erteilen", en: "Grant access"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [role, collection, access]
+          properties:
+            role: {type: string, minLength: 1, maxLength: 255}
+            collection: {type: string, minLength: 1, maxLength: 255}
+            access: {enum: [r, rw, m]}
+            doc_policy:
+              anyOf:
+                - type: "null"
+                - type: object
+                  additionalProperties: false
+                  required: [default]
+                  properties:
+                    default: {enum: [allow, deny]}
+                    conditions:
+                      type: array
+                      maxItems: 100
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required: [field, mode, values]
+                        properties:
+                          field: {type: string, minLength: 1, maxLength: 255}
+                          mode: {enum: [allow, deny]}
+                          values:
+                            type: array
+                            minItems: 1
+                            maxItems: 1000
+                            items: {type: string, maxLength: 1024}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: acl_grant, id_field: role}
+        rights_check: server
+        role_hint: "Collection administrators only"
+      - name: revoke_access
+        version: 1
+        title: {de: "Freigabe entziehen", en: "Revoke access"}
+        via: tools
+        effect: delete
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [role, collection]
+          properties:
+            role: {type: string, minLength: 1, maxLength: 255}
+            collection: {type: string, minLength: 1, maxLength: 255}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: acl_grant, id_field: role}
+        rights_check: server
+        role_hint: "Collection administrators only"
+      - name: refresh_acl
+        version: 1
+        title: {de: "Freigaben neu laden", en: "Reload grants"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties: {}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+        role_hint: "Collection administrators only"
+      - name: describe_access
+        version: 1
+        title: {de: "Eigene Rechte anzeigen", en: "Describe own access"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties: {}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title: {de: "Rechte prüfen", en: "Check access"}
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [resources, right]
+          properties:
+            resources:
+              type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id]
+                properties:
+                  type: {enum: [collection, acl_grant]}
+                  id: {type: string, minLength: 1, maxLength: 255}
+            right: {enum: [read, write, delete]}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: collection, id_field: resources}
+        rights_check: server
+    requires:
+      addon_api: [21]
 
 # Knowledge sources this add-on contributes to the knowledge-map profile
 # (addon_api 6, ADR 0014). The same source as the `qdrant` add-on declares,
@@ -174,7 +485,10 @@ knowledge:
   sources:
     - id: qdrant.search
       system: "Document search (vector store)"
-      mcp_server: Qdrant
+      access:
+        - via: mcp
+          target: mcp-qdrant
+          key_tools: [search_collection_by_text]
       coverage: >-
         Semantic full-text search over the document collections in the
         connected Qdrant instance. Good for "where is this written down"
@@ -189,5 +503,4 @@ knowledge:
         - "which document mentions the maintenance interval"
       counter_examples:
         - "create a new customer record"
-      key_tools: [search_collection_by_text]
       required_roles: []

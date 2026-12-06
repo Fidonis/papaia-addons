@@ -41,7 +41,7 @@ services:
   mediawiki:
     # <MediaWiki version>-<add-on version>: a new add-on version that changes
     # image/ publishes a new tag, so a cached image is never mistaken for it.
-    image: ${MEDIAWIKI_IMAGE:-ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.1.2@sha256:2288727de3b45138ac40c130457360cfc0c18f3e88c0983a8d924e540bbab016}
+    image: ${MEDIAWIKI_IMAGE:-ghcr.io/fidonis/papaia-mediawiki:1.43.11-1.2.0@sha256:d6d86876ff83eaacd000f45e686a736ae14db3166f8fdfd53b9b3c61b858ec9c}
     # Used when the image cannot be pulled: compose builds it from the
     # add-on's own Dockerfile instead (needs internet, takes minutes).
     build:
@@ -183,6 +183,11 @@ services:
       # OAuth callbacks of the MCP clients allowed to sign in, comma-separated
       # (LibreChat: <DOMAIN_SERVER>/api/mcp/MediaWiki/oauth/callback).
       MCP_OAUTH_ALLOWED_REDIRECTS: ${MEDIAWIKI_MCP_ALLOWED_REDIRECTS:-}
+      # The workplace's public URL, from the core .env that papaia-ctl passes
+      # to every add-on's compose. mcp-start.sh adds papaia-work's callback,
+      # <WORK_PUBLIC_URL>/api/v1/mcp/oauth/callback, to the list above; empty
+      # adds none.
+      WORK_PUBLIC_URL:             ${WORK_PUBLIC_URL:-}
       MCP_ALLOWED_ORIGINS:         ${MEDIAWIKI_MCP_ALLOWED_ORIGINS:-}
       # The wiki is reached on the add-on network, which the outbound SSRF
       # guard refuses unless listed.

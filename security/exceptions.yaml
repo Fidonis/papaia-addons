@@ -8016,30 +8016,30 @@ exceptions:
     digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      busybox in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: pending (security officer countersignature)
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2026-140044
     package: busybox-binsh
     image: docker.io/valkey/valkey
     digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      busybox-binsh in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: pending (security officer countersignature)
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2026-140044
     package: ssl_client
     image: docker.io/valkey/valkey
     digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      ssl_client in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: pending (security officer countersignature)
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2025-47273
     package: setuptools
     image: ghcr.io/paperless-ngx/paperless-ngx

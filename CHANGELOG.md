@@ -10,6 +10,28 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+### Security
+- **Valkey 9.2.1-alpine in `paperless`.** The Valkey image of
+  `paperless-broker` moves from 9.2.0-alpine to 9.2.1-alpine
+  (`sha256:89a978da…`, linux/amd64 and linux/arm64). Its libcrypto3, libssl3
+  and openssl 3.5.10-r0 fix CVE-2026-107494 and CVE-2026-124709 (HIGH).
+  CVE-2026-140044 in busybox, busybox-binsh and ssl_client 1.37.0-r31 remains,
+  because no Valkey 9.2 Alpine build ships 1.37.0-r32 yet; its three entries
+  in `security/exceptions.yaml` are countersigned by the security officer.
+  Configuration and environment are unchanged.
+  - **Needs a papaia core whose suite bill of materials lists
+    `docker.io/valkey/valkey:9.2.1-alpine@sha256:89a978da…`.** papaia 1.11.0
+    lists 9.2.0-alpine and refuses another tag of a listed repository at
+    `addon install` and at `start`, so a host on papaia 1.11.0 keeps
+    papaia-addons 1.5.0.
+- **Scan exceptions renewed after a fresh scan.** Every pinned image was
+  scanned again on 2026-12-07 on linux/amd64 and linux/arm64. No upstream tag
+  was rebuilt since its pin, and every finding of an entry was still there, so
+  all 1226 entries are renewed until 2026-12-21, each with the date of its
+  check. The newer MariaDB 11.8.10 now points to a rebuilt index with the same
+  findings, which the MariaDB reasons name. The security officer countersigned
+  every entry.
+
 ## [1.5.0] - 2026-12-06
 
 The add-ons with an MCP server dock onto papaia-work, the workplace of papaia

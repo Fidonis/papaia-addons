@@ -55,7 +55,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_REDIS_IMAGE
-    version: "9.2.0-alpine"
+    version: "9.2.1-alpine"
     source: https://github.com/valkey-io/valkey
   - id: postgres
     name: PostgreSQL

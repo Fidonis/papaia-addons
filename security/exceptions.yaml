@@ -8010,96 +8010,36 @@ exceptions:
     added: 2026-12-04
     expires: 2026-12-16
     approved_by: ISB, Fidonis GmbH, 2026-12-04
-  - id: CVE-2026-124709
-    package: libcrypto3
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      libcrypto3 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.9-r2, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is a denial of service in the QUIC server of OpenSSL; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and serves no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
-  - id: CVE-2026-124709
-    package: libssl3
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      libssl3 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.9-r2, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is a denial of service in the QUIC server of OpenSSL; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and serves no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
-  - id: CVE-2026-124709
-    package: openssl
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      openssl 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.9-r2, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is a denial of service in the QUIC server of OpenSSL; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and serves no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
-  - id: CVE-2026-107494
-    package: libcrypto3
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      libcrypto3 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.10-r0, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and uses no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
-  - id: CVE-2026-107494
-    package: libssl3
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      libssl3 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.10-r0, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and uses no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
-  - id: CVE-2026-107494
-    package: openssl
-    image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
-    severity: HIGH
-    reason: >-
-      openssl 3.5.9-r1 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 3.5.10-r0, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; paperless-broker has no published port, is reached only by Paperless on papaia-paperless-net, runs without TLS and uses no QUIC. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-02
-    expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
   - id: CVE-2026-140044
     package: busybox
     image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2026-140044
     package: busybox-binsh
     image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2026-140044
     package: ssl_client
     image: docker.io/valkey/valkey
-    digest: sha256:c8e2d17498838af5d91e12eb7c11220b3434a7b7131a333e3af52ad5e0b80882
+    digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     severity: HIGH
     reason: >-
-      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.0-alpine; fixed in 1.37.0-r32, but neither 9.2.0-alpine nor the newer 9.2.1-alpine (sha256:3ad5a213cb1bc2fd4a113c89b6248a88655a6bf1dda69519d04e03cd3e3d2742, checked 2026-12-02) ships it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and paperless-broker starts only valkey-server. Resolved by a pin of an upstream build with the fix.
+      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/valkey/valkey:9.2.1-alpine; fixed in 1.37.0-r32, but 9.2.1-alpine, the newest Valkey 9.2 Alpine tag (sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66, checked 2026-12-07), does not ship it yet. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the scan of this build finds CVE-2026-140044 only in busybox, busybox-binsh and ssl_client, not in busybox-extras. paperless-broker publishes no port, sets no command of its own and is attached only to papaia-paperless-net, which it shares with paperless, paperless-db and paperless-mcp. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-02
     expires: 2026-12-16
-    approved_by: ISB, Fidonis GmbH, 2026-12-02
+    approved_by: ISB, Fidonis GmbH, 2026-12-07
   - id: CVE-2025-47273
     package: setuptools
     image: ghcr.io/paperless-ngx/paperless-ngx

@@ -64,6 +64,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   index, classifier, file names and history from the same `.env`.
 
 ### Fixed
+- The gate's nginx workers reach their temp files again (`/tmp` of
+  `paperless-gate` is `0711`, not `0700`): the PDF viewer loads, and
+  previews and downloads larger than the proxy buffers are no longer cut
+  off.
 - Gotenberg's Chromium gets a writable home, so HTML and mail conversion
   work with a read-only root file system.
 - The Keycloak client `paperless` accepts the sign-out redirect to

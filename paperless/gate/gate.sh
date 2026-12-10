@@ -254,6 +254,8 @@ render() {
     [ "$proxy" != "$mcp" ] || die "proxy and mcp must each have their own secret"
     [ -f "$TEMPLATE" ] || die "template $TEMPLATE is missing"
     mkdir -p "$RUN_DIR"
+    # The workers pass through to their temp paths below it; no one lists it.
+    chmod 0711 "$RUN_DIR"
     umask 0077
     rm -f "$RUN_DIR/users.state"
     users="$(read_users)"

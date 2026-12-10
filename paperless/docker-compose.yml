@@ -216,8 +216,11 @@ services:
     depends_on:
       - paperless
     read_only: true
+    # 0711: the workers (user nginx) pass through /tmp to their temp paths
+    # /tmp/gate/* (owned by nginx, made by the master); nobody else can list
+    # it. With 0700 every response larger than the proxy buffers failed.
     tmpfs:
-      - /tmp:mode=0700,size=16m
+      - /tmp:mode=0711,size=16m
     cap_drop:
       - ALL
     cap_add:

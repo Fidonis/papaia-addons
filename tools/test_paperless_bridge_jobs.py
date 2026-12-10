@@ -129,6 +129,16 @@ class TaskLoop(unittest.TestCase):
         self.assertEqual(state.problems({}), ["no heartbeat yet"])
         self.assertTrue(state.problems({"heartbeat": 0}, now=state.STALE_SECONDS + 1))
 
+    def test_a_long_task_keeps_the_jobs_healthy_up_to_a_limit(self) -> None:
+        running = {"heartbeat": 0, "running": {"task": "export", "since": 0}}
+        self.assertEqual(state.problems(running, now=3 * 3600), [])
+        self.assertTrue(state.problems(running, now=state.LONGEST_RUN_SECONDS + 1))
+
+    def test_a_finished_task_leaves_no_running_mark(self) -> None:
+        clock = Clock()
+        current = jobs.loop([jobs.Task("groups", dict)], clock=clock, sleep=clock.sleep, rounds=1)
+        self.assertNotIn("running", current)
+
     def test_the_tasks_of_this_release(self) -> None:
         self.assertEqual([t.name for t in jobs.tasks()][:1], ["groups"])
 

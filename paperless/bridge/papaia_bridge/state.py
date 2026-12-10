@@ -16,8 +16,10 @@ import time
 from pathlib import Path
 
 STATE_FILE = Path(os.environ.get("PAPAIA_BRIDGE_STATE", "/tmp/papaia-bridge/state.json"))
-# A heartbeat older than this is a hung loop (the loop beats every TICK seconds).
+# A heartbeat older than this is a hung loop (the loop beats every TICK seconds), unless
+# a task is running: an export of a large archive takes long, but not longer than this.
 STALE_SECONDS = 300
+LONGEST_RUN_SECONDS = 12 * 3600
 
 
 def load(path: Path = STATE_FILE) -> dict:
@@ -44,7 +46,11 @@ def problems(state: dict, now: float | None = None) -> list[str]:
     now = time.time() if now is None else now
     found = []
     beat = state.get("heartbeat")
-    if not isinstance(beat, (int, float)):
+    running = state.get("running") or {}
+    if isinstance(running.get("since"), (int, float)):
+        if now - running["since"] > LONGEST_RUN_SECONDS:
+            found.append(f"{running.get('task')}: running for {int(now - running['since'])} s")
+    elif not isinstance(beat, (int, float)):
         found.append("no heartbeat yet")
     elif now - beat > STALE_SECONDS:
         found.append(f"heartbeat {int(now - beat)} s old")

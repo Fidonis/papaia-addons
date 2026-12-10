@@ -433,6 +433,45 @@ health check; its log lines name tasks, counts and reason codes, never content.
 | Task | When | What |
 |---|---|---|
 | `groups` | at start (again every 5 minutes until it succeeded) | creates the missing groups of `PAPERLESS_BOOTSTRAP_GROUPS` without permissions; one `papaia.audit/1` row per created group. A malformed list creates nothing and turns the service unhealthy. |
+| `export` | every `PAPERLESS_EXPORT_INTERVAL_HOURS` (default `0`, off); a failed run again after an hour | Paperless' `document_exporter` into `EXPORT_DIRECTORY` (see [Scheduled export](#scheduled-export)) |
+| `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `168`, weekly; `0` is off); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; errors turn the service unhealthy |
+
+### Scheduled export
+
+Paperless' own exporter writes the only backup that imports into a fresh instance
+independent of the host. With `PAPERLESS_EXPORT_INTERVAL_HOURS` set (e.g. `24`), the jobs
+run it on that schedule, the first time right after start, and lay out
+`EXPORT_DIRECTORY` (default `./data/export`) like this:
+
+| Path | Content |
+|---|---|
+| `paperless-export/` | the export: `manifest.json`, `metadata.json`, originals and archive files (no thumbnails, Paperless rebuilds them) |
+| `paperless-export.SHA256SUMS` | a checksum per file; `cd <EXPORT_DIRECTORY> && sha256sum -c paperless-export.SHA256SUMS` |
+| `paperless-export.json` | `paperless_version` (an export imports only into the same version), start and end, file count and size, `encrypted`, and `ok`/`state` (`running`, `done`, `failed`) |
+
+- **Disk.** One copy, mirrored (`--delete`): each run updates it in place and removes what
+  is no longer in the archive. It needs about the space of the documents once more, never
+  a growing series. Before a run the jobs compare the free space with what the export still
+  needs (plus 512 MiB); too little skips the run (`insufficient_space`) and the service
+  turns unhealthy.
+- **Backup.** `EXPORT_DIRECTORY` is a writable bind mount of the compose file, so the
+  core's `backup` includes it like `MEDIA_DIRECTORY`: the backup holds the documents twice.
+  Point `EXPORT_DIRECTORY` at another disk to keep the export away from the host's own
+  failure; the core's backup still includes it. Keep the export on the schedule the
+  backup runs on, so a backup never catches it half written (`paperless-export.json`
+  then says `running`).
+- **Sensitive fields.** `PAPERLESS_EXPORT_PASSPHRASE` (generated on install and on the
+  upgrade that adds it) encrypts mail account passwords and other secrets in the export.
+  Keep it with the backup keys; `document_importer` needs it:
+  `document_importer --passphrase <value> ../export/paperless-export` in a Paperless of the
+  version named in `paperless-export.json`.
+- **Lock.** The exporter takes Paperless' media lock, so the jobs mount `MEDIA_DIRECTORY`
+  writable; they write no document.
+
+The sanity check keeps only counts (in Paperless' data volume, so a failure stays visible
+after a restart). For the messages, which name titles and files, run
+`docker compose -f addons/paperless/docker-compose.yml exec -T paperless document_sanity_checker`.
+Paperless' own weekly sanity task (`PAPERLESS_SANITY_TASK_CRON`) runs as before.
 
 ---
 
@@ -452,7 +491,7 @@ not Docker health checks.
 | `paperless-db` | `pg_isready` with the container's user and database | |
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
-| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed; the reason is the check's output (`docker inspect`) |
+| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, an archive with sanity errors, a malformed setting); the reason, e.g. `sanity: sanity_errors`, is the check's output (`docker inspect`) |
 
 ---
 

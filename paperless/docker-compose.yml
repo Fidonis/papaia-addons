@@ -256,7 +256,12 @@ services:
   #  (./bridge, read-only), as Paperless' user (USERMAP_UID, default 1000).
   #  Starts once Paperless is healthy, that is migrated, and then:
   #  - creates the groups of PAPERLESS_BOOTSTRAP_GROUPS that are missing,
-  #    without permissions (an existing group is never touched).
+  #    without permissions (an existing group is never touched);
+  #  - exports the archive every PAPERLESS_EXPORT_INTERVAL_HOURS (off unless
+  #    set) into EXPORT_DIRECTORY/paperless-export, one mirrored copy with
+  #    checksums and version file beside it;
+  #  - runs Paperless' sanity check every PAPERLESS_SANITY_INTERVAL_HOURS
+  #    (default 168, weekly).
   #  It never serves a port. Its health turns bad when a task fails, so the
   #  manager shows it without reading logs (bridge/papaia_bridge/state.py).
   # ═══════════════════════════════════════════════════════════════════════════
@@ -301,7 +306,12 @@ services:
         target: /opt/papaia-bridge
         read_only: true
       - paperless-data:/usr/src/paperless/data
+      # Read by the export and the sanity check. Writable only because Paperless'
+      # exporter takes its lock file (media/media.lock), so an export never runs
+      # while Paperless moves files; the jobs write no document.
       - ${MEDIA_DIRECTORY:-./data/media}:/usr/src/paperless/media
+      # The scheduled export's target (PAPERLESS_EXPORT_INTERVAL_HOURS).
+      - ${EXPORT_DIRECTORY:-./data/export}:/usr/src/paperless/export
     healthcheck:
       test: ["CMD", "python3", "-m", "papaia_bridge.state"]
       interval: 60s

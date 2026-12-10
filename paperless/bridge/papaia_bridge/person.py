@@ -28,13 +28,13 @@ the names (not values) of the custom fields of a document filed under her, and w
 matched. A second person reviews them (Art. 15(4) GDPR) and assembles the copy (Art.
 15(3)) as the README describes.
 
-For one reviewed request the operator sets
-PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed (and removes it afterwards): the
-documents filed under her account are then
-included in full with custom field values and originals (base64 up to ORIGINALS_BUDGET,
-the rest by path below the media directory and SHA-256), as are her note texts, mail
-subjects and task inputs. Documents of others stay references. The answer is always
-marked `review.state: draft`.
+After review, a second person may release single documents of `needs_review` for one
+request in a release file (release.py): only those documents then come with title,
+content, custom field values, original and the person's note texts on them. A release is
+for one subject, expires, and is used by one successful export; one that cannot be used
+is ignored with a warning, and the export is the default one. `review.release` records
+which documents were released and by whom. The answer is always marked `review.state:
+draft`.
 
 transfer-ownership: hands what the person owns and others work with (documents, tags,
 correspondents, document types, storage paths, and workflows that assign new documents
@@ -162,8 +162,7 @@ def reindex(document_ids) -> None:
 # person herself. Never a credential or a secret address (password hashes, mail passwords
 # and tokens, share link slugs), never the values of a change in the history, never text
 # that may quote documents or name others (titles, contents, note texts, mail subjects,
-# task inputs): those come only with a reviewed request (REVIEWED_FIELDS). The
-# interface settings only by UI_SETTINGS (ui_settings()).
+# task inputs). The interface settings only by UI_SETTINGS (ui_settings()).
 EXPORT_FIELDS = {
     "auth.user": ("username", "first_name", "last_name", "email", "date_joined",
                   "last_login", "is_active", "groups"),
@@ -181,12 +180,10 @@ EXPORT_FIELDS = {
     "documents.note": ("document", "user", "created"),
     "auditlog.logentry": ("content_type", "object_pk", "action", "timestamp", "actor"),
 }
-# Added for a reviewed request (INCLUDE_ENV=reviewed): the documents filed under the
-# person's account in full, with their custom field values and originals, her note texts,
-# her mail subjects and task inputs.
-REVIEWED_FIELDS = {
-    "paperless_mail.processedmail": ("subject",),
-    "documents.paperlesstask": ("input_data",),
+# Added for the documents a release names (release.py): the document in full, its custom
+# field values and the person's note texts on it. Mail subjects and task inputs belong to
+# no single document and are never exported.
+RELEASED_FIELDS = {
     "documents.note": ("note",),
     "documents.document": ("owner", "title", "content", "created", "modified", "added",
                            "correspondent", "document_type", "storage_path", "tags",
@@ -194,14 +191,6 @@ REVIEWED_FIELDS = {
                            "original_filename", "filename"),
     "documents.customfieldinstance": None,  # every field: the value columns vary by type
 }
-INCLUDE_ENV = "PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT"
-
-
-def include_content(environ: dict | None = None) -> bool:
-    """True only for the deliberate value `reviewed` (README, Requests of a person)."""
-    value = (os.environ if environ is None else environ).get(INCLUDE_ENV, "")
-    return value.strip().lower() == "reviewed"
-
 
 # The interface settings Paperless-ngx 3.5.1's web app writes (its SETTINGS_KEYS:
 # `general-settings:a:b-c` is stored at a.b_c), exported with their values. Defaults
@@ -259,18 +248,18 @@ def ui_settings(user) -> list[dict]:
     return rows
 
 
-def entries(queryset, label: str, reviewed: bool = False) -> list[dict]:
+def entries(queryset, label: str, released: bool = False) -> list[dict]:
     """Paperless' exporter rows `{model, pk, fields}` of `queryset`, restricted to the
-    fields of EXPORT_FIELDS, plus REVIEWED_FIELDS for a reviewed request (the shape of
-    the exit export, schemas/paperless-export-1.json)."""
+    fields of EXPORT_FIELDS, plus RELEASED_FIELDS for documents a release names (the
+    shape of the exit export, schemas/paperless-export-1.json)."""
     from django.core import serializers
 
     if label in EXPORT_FIELDS:
         wanted = list(EXPORT_FIELDS[label])
-        if reviewed:
-            wanted += list(REVIEWED_FIELDS.get(label) or ())
+        if released:
+            wanted += list(RELEASED_FIELDS.get(label) or ())
     else:
-        wanted = REVIEWED_FIELDS[label]
+        wanted = RELEASED_FIELDS[label]
     rows = serializers.serialize("python", queryset, fields=wanted)
     return [{"model": row["model"], "pk": row["pk"],
              "fields": {k: _plain(v) for k, v in row["fields"].items()}} for row in rows]
@@ -307,16 +296,12 @@ REVIEW_NOTE = (
     "under her account, changed or annotated by her): id, date, type, the reasons, no "
     "title, no content, no original. Filed under her account does not mean about her. A "
     "second person reviews every reference (Art. 15(4) GDPR) and assembles the copy "
-    "(README, Requests of a person)."
-)
-REVIEWED_NOTE = (
-    "Reviewed request: the documents filed under the person's account are included in "
-    "full, with custom field values and originals, and her note texts. References to "
-    "documents of others stay references. Check the whole answer before it is handed out."
+    "(README, Requests of a person); a release (README) adds single documents in full."
 )
 
 
-def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = None) -> dict:
+def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = None,
+           granted=None, release_state: dict | None = None) -> dict:
     """The answer of person-export: one JSON object (see the module's description)."""
     from auditlog.models import LogEntry
     from django.conf import settings
@@ -332,13 +317,11 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     )
     from paperless_mail.models import MailAccount, MailRule, ProcessedMail
 
-    reviewed = include_content(environ)
     user, matched_by = find_user(sub, environ)
     result: dict = {
         "format": EXPORT_FORMAT,
-        "review": {"state": "draft", "required": "four_eyes",
-                   "content": "included_reviewed" if reviewed else "excluded",
-                   "note": REVIEWED_NOTE if reviewed else REVIEW_NOTE},
+        "review": {"state": "draft", "required": "four_eyes", "content": "excluded",
+                   "note": REVIEW_NOTE},
         "subject": {"found": user is not None, "matched_by": matched_by},
         "created_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
         "manifest": [],
@@ -375,6 +358,8 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     for doc_id, field in CustomFieldInstance.global_objects.filter(
             document_id__in=owned_ids).values_list("document_id", "field__name"):
         fields_of.setdefault(doc_id, []).append(field)
+    # Only documents linked to her: a release cannot reach beyond her references.
+    released = sorted(set(granted.document_ids) & set(linked)) if granted else []
     manifest = (
         entries(type(user).objects.filter(pk=user.pk), "auth.user")
         + ui_settings(user)
@@ -387,18 +372,20 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
                   "paperless_mail.mailaccount")
         + entries(MailRule.objects.filter(owner=user).order_by("pk"), "paperless_mail.mailrule")
         + entries(ProcessedMail.objects.filter(owner=user).order_by("pk"),
-                  "paperless_mail.processedmail", reviewed)
+                  "paperless_mail.processedmail")
         + entries(PaperlessTask.objects.filter(owner=user).order_by("pk"),
-                  "documents.paperlesstask", reviewed)
-        + entries(notes, "documents.note", reviewed)
+                  "documents.paperlesstask")
+        + entries(notes.exclude(document_id__in=released), "documents.note")
+        + entries(notes.filter(document_id__in=released), "documents.note", True)
         + entries(history, "auditlog.logentry")
     )
     inline, by_path = [], []
-    if reviewed:
-        manifest += entries(owned, "documents.document", reviewed) + entries(
-            CustomFieldInstance.global_objects.filter(document_id__in=owned_ids).order_by(
-                "pk"), "documents.customfieldinstance", reviewed)
-        inline, by_path = originals(list(owned), Path(settings.ORIGINALS_DIR), budget)
+    if released:
+        docs = Document.global_objects.filter(pk__in=released).order_by("pk")
+        manifest += entries(docs, "documents.document", True) + entries(
+            CustomFieldInstance.global_objects.filter(document_id__in=released).order_by(
+                "pk"), "documents.customfieldinstance", True)
+        inline, by_path = originals(list(docs), Path(settings.ORIGINALS_DIR), budget)
         files = {row["document"]: row["path"] for row in inline + by_path if row.get("path")}
         for row in manifest:
             if row["model"] == "documents.document" and row["pk"] in files:
@@ -408,7 +395,7 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
         reasons = sorted(linked[doc.pk])
         item = {"document": doc.pk, "created": iso(doc.created),
                 "document_type": doc.document_type_id, "reasons": reasons,
-                "included": reviewed and doc.pk in owned_ids}
+                "included": doc.pk in released}
         if doc.correspondent_id in her_correspondents:
             item["correspondent"] = doc.correspondent_id
         if doc.pk in owned_ids:
@@ -416,13 +403,22 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
         if "candidate" in reasons:
             item["matched"] = "correspondent_name"
         review.append(item)
+    if granted is not None:
+        result["review"]["content"] = "released" if released else "excluded"
+        result["review"]["release"] = {
+            "state": "used", "document_ids": sorted(released),
+            "not_linked": len(set(granted.document_ids) - set(released)),
+            "reviewed_by": granted.reviewed_by, "reviewed_at": granted.reviewed_at,
+            "expires_at": granted.expires_at}
+    elif release_state is not None:
+        result["review"]["release"] = release_state
     result["manifest"] = manifest
     result["needs_review"] = review
     result["originals"] = inline
     result["originals_by_path"] = by_path
     result["counts"] = {"documents_filed": len(owned_ids), "notes": notes.count(),
                         "history": history.count(), "needs_review": len(review),
-                        "documents_included": len(owned_ids) if reviewed else 0,
+                        "documents_released": len(released),
                         "originals_inline": len(inline), "originals_by_path": len(by_path)}
     return result
 
@@ -471,13 +467,33 @@ def render_export(data: dict, limit: int = MAX_OUTPUT) -> str:
     return text
 
 
-def export_main(sub: str, correlation: str, out=None) -> int:
-    data = export(sub)
+def export_main(sub: str, correlation: str, out=None, data_dir: Path | None = None) -> int:
+    from . import release
+
+    if data_dir is None:
+        from django.conf import settings
+
+        data_dir = Path(settings.DATA_DIR)
+    granted, state = None, None
+    try:
+        granted = release.find(sub, data_dir)
+    except release.Ignored as exc:
+        state = {"state": "ignored", "reason": exc.reason}
+        log.emit(WRITER, "release_ignored", reason=exc.reason, message=str(exc))
+        print(f"person-export: WARNING: the release for this person is ignored ({exc}); "
+              "the export holds no document content", file=sys.stderr, flush=True)
+    data = export(sub, granted=granted, release_state=state)
     text = render_export(data)
     (out or sys.stdout).write(text + "\n")
+    (out or sys.stdout).flush()
+    used = data["review"].get("release", {})
+    if granted is not None:
+        release.consume(granted, data_dir, used.get("document_ids", []))
     log.audit(WRITER, "person.export", effect="read", event="person_exported",
               object_ref={"type": "person", "id": "subject"}, correlation=correlation,
               detail={"found": data["subject"]["found"], "bytes": len(text.encode()),
+                      "release": {k: used[k] for k in ("state", "reason", "document_ids",
+                                                       "reviewed_by") if k in used},
                       **data.get("counts", {})})
     return 0
 

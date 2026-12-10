@@ -62,7 +62,7 @@ def export_schema() -> dict:
 class WithoutCore(unittest.TestCase):
     def test_person_export_matches_the_declared_export_schema(self) -> None:
         validator = Draft202012Validator(export_schema())
-        for name in ("person-export.json", "person-export-reviewed.json",
+        for name in ("person-export.json", "person-export-released.json",
                      "person-export-not-found.json"):
             with self.subTest(name=name):
                 doc = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
@@ -132,7 +132,7 @@ class Log:
 result = {"categories": module.categories, "actions": sorted(module.actions),
           "schema": module.schema}
 result["export"] = [person._export_part(person.Outcome(0, read(n)))[0::2]
-                    for n in ("person-export.json", "person-export-reviewed.json",
+                    for n in ("person-export.json", "person-export-released.json",
                               "person-export-not-found.json")]
 log = Log()
 result["transfer"] = person._transfer(module, person.Outcome(0, read("transfer-ownership.json")),

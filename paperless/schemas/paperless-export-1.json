@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Paperless-ngx exports: exit export manifest.json and person export",
-  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the rows about the person in the same shape, and `needs_review` references to every document linked to her, without title, content or original; documents filed under her account are included in full only for a reviewed request. Marked as a draft for a second person's review.",
+  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the rows about the person in the same shape, and `needs_review` references to every document linked to her, without title, content or original; single documents come in full only when a second person released them for this request after review. Marked as a draft for a second person's review.",
   "oneOf": [
     {
       "description": "Exit export: manifest.json of `document_exporter`.",
@@ -24,8 +24,35 @@
             "state": {"const": "draft"},
             "required": {"const": "four_eyes"},
             "content": {
-              "description": "excluded (default): no title, content or original of any document; included_reviewed: the operator set PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed for this reviewed request.",
-              "enum": ["excluded", "included_reviewed"]
+              "description": "excluded (default): no title, content or original of any document; released: the documents of review.release.document_ids are included in full.",
+              "enum": ["excluded", "released"]
+            },
+            "release": {
+              "description": "The release file of this request: used (which documents, by whom), or ignored (why).",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["state", "document_ids", "not_linked", "reviewed_by", "reviewed_at", "expires_at"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {"const": "used"},
+                    "document_ids": {"type": "array", "items": {"type": "integer"}},
+                    "not_linked": {"description": "Released ids that are not linked to the person; never included.", "type": "integer", "minimum": 0},
+                    "reviewed_by": {"type": "string"},
+                    "reviewed_at": {"type": "string"},
+                    "expires_at": {"type": "string"}
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["state", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {"const": "ignored"},
+                    "reason": {"enum": ["malformed", "expired", "used", "other_subject", "unreadable"]}
+                  }
+                }
+              ]
             },
             "note": {"type": "string"}
           }
@@ -59,8 +86,8 @@
                 "uniqueItems": true,
                 "items": {"enum": ["owner", "changed", "note", "candidate"]}
               },
-              "included": {"description": "True when the document is in the manifest in full (reviewed request, filed under her account).", "type": "boolean"},
-              "custom_fields": {"description": "Names of the custom fields of a document filed under her account; their values only in a reviewed request.", "type": "array", "items": {"type": "string"}},
+              "included": {"description": "True when the document is in the manifest in full (released for this request).", "type": "boolean"},
+              "custom_fields": {"description": "Names of the custom fields of a document filed under her account; their values only when the document is released.", "type": "array", "items": {"type": "string"}},
               "matched": {"const": "correspondent_name"}
             }
           }

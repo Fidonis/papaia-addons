@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ADDON = REPO_ROOT / "paperless"
 sys.path.insert(0, str(ADDON / "bridge"))
 
-from papaia_bridge import journal, person, privileges, restore
+from papaia_bridge import journal, person, privileges, release, restore
 
 KEY = bytes(range(32))
 SUB = "6f1c2d4e-0000-4000-8000-000000000001"
@@ -226,12 +226,6 @@ class Export(unittest.TestCase):
         self.assertFalse(person.match_names({}))
         self.assertFalse(person.match_names({person.MATCH_NAMES_ENV: "false"}))
         self.assertTrue(person.match_names({person.MATCH_NAMES_ENV: "true"}))
-
-    def test_content_only_for_the_deliberate_value_reviewed(self) -> None:
-        for value in ("", "true", "1", "yes", "review", "reviewed please"):
-            self.assertFalse(person.include_content({person.INCLUDE_ENV: value}), value)
-        self.assertFalse(person.include_content({}))
-        self.assertTrue(person.include_content({person.INCLUDE_ENV: "reviewed"}))
 
     def test_interface_settings_by_allow_list_others_by_key(self) -> None:
         leaves = dict(person._leaves({
@@ -465,6 +459,55 @@ class PostRestore(unittest.TestCase):
         status, done = self.run_it(lambda *a: 0, errors, {restore.SANITY_MODE_ENV: "fail"})
         self.assertEqual((status, done["sanity"]), (1, "sanity_errors"))
         self.assertNotIn("accepted", done)
+
+
+class Release(unittest.TestCase):
+    NOW = _dt.datetime(2026, 12, 10, 12, 0, tzinfo=_dt.UTC)
+
+    def raw(self, sub="sub-a", **changes) -> bytes:
+        data = {"format": release.FORMAT, "subject_sha256": release.subject_hash(sub),
+                "document_ids": [3, 1, 3], "reviewed_by": "Rita Review",
+                "reviewed_at": "2026-12-10T09:00:00+01:00",
+                "expires_at": "2026-12-11T09:00:00+01:00"}
+        data.update(changes)
+        return json.dumps(data).encode()
+
+    def test_a_valid_release(self) -> None:
+        found = release.parse(self.raw(), "sub-a", self.NOW)
+        self.assertEqual((found.document_ids, found.reviewed_by), ((1, 3), "Rita Review"))
+
+    def test_ignored_with_a_reason(self) -> None:
+        cases = {
+            "other_subject": (self.raw(sub="sub-b"), "sub-a"),
+            "expired": (self.raw(expires_at="2026-12-10T12:00:00+00:00"), "sub-a"),
+            "malformed": (self.raw(document_ids=[]), "sub-a"),
+        }
+        for reason, (raw, sub) in cases.items():
+            with self.subTest(reason=reason), self.assertRaises(release.Ignored) as caught:
+                release.parse(raw, sub, self.NOW)
+            self.assertEqual(caught.exception.reason, reason)
+        for bad in ({"expires_at": "2027-02-10T09:00:00+01:00"},  # longer than MAX_DAYS
+                    {"reviewed_at": "2026-12-10T09:00:00"},  # no time zone
+                    {"reviewed_by": " "}, {"extra": 1}, {"document_ids": [True]}):
+            with self.subTest(bad=bad), self.assertRaises(release.Ignored):
+                release.parse(self.raw(**bad), "sub-a", self.NOW)
+        with self.assertRaises(release.Ignored):
+            release.parse(b"not json", "sub-a", self.NOW)
+
+    def test_used_once(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            releases, data = Path(folder, "r"), Path(folder, "d")
+            releases.mkdir()
+            self.assertIsNone(release.find("sub-a", data, releases, self.NOW))
+            (releases / f"{release.subject_hash('sub-a')}.json").write_bytes(self.raw())
+            found = release.find("sub-a", data, releases, self.NOW)
+            release.consume(found, data, [1], self.NOW)
+            with self.assertRaises(release.Ignored) as caught:
+                release.find("sub-a", data, releases, self.NOW)
+            self.assertEqual(caught.exception.reason, "used")
+            record = json.loads(next(release.used_dir(data).glob("*.json")).read_text())
+            self.assertEqual((record["document_ids"], record["reviewed_by"]),
+                             ([1], "Rita Review"))
 
 
 if __name__ == "__main__":

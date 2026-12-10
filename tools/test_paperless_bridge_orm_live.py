@@ -104,7 +104,7 @@ class BridgeAgainstPaperless(unittest.TestCase):
 
     def test_the_fixture_answers_were_produced(self) -> None:
         self.assertEqual(set(self.result["fixtures"]), {
-            "person-export.json", "person-export-reviewed.json",
+            "person-export.json", "person-export-released.json",
             "person-export-not-found.json", "transfer-ownership.json",
             "person-erase.json", "person-erase-repeat.json", "paperless.jsonl",
             "erasure-replay.out"})

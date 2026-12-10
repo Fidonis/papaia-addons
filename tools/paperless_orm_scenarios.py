@@ -246,31 +246,80 @@ def scenario_export_transfer_erase() -> None:
     check(not any("slug" in row["fields"] for row in rows), "export: no share link address")
     check(data["subject"] == {"found": True, "matched_by": "sub"}, "export: found by sub")
 
-    # A reviewed request: her filed documents in full; others' stay references.
-    os.environ[person.INCLUDE_ENV] = "reviewed"
-    try:
-        full = person.export("sub-erin")
-    finally:
-        del os.environ[person.INCLUDE_ENV]
-    full_text = person.render_export(full)
-    FIXTURES["person-export-reviewed.json"] = full_text
+    # Releases: only the listed documents of that subject, before expiry, once.
+    from papaia_bridge import release
+
+    releases = WORK / "releases"
+    releases.mkdir(exist_ok=True)
+    release_file = releases / f"{release.subject_hash('sub-erin')}.json"
+    now = _dt.datetime.now(_dt.UTC)
+
+    def write_release(sub="sub-erin", ids=(own.pk, other.pk, candidate.pk), **change):
+        body = {"format": release.FORMAT, "subject_sha256": release.subject_hash(sub),
+                "document_ids": list(ids), "reviewed_by": "Rita Review",
+                "reviewed_at": (now - _dt.timedelta(hours=1)).isoformat(),
+                "expires_at": (now + _dt.timedelta(days=1)).isoformat(), **change}
+        release_file.write_text(json.dumps(body))
+
+    def export_with_release() -> tuple[dict, str]:
+        err = io.StringIO()
+        old = release.RELEASE_DIR
+        release.RELEASE_DIR = releases
+        try:
+            from contextlib import redirect_stderr
+
+            with redirect_stderr(err):
+                _status, out = run_action(person.export_main, "sub-erin", "corr",
+                                          data_dir=DATA)
+        finally:
+            release.RELEASE_DIR = old
+        return json.loads(out), err.getvalue()
+
+    write_release(expires_at=(now - _dt.timedelta(minutes=1)).isoformat())
+    expired, warning = export_with_release()
+    check(expired["review"]["release"] == {"state": "ignored", "reason": "expired"}
+          and "WARNING" in warning and "Erin's own text" not in json.dumps(expired),
+          "release: an expired one is ignored with a warning, default export")
+    write_release(sub="sub-finn")
+    foreign, _warning = export_with_release()
+    check(foreign["review"]["release"] == {"state": "ignored", "reason": "other_subject"}
+          and foreign["review"]["content"] == "excluded",
+          "release: one for another person is ignored")
+    write_release()
+    full, _warning = export_with_release()
+    full_text = json.dumps(full)
+    FIXTURES["person-export-released.json"] = person.render_export(full)
     docs = {row["pk"]: row for row in full["manifest"] if row["model"] == "documents.document"}
-    check(set(docs) == {own.pk} and docs[own.pk]["fields"]["content"] == "Erin's own text",
-          "reviewed: only her filed document in full")
-    check([r["document"] for r in full["originals"]] == [own.pk]
-          and docs[own.pk].get("__exported_file_name__")
-          == f"documents/originals/{own.filename}", "reviewed: her original, named")
+    check(set(docs) == {own.pk, other.pk}
+          and docs[own.pk]["fields"]["content"] == "Erin's own text",
+          "release: exactly the listed documents linked to her, in full")
+    check(full["review"]["release"]["not_linked"] == 1
+          and "Third party text" not in full_text,
+          "release: a listed document not linked to her is never included")
+    check({r["document"] for r in full["originals"]} == {own.pk, other.pk}
+          and "Booking text" not in full_text, "release: originals of the listed only")
     values = [row["fields"] for row in full["manifest"]
               if row["model"] == "documents.customfieldinstance"]
     check(any(v.get("value_text") == "REF-4711" for v in values),
-          "reviewed: custom field values of her document")
-    check("Erin's note on Finn's contract" in full_text and "Finn's own note" not in full_text
-          and "Finn's confidential text" not in full_text
-          and "Finn's contract (edited)" not in full_text,
-          "reviewed: her note texts, nothing of others' documents")
-    check(full["review"]["content"] == "included_reviewed"
-          and {r["document"]: r["included"] for r in full["needs_review"]}
-          == {own.pk: True, other.pk: False, kept.pk: False}, "reviewed: marked")
+          "release: custom field values of a released document")
+    note_texts = [row["fields"].get("note") for row in full["manifest"]
+                  if row["model"] == "documents.note"]
+    check("Erin's note on Finn's contract" in note_texts
+          and "Erin's note on a kept record" not in full_text
+          and "Finn's own note" not in full_text,
+          "release: her note texts on released documents only, never others' notes")
+    check(full["review"]["content"] == "released"
+          and full["review"]["release"]["reviewed_by"] == "Rita Review"
+          and full["review"]["release"]["document_ids"] == sorted([own.pk, other.pk]),
+          "release: recorded in the export")
+    again, _warning = export_with_release()
+    check(again["review"]["release"] == {"state": "ignored", "reason": "used"}
+          and "Erin's own text" not in json.dumps(again),
+          "release: used once, a second export is the default one")
+    release_file.unlink()
+    none, _warning = export_with_release()
+    check("release" not in none["review"] and none["review"]["content"] == "excluded",
+          "release: none, the default export")
     os.environ[person.MATCH_NAMES_ENV] = "true"
     try:
         matched = person.export("sub-erin")

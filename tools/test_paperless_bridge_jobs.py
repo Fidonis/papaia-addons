@@ -177,7 +177,6 @@ class Service(unittest.TestCase):
             "paperless-bridge-lifecycle": {"USERMAP_UID", "USERMAP_GID",
                                            "PAPERLESS_ADMIN_USER",
                                            "PAPERLESS_PERSON_EXPORT_MATCH_NAMES",
-                                           "PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT",
                                            "PAPERLESS_POST_RESTORE_SANITY"},
         }
         db = self.services["paperless-db"]["environment"]

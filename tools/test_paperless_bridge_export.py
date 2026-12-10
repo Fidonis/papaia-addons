@@ -127,6 +127,16 @@ class Export(Base):
         self.assertEqual((info["ok"], info["state"]), (False, "failed"))
         self.assertIsNone(export.last_export(self.export_dir))
 
+    def test_a_failing_checksum_walk_never_leaves_running_behind(self) -> None:
+        from unittest import mock
+
+        with mock.patch.object(export, "checksums", side_effect=PermissionError("x")), \
+                self.assertRaises(export.JobError) as caught:
+            self.export(fake_exporter({"manifest.json": b"[]"}))
+        self.assertEqual(caught.exception.reason, "checksums_failed")
+        info = export.read_info(self.export_dir)
+        self.assertEqual((info["ok"], info["state"]), (False, "failed"))
+
     def test_the_passphrase_is_used_unless_it_is_the_placeholder(self) -> None:
         run = fake_exporter({"manifest.json": b"[]"})
         os.environ[export.PASSPHRASE_ENV] = "GENERATE_EXPORT_PASSPHRASE"

@@ -227,14 +227,17 @@ def run_export(*, export_dir: Path | None = None, media_dir: Path | None = None,
             "ok": False, "state": "running", "encrypted": passphrase is not None}
     _write_json(export_dir / INFO_NAME, info)
     target.mkdir(exist_ok=True)
+    step = "export_failed"
     try:
         exporter(target, passphrase)
+        step = "checksums_failed"
+        rows = checksums(target)
+        write_sums(export_dir, rows)
     except Exception as exc:
+        # Never leave "running" behind: a copy taken later must not wait for it.
         info.update(state="failed", finished_at=iso(clock()))
         _write_json(export_dir / INFO_NAME, info)
-        raise JobError("export_failed", type(exc).__name__) from exc
-    rows = checksums(target)
-    write_sums(export_dir, rows)
+        raise JobError(step, type(exc).__name__) from exc
     finished = clock()
     info.update(ok=True, state="done", finished_at=iso(finished), files=len(rows),
                 bytes=tree_bytes(target), seconds=int(finished - started))

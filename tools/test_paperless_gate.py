@@ -217,6 +217,19 @@ class ManifestAndEnv(unittest.TestCase):
         self.assertIn({"kind": "file", "location": "paperless-gate-mcp"}, entry["storage"]["secrets"])
 
 
+class SignInClient(unittest.TestCase):
+    def test_sign_out_may_return_to_paperless(self) -> None:
+        # Paperless signs out with post_logout_redirect_uri=<public URL>; Keycloak refuses
+        # an address the client does not list (invalid_redirect_uri).
+        client = json.loads(
+            (ADDON / "integration" / "infra" / "keycloak" / "paperless.json").read_text()
+        )
+        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "+")
+        compose = load_compose()["services"]["paperless"]["environment"]
+        self.assertIn("post_logout_redirect_uri=${PAPERLESS_PUBLIC_URL}",
+                      compose["PAPERLESS_LOGOUT_REDIRECT_URL"])
+
+
 class ProxyReference(unittest.TestCase):
     def test_reference_routes_through_the_gate_with_the_proxy_secret(self) -> None:
         text = (ADDON / "integration" / "infra" / "nginx" / "paperless.conf").read_text()

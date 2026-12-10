@@ -109,7 +109,15 @@ In the Keycloak admin UI, create two clients in the `papaia` realm:
 - Client ID: `paperless`
 - Client secret: value of `KC_PAPERLESS_CLIENT_SECRET`
 - Redirect URIs: `<PAPERLESS_PUBLIC_URL>/*`
+- Valid post logout redirect URIs: `+` (the same as the redirect URIs). Paperless signs
+  out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`; without this entry Keycloak
+  answers `invalid_redirect_uri` and sign-out ends on an error page.
 - Protocol mapper: realm roles → `groups` claim (see `integration/infra/keycloak/paperless.json`)
+
+The client file is imported once, at `addon install`. An installation from before this
+entry keeps its client: add `+` under *Clients → paperless → Settings → Logout settings →
+Valid post logout redirect URIs* in the Keycloak admin console, or with the admin CLI
+(`kcadm.sh update clients/<id> -r papaia -s 'attributes."post.logout.redirect.uris"=+'`).
 
 **Client `mcp-paperless`** (bearer-only resource server, no flows):
 - Client ID: `mcp-paperless`

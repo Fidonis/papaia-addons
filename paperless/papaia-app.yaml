@@ -80,6 +80,15 @@ components:
     image_var: PAPERLESS_TIKA_IMAGE
     version: "3.4.0.0"
     source: https://tika.apache.org
+  # The signing event relay (paperless/bridge, image built by
+  # .github/workflows/paperless-bridge-image.yml); optional, profile `events`.
+  - id: paperless-bridge
+    name: paperless-bridge
+    role: sidecar
+    kind: fidonis
+    image_var: PAPERLESS_BRIDGE_IMAGE
+    version: "0.1.0"
+    source: https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge
 
 networks:
   # Resolved by papaia-ctl against the core .env, matching the add-on's own
@@ -671,6 +680,23 @@ exposes:
           features: [embeddings]
           min_context: 1024
           max_class: professional_secret
+    # What happens in the archive, for workflows (papaia Flow derives the
+    # trigger `paperless_documents/document_added@1` from it once approved).
+    # The relay paperless-bridge delivers it signed (README, Events); the data
+    # carry the document's id only, so the class is `internal`: a workflow
+    # reads the document itself through the operations above, with the rights
+    # of the person it acts for.
+    events:
+      - name: document.added
+        version: 1
+        title: {de: "Dokument abgelegt", en: "Document added"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer, minimum: 1}
+        data_class_max: internal
     requires:
       addon_api: [21]
     # Every named volume of docker-compose.yml is one backup item. The bind
@@ -759,6 +785,24 @@ exposes:
 # the core checks. `not_covered` carries no `instead` redirects: the sources
 # that hold that content belong to other add-ons that may not be installed, so
 # the overrides add them where they are.
+# Operator actions (`papaia-ctl addon run paperless <name>`), each a one-shot
+# `docker compose run --rm` of paperless-bridge-actions (profile `actions`).
+actions:
+  events-setup:
+    service: paperless-bridge-actions
+    args: [events-setup]
+    description: >-
+      Creates or repairs the Paperless workflow that reports each added
+      document to the event relay paperless-bridge (README, Events).
+    destructive: false
+  events-remove:
+    service: paperless-bridge-actions
+    args: [events-setup, remove]
+    description: >-
+      Deletes the Paperless workflow events-setup created; no other workflow
+      is touched.
+    destructive: false
+
 knowledge:
   sources:
     - id: paperless.docs

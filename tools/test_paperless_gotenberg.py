@@ -144,10 +144,12 @@ class ConverterNetworks(unittest.TestCase):
                 self.assertEqual(members, {"paperless", service})
 
     def test_paperless_keeps_its_network_and_joins_both_converter_networks(self) -> None:
-        # The model network (networks.isolated) follows; only litellm joins it.
+        # The model network (networks.isolated; only litellm joins it) and the
+        # event relay's internal network follow.
         self.assertEqual(
             self.services["paperless"]["networks"],
-            ["papaia-paperless-net", *CONVERTER_NETWORKS, "paperless-model-net"],
+            ["papaia-paperless-net", *CONVERTER_NETWORKS, "paperless-model-net",
+             "paperless-bridge-net"],
         )
 
     def test_no_converter_publishes_a_port_or_borrows_a_namespace(self) -> None:

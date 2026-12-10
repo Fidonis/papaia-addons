@@ -51,6 +51,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
+| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.1.0` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
 <!-- components:end -->
 
 ---
@@ -421,6 +422,57 @@ when switched on. The class is declared for the key, not checked per document.
 
 ---
 
+## Events
+
+The catalog entry `paperless.documents` declares one event, **`document.added`**
+(version 1): a document was added to the archive. Its data are the document's id only
+(`{"document_id": 42}`, class `internal`); a workflow that needs the document reads it
+through the entry's operations with the rights of the person it acts for. papaia Flow
+derives the trigger `paperless_documents/document_added@1` from it (link
+`paperless-documents`).
+
+Paperless' own workflow webhook cannot sign what it sends, so the add-on ships a relay:
+
+```
+Paperless ──(token, doc_id)──▶ paperless-bridge ──(CloudEvent, HMAC)──▶ receiver
+          paperless-bridge-net                  paperless-bridge-out
+```
+
+| Part | What it does |
+|---|---|
+| Paperless workflow `papaia: document.added` | trigger "document added", action "webhook" to `http://paperless-bridge:8080/paperless/document-added` with the header `X-Papaia-Bridge-Token` and the parameter `doc_id` only. Created and repaired by the action `events-setup`, removed by `events-remove`; no other workflow is touched |
+| `paperless-bridge` (profile `events`) | checks the token, answers `202`, queues the id and posts a structured CloudEvent (`id` `<doc>:added`, `source` `urn:papaia:addon:<link>`, `type` `document.added`, `subject` `<doc>`) to `PAPERLESS_EVENTS_TARGET_URL`, signed with `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256>` over `<id>.<timestamp>.<link>/<event>\n<body>` (Flow's link receiver). Link and event are read from the path of the address. Redirects are not followed |
+| Retries | `429`, `5xx` and network errors are tried again (5 s, 15 s, 1 min, 5 min, then every 15 min; `Retry-After` is honoured) for up to 24 hours with the same `webhook-id`; any other answer drops the event and counts it as `refused`. The queue is in memory: events queued while the relay stops are lost. The receiver drops repeats by the CloudEvent id |
+| Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its three settings only, not the add-on's `.env` |
+
+**Turn it on.**
+
+1. In Flow: approve the proposed link `paperless-documents` (`flow link show
+   paperless-documents`, then `flow link approve paperless-documents --digest <digest>
+   --reason ...`) and give it the add-on's secret:
+   `flow link secret paperless-documents --from-file <file>`, the file holding the value
+   of `PAPERLESS_EVENTS_SECRET` from the add-on's `.env` (generated on install; Flow
+   reads it as base64, which a generated value is).
+2. In the add-on's `.env`: `PAPERLESS_EVENTS_TARGET_URL` (the receiver, ending in
+   `/links/paperless-documents/events/document.added`) and `COMPOSE_PROFILES=events`;
+   then `papaia-ctl addon start paperless`.
+3. `papaia-ctl addon run paperless events-setup`.
+
+Each new document then starts the workflows of that trigger. The relay's health answer
+counts what was delivered, retried and refused.
+
+**What the platform does not provide yet.** The core's manifest has no field for where
+an event is delivered or with which secret (Fidonis/papaia#621, Fidonis/papaia#622, Fidonis/papaia-kit#76), so
+both are operator settings of this add-on, and the receiver's secret is copied by hand.
+Nor can an add-on join Flow's internal receiver network: the relay leaves through its
+own network `paperless-bridge-out`, so the address is one the host can reach (Flow's
+receiver behind the TLS proxy). The core's egress proxy is not used: its allow list is
+fixed in the manifest, and the receiver's address is the operator's. Adding the event
+to the entry makes Flow propose the link again; operations approved before stay usable
+until the new proposal is decided (Flow: links, "a capability that changed").
+
+---
+
 ## Bridge jobs
 
 `paperless-bridge-jobs` runs the add-on's own tasks beside Paperless: the
@@ -491,6 +543,7 @@ not Docker health checks.
 | `paperless-db` | `pg_isready` with the container's user and database | |
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
+| `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`) |
 | `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, an archive with sanity errors, a malformed setting); the reason, e.g. `sanity: sanity_errors`, is the check's output (`docker inspect`) |
 
 ---

@@ -39,6 +39,7 @@ PAPERLESS_NET_MEMBERS = {
     "paperless-broker",
     "paperless-db",
     "paperless-bridge-jobs",
+    "paperless-bridge-actions",
 }
 
 

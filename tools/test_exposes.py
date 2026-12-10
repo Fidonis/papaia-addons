@@ -499,10 +499,20 @@ class PaperlessTests(unittest.TestCase):
         self.assertTrue(schema.is_file())
         self.assertEqual(json.loads(schema.read_text(encoding="utf-8"))["type"], "array")
 
-    def test_declares_no_roles_events_or_service_accounts(self) -> None:
+    def test_declares_no_roles_or_service_accounts(self) -> None:
         entry = self.entry()
-        for key in ("roles", "events", "service_accounts", "delegation", "downstream"):
+        for key in ("roles", "service_accounts", "delegation", "downstream"):
             self.assertNotIn(key, entry)
+
+    def test_declares_document_added_with_ids_only(self) -> None:
+        (event,) = self.entry()["events"]
+        self.assertEqual((event["name"], event["version"]), ("document.added", 1))
+        self.assertEqual(event["data_class_max"], "internal")
+        schema = event["payload_schema"]
+        self.assertIs(schema["additionalProperties"], False)
+        self.assertEqual(set(schema["properties"]), {"document_id"})
+        self.assertEqual(schema["required"], ["document_id"])
+        self.assertNotIn("$id", schema)
 
     def test_marks_the_identity_taken_from_a_header(self) -> None:
         # Paperless signs a person in from `X-Papaia-Remote-User`; the core never

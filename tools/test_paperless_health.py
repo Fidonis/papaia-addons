@@ -28,6 +28,8 @@ PROBES = {
     "paperless-tika": "/dev/tcp/127.0.0.1/9998",
     "paperless-mcp": "http://localhost:8000/health",
     "paperless-gotenberg": "http://127.0.0.1:3000/health",
+    "paperless-bridge-jobs": "papaia_bridge.state",
+    "paperless-bridge": "papaia_bridge.relay health",
 }
 
 

@@ -166,6 +166,8 @@ services:
       - paperless-tika-net
       # Its only way to the model gateway; the core puts litellm on it.
       - paperless-model-net
+      # The event relay (profile `events`); nothing else is on it.
+      - paperless-bridge-net
     labels:
       de.fidonis.module: papaia-paperless
       de.fidonis.role: webserver
@@ -323,6 +325,101 @@ services:
     labels:
       de.fidonis.module: papaia-paperless
       de.fidonis.role: bridge-jobs
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  BRIDGE ACTIONS — one-shot operator and lifecycle actions (profile actions)
+  #
+  #  `papaia-ctl addon run paperless <action>` runs this service once with
+  #  `docker compose run --rm` (manifest: actions). The Paperless image with
+  #  Paperless' settings and the papaia_bridge package, like the jobs.
+  # ═══════════════════════════════════════════════════════════════════════════
+  paperless-bridge-actions:
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    profiles: [actions]
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
+      PAPERLESS_REDIS:                         redis://paperless-broker:6379
+      PAPERLESS_DBENGINE:                      postgresql
+      PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
+      PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
+      PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PYTHONPATH: /opt/papaia-bridge
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+    entrypoint: ["python3", "-m", "papaia_bridge.actions"]
+    working_dir: /usr/src/paperless/src
+    user: "${USERMAP_UID:-1000}:${USERMAP_GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      - paperless-data:/usr/src/paperless/data
+    networks:
+      - papaia-paperless-net
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: bridge-actions
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  BRIDGE — the signing event relay (profile events, off by default)
+  #
+  #  Takes Paperless' workflow webhook on paperless-bridge-net (token header,
+  #  document id only) and posts one signed CloudEvent to
+  #  PAPERLESS_EVENTS_TARGET_URL (papaia Flow's link receiver). Its own
+  #  minimal image (paperless/bridge/Dockerfile): standard library, no
+  #  package, unprivileged, read-only. It gets only its three settings, not
+  #  the add-on's .env. Turn it on with COMPOSE_PROFILES=events in the
+  #  add-on's .env, then run the action events-setup (README, Events).
+  # ═══════════════════════════════════════════════════════════════════════════
+  paperless-bridge:
+    image: ${PAPERLESS_BRIDGE_IMAGE:-127.0.0.1:5000/unpublished/papaia-paperless-bridge:0.1.0@sha256:509275c414cd5629942dd051227d2a8fda63933adcbad8846e8c52228e99703d}
+    profiles: [events]
+    restart: unless-stopped
+    environment:
+      PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}
+      PAPERLESS_EVENTS_SECRET: ${PAPERLESS_EVENTS_SECRET:-}
+      PAPERLESS_EVENTS_TOKEN: ${PAPERLESS_EVENTS_TOKEN:-}
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python3", "-m", "papaia_bridge.relay", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      # Paperless calls it here; internal, nothing else joins.
+      - paperless-bridge-net
+      # Its way out to the receiver.
+      - paperless-bridge-out
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: event-relay
 
   # ═══════════════════════════════════════════════════════════════════════════
   #  MCP SERVER — OIDC/RBAC-secured Paperless proxy
@@ -564,6 +661,15 @@ networks:
     driver: bridge
     internal: true
     name: ${PAPAIA_PROJECT:-papaia}-paperless-model-net
+  # Paperless and the event relay only. Internal: no route out of the host.
+  paperless-bridge-net:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-bridge-net
+  # The relay's way out to the receiver, shared with no other service.
+  paperless-bridge-out:
+    driver: bridge
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-bridge-out
 
 volumes:
   paperless-data:

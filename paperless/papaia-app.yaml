@@ -842,6 +842,9 @@ actions:
     service: paperless-bridge-lifecycle
     args: [post-restore]
 
+install_notes:
+  - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
+
 knowledge:
   sources:
     - id: paperless.docs

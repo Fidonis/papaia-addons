@@ -395,6 +395,46 @@ header-identity add-on to reach the relay (for example an isolated network that
 `smtp-relay` may join, as `litellm` does), set an external mail server as above. The
 values then sit in this add-on's `.env` as well as in the relay's.
 
+### Outbound traffic
+
+`papaia-paperless-net` is not `internal`: Paperless and the other services on it can open
+connections to any host the Docker host reaches, past the platform's exit `papaia-egress`.
+What Paperless needs outside the host is small: the mail servers of its mail accounts
+(IMAP, usually port 993), the mail server above (SMTP), and the sign-in service at
+`OIDC_ISSUER` (token and key requests, also from `paperless-mcp`). OCR, conversion, text
+extraction, the event relay's receiver and the model gateway run inside the host on
+internal networks.
+
+**Why the add-on does not use `papaia-egress` yet.** The exit only tunnels HTTP
+`CONNECT host:port`, and its allow lists come only from the add-on manifests (core
+`docs/egress.md`, Limits). Paperless' IMAP and SMTP clients cannot use an HTTP proxy, and
+mail hosts differ per installation, while the manifest's list is the same everywhere.
+Making `papaia-paperless-net` internal would therefore cut off mail fetching and the
+sign-in of existing installations. Two core changes are needed first: allow entries the
+operator adds per installation, and a way out for IMAP and SMTP (a plain TCP tunnel to
+an allowed `host:port`, or the core's mail relay reachable from Paperless, see above).
+
+**Until then, limit it on the host.** Docker's `DOCKER-USER` chain filters what leaves a
+bridge network. The rules below drop everything that leaves `papaia-paperless-net` except
+answers and the listed hosts; traffic inside the network and to the host's own addresses
+(the reverse proxy) is not affected. Replace the addresses with those of your mail
+servers and of the sign-in service when it is not on this host, and try them on a test
+host first:
+
+```sh
+BR="br-$(docker network inspect -f '{{.Id}}' papaia-paperless-net | cut -c1-12)"
+iptables -I DOCKER-USER -i "$BR" ! -o "$BR" -j DROP
+iptables -I DOCKER-USER -i "$BR" ! -o "$BR" -p tcp -d 203.0.113.10 --dport 993 -j ACCEPT
+iptables -I DOCKER-USER -i "$BR" ! -o "$BR" -p tcp -d 203.0.113.20 --dport 587 -j ACCEPT
+iptables -I DOCKER-USER -i "$BR" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+```
+
+`-I` puts each rule first, so the last one is checked first and the `DROP` last. The rules
+name the bridge of the network: when the network is recreated (after `addon remove`, for
+example) its bridge gets a new name and the rules must be set again; keep them in the
+host's firewall configuration, and add the matching `ip6tables` rules when the network
+has IPv6. A blocked connection shows in Paperless' mail log as a timeout.
+
 ---
 
 ## Language-model features
@@ -858,6 +898,10 @@ PAPERLESS_UPGRADE_LIVE_SUBNET=10.212.121.0/24 \
 
 ## Known limitations
 
+- **Outbound traffic is not limited by the add-on.** `papaia-paperless-net` keeps its
+  route out of the host until the core's exit can carry IMAP and SMTP with allow entries
+  per installation; limit it with host firewall rules meanwhile (see
+  [Outbound traffic](#outbound-traffic)).
 - **The erasure journal has no local copy.** papaia-kit's journal writer keeps entries in
   a local copy while the backup target is not mounted; the add-on writes to the file the
   core binds and refuses `person-erase` without it (the core refuses an erasure without

@@ -94,7 +94,7 @@ class HealthChecks(unittest.TestCase):
             if one_shot(body):
                 continue
             with self.subTest(service=name):
-                self.assertIn(f"`{name}`", section)
+                self.assertTrue(f"`{name}`" in section, f"README section Health lacks `{name}`")
 
 
 if __name__ == "__main__":

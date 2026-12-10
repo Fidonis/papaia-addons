@@ -197,8 +197,14 @@ env_prompts:
 
   PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:
     label: "Sync Keycloak realm roles to Paperless groups on login"
-    hint: "Groups must already exist in Paperless; the sync does not create them"
+    hint: "Only groups that exist are matched; list them in PAPERLESS_BOOTSTRAP_GROUPS to have them created"
     type: text
+
+  PAPERLESS_BOOTSTRAP_GROUPS:
+    label: "Paperless groups to create on start"
+    hint: "Comma separated, e.g. admin,accounting; created without permissions when missing, existing groups stay untouched. Empty: none"
+    type: text
+    pattern: "^$|^[A-Za-z0-9][A-Za-z0-9 ._@+-]{0,149}( *, *[A-Za-z0-9][A-Za-z0-9 ._@+-]{0,149})*$"
 
   PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM:
     label: "Keycloak claim that carries the group names"

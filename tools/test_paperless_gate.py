@@ -31,12 +31,14 @@ GATE_DIR = ADDON / "gate"
 GATE_SCRIPT = GATE_DIR / "gate.sh"
 GATE_TEMPLATE = GATE_DIR / "nginx.conf"
 SECRET_RE = re.compile(r"\A[A-Za-z0-9._~+/=-]{32,512}\Z")
-# Paperless, its data services and the MCP server: nothing else joins its network.
+# Paperless, its data services, the MCP server and the bridge's jobs (Paperless' own
+# image and settings, for its database): nothing else joins its network.
 PAPERLESS_NET_MEMBERS = {
     "paperless",
     "paperless-mcp",
     "paperless-broker",
     "paperless-db",
+    "paperless-bridge-jobs",
 }
 
 

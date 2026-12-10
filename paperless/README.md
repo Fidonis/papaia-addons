@@ -15,6 +15,7 @@ AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperles
 |---|---|---|
 | `paperless` | none (loopback of its container) | Paperless-ngx web UI and API |
 | `paperless-gate` | `8001`, internal (`paperless:8001`) | The only way to Paperless; passes a request only with a caller's secret, and a person only by a name the realm sync lists |
+| `paperless-bridge-jobs` | none | The add-on's own tasks beside Paperless, in the Paperless image (see [Bridge jobs](#bridge-jobs)) |
 | `paperless-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat and papaia-work |
 | `paperless-broker` | internal | Valkey task broker |
 | `paperless-db` | internal | PostgreSQL database |
@@ -133,9 +134,13 @@ with an external identity provider.
 The `groups` protocol mapper puts the user's realm roles into the token, and
 Paperless assigns the user to the identically named Paperless groups on every
 login. Paperless only matches groups that **already exist** — it never creates
-them. Create the groups you want to drive from Keycloak (e.g. `admin`) once
-under *Paperless → Admin → Groups* and give them the permissions the
-corresponding realm role should carry. Paperless has no setting that grants
+them, and a missing group fails silently (the person signs in with fewer rights).
+List the groups you want to drive from Keycloak in `PAPERLESS_BOOTSTRAP_GROUPS`
+(comma separated, e.g. `admin,accounting`): `paperless-bridge-jobs` creates the
+missing ones on every start, without permissions, and leaves existing groups, their
+permissions and members untouched; it never removes a group. Then give each group,
+under *Paperless → Admin → Groups*, the permissions the corresponding realm role
+should carry. Paperless has no setting that grants
 superuser status from a claim; break-glass superuser access stays
 `PAPERLESS_ADMIN_USER` / `PAPERLESS_ADMIN_PASSWORD`.
 
@@ -332,6 +337,21 @@ list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends
 
 ---
 
+## Bridge jobs
+
+`paperless-bridge-jobs` runs the add-on's own tasks beside Paperless: the
+`papaia_bridge` package of `bridge/`, mounted read-only into the Paperless image and run
+with Paperless' settings and models, as Paperless' user (`USERMAP_UID`/`USERMAP_GID`,
+default 1000), read-only root file system, no capabilities, no port. It starts once
+Paperless is healthy, that is after the migration. Each task's last result is in its
+health check; its log lines name tasks, counts and reason codes, never content.
+
+| Task | When | What |
+|---|---|---|
+| `groups` | at start (again every 5 minutes until it succeeded) | creates the missing groups of `PAPERLESS_BOOTSTRAP_GROUPS` without permissions; one `papaia.audit/1` row per created group. A malformed list creates nothing and turns the service unhealthy. |
+
+---
+
 ## Health
 
 Every running service declares a Docker health check, so `docker compose ps` and the
@@ -348,6 +368,7 @@ not Docker health checks.
 | `paperless-db` | `pg_isready` with the container's user and database | |
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
+| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed; the reason is the check's output (`docker inspect`) |
 
 ---
 

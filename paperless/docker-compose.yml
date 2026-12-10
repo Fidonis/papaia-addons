@@ -106,11 +106,38 @@ services:
       REQUESTS_CA_BUNDLE: /certs/local-ca.crt
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Paperless migrates and connects at start: only once database and broker
+    # answer. The converters are called per document and may come up later.
     depends_on:
-      - paperless-db
-      - paperless-broker
-      - paperless-gotenberg
-      - paperless-tika
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+      paperless-gotenberg:
+        condition: service_started
+      paperless-tika:
+        condition: service_started
+    # Explicit instead of the image's default, which follows the redirect to
+    # the sign-in service and so depends on Keycloak. The login page needs the
+    # database and the web server; 200, or 302 with the SSO redirect, is
+    # healthy. Host: localhost because Paperless refuses the name 127.0.0.1.
+    # The first start migrates the database, hence the long start period.
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - --max-time
+        - "5"
+        - -o
+        - /dev/null
+        - -H
+        - "Host: localhost"
+        - http://127.0.0.1:8000/accounts/login/
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
     volumes:
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       - paperless-data:/usr/src/paperless/data
@@ -170,6 +197,14 @@ services:
       - no-new-privileges:true
     pids_limit: 64
     mem_limit: 64m
+    # The gate's own route on the loopback (gate.sh, "Health"): 503 while the
+    # name list is not loaded; it never reaches Paperless.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/__gate/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - type: bind
         source: ./gate
@@ -272,6 +307,12 @@ services:
     restart: unless-stopped
     volumes:
       - paperless-valkeydata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - papaia-paperless-net
     labels:
@@ -290,6 +331,13 @@ services:
       POSTGRES_PASSWORD: ${PAPERLESS_DBPASS}
     volumes:
       - paperless-pgdata:/var/lib/postgresql
+    # The container's own variables ($$: not interpolated by Compose).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - papaia-paperless-net
     labels:
@@ -375,6 +423,20 @@ services:
       - no-new-privileges:true
     pids_limit: 256
     mem_limit: 1536m
+    # The image has no HTTP client; bash's /dev/tcp asks the server itself.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9998
+          && printf 'GET /tika HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && head -n 1 <&3 | grep -q ' 200 '
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       - paperless-tika-net
     labels:

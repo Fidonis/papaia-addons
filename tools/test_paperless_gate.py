@@ -314,6 +314,16 @@ class GateTemplate(unittest.TestCase):
         lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
         self.assertEqual(lines, sorted(['default "";', '10 1;']))
 
+    def test_health_listens_on_the_loopback_only_and_never_reaches_paperless(self) -> None:
+        block = self.text[self.text.index("listen 127.0.0.1:8002;"):]
+        self.assertRegex(self.text, r"(?m)^\s*listen 127\.0\.0\.1:8002;$")
+        self.assertNotIn("proxy_pass", block)
+        self.assertEqual(self.text.count("# @health@"), 1)
+        self.assertIn("location = /__gate/health {\n            # @health@\n        }", block)
+        # The gate port keeps its rule: no route on it passes without a secret.
+        main = self.text[self.text.index("listen 8001;"):self.text.index("listen 127.0.0.1:8002;")]
+        self.assertNotIn("__gate/health", main)
+
     def test_correlation_id_is_checked_before_it_is_logged(self) -> None:
         # The block ends at the first closing brace on a line of its own.
         block = re.search(r"map \$http_x_papaia_correlation_id \$gate_correlation_id \{\n(.*?)\n\s*\}\n",
@@ -564,6 +574,39 @@ class GateScript(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.listed(), [])
         self.assertIn("users.json is missing; no name is admitted", result.stderr)
+
+    def health(self) -> str:
+        found = re.search(r"location = /__gate/health \{\n(.*?)\n\s*\}", self.rendered(), re.DOTALL)
+        self.assertIsNotNone(found)
+        return found.group(1).strip()
+
+    def test_health_is_ok_with_the_number_of_names_when_the_list_is_loaded(self) -> None:
+        self.write_users(["anna", "ben"])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":2}\\n';""")
+        self.write_users([])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":0}\\n';""")
+
+    def test_health_fails_with_the_reason_when_the_list_is_not_loaded(self) -> None:
+        cases = {
+            "missing": lambda: (self.users / "users.json").unlink(),
+            "invalid": lambda: self.write_users(None, raw='["anna"]'),
+            "too_large": lambda: self.write_users(None, raw=" " * (1024 * 1024 + 1)),
+        }
+        for state, make in cases.items():
+            with self.subTest(state=state):
+                make()
+                self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+                self.assertEqual(
+                    self.health(), f"""return 503 '{{"status":"name_list_{state}"}}\\n';"""
+                )
+                self.write_users(["anna"])
+
+    def test_health_names_no_name(self) -> None:
+        self.write_users(["anna"])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertNotIn("anna", self.health())
 
     def test_a_malformed_list_admits_no_name(self) -> None:
         good = '{"format": "papaia.paperless-users/1", "users": ["anna"]}'

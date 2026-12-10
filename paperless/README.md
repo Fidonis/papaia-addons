@@ -324,6 +324,25 @@ list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends
 
 ---
 
+## Health
+
+Every running service declares a Docker health check, so `docker compose ps` and the
+manager show which part serves. Paperless starts only once its database and broker are
+healthy. Functional checks (mail fetching, conversion errors, the archive's sanity) are
+not Docker health checks.
+
+| Service | Probe | Notes |
+|---|---|---|
+| `paperless` | `curl` of `/accounts/login/` on `127.0.0.1:8000` with `Host: localhost` | 200, or the 302 to the sign-in service, is healthy; the redirect is not followed, so the check does not depend on Keycloak. Start period 15 minutes for the first migration. |
+| `paperless-gate` | `wget` of `http://127.0.0.1:8002/__gate/health` | A listener on the loopback of the namespace only, never passed to Paperless and without a secret: 200 with the number of names once the name list is loaded, 503 with `name_list_missing`, `_link`, `_unreadable`, `_too_large` or `_invalid` otherwise. Port 8001 keeps its rule: no route on it passes without a caller's secret. |
+| `paperless-mcp` | `GET /health` of the MCP server | unchanged |
+| `paperless-broker` | `valkey-cli ping` | |
+| `paperless-db` | `pg_isready` with the container's user and database | |
+| `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
+| `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
+
+---
+
 ## Document converters
 
 `paperless-gotenberg` (Office and mail to PDF) and `paperless-tika` (text extraction)
@@ -370,7 +389,7 @@ name; no port is published. `docker compose up` creates the two networks.
 | Root file system | `read_only: true`, tmpfs `/tmp` (512 MiB) and `/home/gotenberg` (64 MiB, `1001:1001`, `0700`, Chromium's crash handler needs a writable home) | `read_only: true`, tmpfs `/tmp` (256 MiB) |
 | `pids_limit` | `512` | `256` |
 | `mem_limit` | `2g` (the tmpfs counts against it) | `1536m` |
-| Health | `GET /health` on `127.0.0.1:3000` | none (the image has no HTTP client) |
+| Health | `GET /health` on `127.0.0.1:3000` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` (the image has no HTTP client) |
 
 The limits come from a measured run of the live test below (cgroup peaks while it
 converted every test document, through Paperless and straight to the routes):

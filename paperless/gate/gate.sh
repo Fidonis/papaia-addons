@@ -28,6 +28,12 @@
 # carries no identity, stays open. `run` checks the list every
 # GATE_WATCH_SECONDS (default 5) and reloads nginx when it changed; a change
 # it cannot load stops the gate. Names are never printed, only their number.
+#
+# Health: GET http://127.0.0.1:8002/__gate/health, a listener on the loopback
+# of the namespace only, answers 200 when the name list was loaded (an empty
+# list counts) and 503 with the reason when it is missing, a link, unreadable,
+# too large or malformed. The route never reaches Paperless and needs no
+# secret; it carries no name, only their number.
 # ═══════════════════════════════════════════════════════════════════════════
 set -eu
 
@@ -38,6 +44,7 @@ USERS_FILE="${GATE_USERS_FILE:-/run/paperless-gate/users/users.json}"
 WATCH_SECONDS="${GATE_WATCH_SECONDS:-5}"
 MARKER="        # @callers@"
 USERS_MARKER="        # @users@"
+HEALTH_MARKER="            # @health@"
 USERS_FORMAT="papaia.paperless-users/1"
 MAX_BYTES=4096
 MAX_USERS_BYTES=1048576
@@ -198,16 +205,19 @@ read_users() {
     rm -f "$snap"
     if [ -L "$USERS_FILE" ]; then
         printf 'link' > "$RUN_DIR/users.sum"
+        printf 'link' > "$RUN_DIR/users.state"
         printf 'paperless-gate: %s is a symbolic link; no name is admitted\n' "$USERS_FILE" >&2
         return 0
     fi
     if [ ! -e "$USERS_FILE" ]; then
         printf 'missing' > "$RUN_DIR/users.sum"
+        printf 'missing' > "$RUN_DIR/users.state"
         printf 'paperless-gate: %s is missing; no name is admitted\n' "$USERS_FILE" >&2
         return 0
     fi
     if [ ! -f "$USERS_FILE" ] || ! cat "$USERS_FILE" > "$snap" 2>/dev/null; then
         printf 'unreadable' > "$RUN_DIR/users.sum"
+        printf 'unreadable' > "$RUN_DIR/users.state"
         printf 'paperless-gate: %s is not a readable file; no name is admitted\n' "$USERS_FILE" >&2
         return 0
     fi
@@ -216,6 +226,7 @@ read_users() {
     if [ "$size" -gt "$MAX_USERS_BYTES" ]; then
         printf 'paperless-gate: %s is larger than %s bytes; no name is admitted\n' \
             "$USERS_FILE" "$MAX_USERS_BYTES" >&2
+        printf 'too_large' > "$RUN_DIR/users.state"
         rm -f "$snap"
         return 0
     fi
@@ -223,7 +234,10 @@ read_users() {
     if [ "$plain" != "$size" ] \
         || ! LC_ALL=C awk -v RS=, -v format="$USERS_FORMAT" "$USERS_AWK" "$snap" > "$RUN_DIR/users.list"; then
         printf 'paperless-gate: %s is not a valid name list; no name is admitted\n' "$USERS_FILE" >&2
+        printf 'invalid' > "$RUN_DIR/users.state"
         : > "$RUN_DIR/users.list"
+    else
+        printf 'loaded' > "$RUN_DIR/users.state"
     fi
     rm -f "$snap"
     cat "$RUN_DIR/users.list"
@@ -238,13 +252,16 @@ render() {
     [ -f "$TEMPLATE" ] || die "template $TEMPLATE is missing"
     mkdir -p "$RUN_DIR"
     umask 0077
+    rm -f "$RUN_DIR/users.state"
     users="$(read_users)"
     count=0
     [ -z "$users" ] || count="$(printf '%s\n' "$users" | wc -l | tr -d ' ')"
+    state="$(cat "$RUN_DIR/users.state" 2>/dev/null || printf 'unreadable')"
     out="$RUN_DIR/nginx.conf"
     part="$RUN_DIR/.nginx.conf.new"
     found=0
     found_users=0
+    found_health=0
     while IFS= read -r line || [ -n "$line" ]; do
         if [ "$line" = "$MARKER" ]; then
             # The character set of a secret holds no quote, backslash, dollar,
@@ -255,12 +272,21 @@ render() {
             # Neither can a name (letters, digits and ._@+-, read_users).
             [ -z "$users" ] || printf '%s\n' "$users"
             found_users=1
+        elif [ "$line" = "$HEALTH_MARKER" ]; then
+            # The state is one of the fixed words above, the count a number.
+            if [ "$state" = loaded ]; then
+                printf '            return 200 '"'"'{"status":"ok","names":%s}\\n'"'"';\n' "$count"
+            else
+                printf '            return 503 '"'"'{"status":"name_list_%s"}\\n'"'"';\n' "$state"
+            fi
+            found_health=1
         else
             printf '%s\n' "$line"
         fi
     done < "$TEMPLATE" > "$part"
     [ "$found" = 1 ] || { rm -f "$part"; die "template $TEMPLATE has no callers marker"; }
     [ "$found_users" = 1 ] || { rm -f "$part"; die "template $TEMPLATE has no users marker"; }
+    [ "$found_health" = 1 ] || { rm -f "$part"; die "template $TEMPLATE has no health marker"; }
     mv -f "$part" "$out"
     printf 'paperless-gate: name list: %s names\n' "$count" >&2
 }

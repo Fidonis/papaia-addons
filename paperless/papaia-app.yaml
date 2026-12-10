@@ -843,6 +843,9 @@ actions:
     args: [post-restore]
 
 install_notes:
+  - "Give people a realm role of the Paperless module, and list the Paperless groups those roles map to in PAPERLESS_BOOTSTRAP_GROUPS; then grant each group its permissions in Paperless (README, Register Keycloak clients)."
+  - "For document events to papaia Flow: set COMPOSE_PROFILES=events, PAPERLESS_EVENTS_TARGET_URL and the shared PAPERLESS_EVENTS_SECRET in the add-on's .env and in Flow, then run papaia-ctl addon run paperless events-setup (README, Events)."
+  - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
   - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
 
 knowledge:

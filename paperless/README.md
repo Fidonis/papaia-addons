@@ -7,6 +7,20 @@ AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperles
 
 **Requires papaia ≥ 1.11.0** (`addon_api` 21).
 
+> **Not a certified archive.** Paperless-ngx is a document management system, not an
+> archive certified for any records-management or retention regulation. The platform adds
+> technical building blocks (audit rows, retention dates, erasure with a journal, sanity
+> checks, exports); the procedural documentation of how records are kept, and the decision
+> whether that meets your obligations, stay with the operator. Nothing here is legal
+> advice.
+
+> **`paperless-connect` is a different add-on, and neither is papaia Connect.** This
+> add-on runs Paperless-ngx with its database inside the installation. The add-on
+> `paperless-connect` instead attaches an existing Paperless installation elsewhere and
+> brings only the MCP server, no documents. papaia Connect is the platform component that
+> keeps the registry of connections and hands credentials over sealed; it is unrelated to
+> either add-on.
+
 ---
 
 ## Services
@@ -269,6 +283,82 @@ default, which surfaces as `403 Forbidden` on the login POST. Uncomment
 `X-Forwarded-For`, which is not necessarily the number of listed IPs. Leave
 both commented out when unused: an empty value is not the same as an unset
 one and aborts startup.
+
+---
+
+## External reverse proxy and identity provider
+
+### A reverse proxy on another host
+
+With `REVERSE_PROXY_PROVIDER=external_proxy` (for example Caddy on another host) the core
+creates no proxy host, and no container of the add-on publishes a port. The external proxy
+then needs the gate (port 8001 in Paperless' network namespace):
+
+1. **Publish the gate on one address.** Put an operator override next to the generated
+   ones; `addon start` picks it up by its name:
+
+   ```yaml
+   # $PAPAIA_CONFIG_DIR/overrides/addons/docker-compose.paperless-ports.override.yml
+   services:
+     paperless:            # the gate shares Paperless' network namespace
+       ports:
+         - "10.0.0.5:8001:8001"   # an address only the proxy reaches
+   ```
+
+   Never publish on `0.0.0.0`, and let the host firewall admit only the proxy's address.
+   The gate speaks plain HTTP: carry the hop between the hosts over a private network or
+   a tunnel (VPN, WireGuard), since the gate secret travels in every request.
+2. **Set the gate header and clear the identity headers.** For every request the proxy
+   removes `X-Papaia-Remote-User` and `X-Papaia-Gate` from the client request, then sets
+   `X-Papaia-Gate` to the content of `$PAPAIA_CONFIG_DIR/secrets/paperless-gate/proxy/secret`,
+   and nothing after it may remove that header again. Caddy, with the secret handed in as
+   the environment variable `PAPERLESS_GATE_SECRET`:
+
+   ```caddyfile
+   docs.example.com {
+       request_body {
+           max_size 100MB
+       }
+       reverse_proxy 10.0.0.5:8001 {
+           header_up -X-Papaia-Remote-User
+           header_up X-Papaia-Gate {$PAPERLESS_GATE_SECRET}
+       }
+   }
+   ```
+
+   `header_up X-Papaia-Gate` replaces whatever a client sent under that name. Keep the
+   secret out of the proxy's configuration repository; it is a credential.
+3. **Tell Paperless which hop to trust.** Set `PAPERLESS_TRUSTED_PROXIES` to the address
+   the requests arrive from: the proxy's address, or the gateway of `papaia-paperless-net`
+   when Docker's userland proxy forwards the published port (see
+   [Configure the reverse proxy](#5-configure-the-reverse-proxy-seam-5)).
+
+**After a rotation** (`papaia-ctl secrets rotate paperless-gate/proxy`) set the new value
+in the external proxy and reload it, then restart the gate
+(`docker compose exec paperless-gate sh /gate/gate.sh reload`, or
+`papaia-ctl addon start paperless`). Until both carry the same value, browser requests
+end with `403`; the MCP server's own secret is not affected.
+
+### An external identity provider
+
+With `AUTH_PROVIDER=external_oidc` the core manages no realm: it neither imports the
+client file nor runs the realm sync. Create by hand in the identity provider what
+[Register Keycloak clients](#2-register-keycloak-clients) describes:
+
+| What | Settings |
+|---|---|
+| Client `paperless` | confidential, authorization code flow; secret = `KC_PAPERLESS_CLIENT_SECRET` in the add-on's `.env`; redirect URIs `<PAPERLESS_PUBLIC_URL>/*`; post-logout redirect URI `<PAPERLESS_PUBLIC_URL>` (Paperless signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`) |
+| Claim `groups` on the `paperless` client | the person's roles under the names of the Paperless groups (`PAPERLESS_BOOTSTRAP_GROUPS`) |
+| Client `mcp-paperless` | resource server only: no flow, no redirect URI, no service account |
+| Audience on the chat's client (`librechat`) | `mcp-paperless` in the access token, not in the ID token |
+
+`OIDC_ISSUER` of the core is used for the sign-in, and the core clears the add-on's CA
+variables (`local_ca_env`), so Paperless and the MCP server trust the system's
+certificate authorities. Without the realm sync the gate's name list
+(`$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`) is not written: until you
+maintain it (by hand as under [Paperless behind its gate](#paperless-behind-its-gate),
+or with your own job), the gate refuses every call of the MCP server, and only the browser
+path works.
 
 ---
 
@@ -777,6 +867,25 @@ docker compose -f addons/paperless/docker-compose.yml down -v
 
 ---
 
+## Integration with the platform
+
+What the platform's products see once the add-on is installed, and what is not effective
+yet:
+
+| Product | What it gets | State |
+|---|---|---|
+| Chat (LibreChat) | the tools of `mcp-paperless`, with the rights of the person | effective while the `librechat` profile is on |
+| Workplace (`papaia-work`) | the same tools after a pairing (see [Catalog entry](#catalog-entry-exposes)) | effective after `papaia-ctl pairing approve`; writing and deleting need a second host account |
+| Knowledge map | the source `paperless.docs` | effective while the `knowledge-map` profile is on |
+| papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | needs the `events` profile and the receiver's address and secret set by hand (see [Events](#events)) |
+| Model gateway | Paperless' language-model features over `paperless-model-net` | off until `PAPERLESS_AI_ENABLED=true` (see [Language-model features](#language-model-features)) |
+| Manager | the health of every service (see [Health](#health)) | effective |
+| Audit | `papaia.audit/1` rows of the gate, the bridge jobs and the lifecycle actions | in the container logs; the add-on does not deliver them to `papaia-audit` in this version |
+| Requests of a person | `person-export`, `transfer-ownership`, `person-erase`, `erasure-replay` | effective (see [Requests of a person](#requests-of-a-person)) |
+| Personal area | no `me` entry: no tile, no "My connections" or "My data" for Paperless | not part of this version |
+| Assist | deep links into Paperless | not part of this version |
+| Service accounts through the gate | a consuming module's own identity at the gate | not effective until the core approves them (Fidonis/papaia#619) |
+
 ## Catalog entry (`exposes:`)
 
 The manifest describes the MCP server once, in `exposes:` (contract generation 7,
@@ -841,10 +950,15 @@ a model that is cleared only up to a lower class cannot call these operations.
 | `paperless-valkeydata` (task queue of the broker) | excluded, rebuilt on start |
 
 The documents themselves live in the bind mounts `MEDIA_DIRECTORY`,
-`EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` (default `./data/…` next to the
-compose file). They are host paths, not named volumes, so a backup of the
-named volumes restores the database without the original files; include
-`MEDIA_DIRECTORY` in the host's backup.
+`EXPORT_DIRECTORY` and `CONSUME_DIRECTORY`. `papaia-ctl backup` includes them: it
+takes every directory an add-on service mounts writable from the host, beside the named
+volumes. A relative path such as the default `./data/media` is resolved against the
+add-on's directory (the `--path` of `addon install`), so the default lands in
+`<add-on directory>/data/…`. Left out are read-only mounts (`bridge/`), anything below
+`$PAPAIA_CONFIG_DIR` (in the configuration archive), single files, and a directory that
+does not exist when the backup runs. The scheduled export in `EXPORT_DIRECTORY` is a
+second full copy of the archive and makes the backup about twice as large; put it on a
+directory outside the add-on's mounts if a copy in the backup is not wanted.
 
 Deleting a person in Keycloak does not delete their Paperless user: Paperless
 keeps the account, and the documents it owns, until the person is erased with

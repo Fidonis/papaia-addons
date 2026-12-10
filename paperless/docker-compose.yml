@@ -305,6 +305,13 @@ services:
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
       PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
       PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PYTHONPATH: /opt/papaia-bridge
@@ -383,6 +390,13 @@ services:
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
       PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
       PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PYTHONPATH: /opt/papaia-bridge
@@ -452,6 +466,13 @@ services:
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
       PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
       PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       USERMAP_UID: ${USERMAP_UID:-1000}

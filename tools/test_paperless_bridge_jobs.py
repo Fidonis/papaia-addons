@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -21,7 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ADDON = REPO_ROOT / "paperless"
 sys.path.insert(0, str(ADDON / "bridge"))
 
-from papaia_bridge import groups, jobs, state
+from papaia_bridge import groups, jobs, paperless, state
 
 
 class GroupList(unittest.TestCase):
@@ -165,7 +166,8 @@ class Service(unittest.TestCase):
                   "PAPERLESS_DBHOST", "PAPERLESS_DBNAME", "PAPERLESS_DBUSER",
                   "PAPERLESS_DBPASS", "PAPERLESS_URL", "PAPERLESS_TIME_ZONE",
                   "PAPERLESS_APPS", "PAPERLESS_OCR_LANGUAGE", "PAPERLESS_RETENTION_FIELD",
-                  "PAPERLESS_RETENTION_TABLE", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "HOME"}
+                  "PAPERLESS_RETENTION_TABLE", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "HOME",
+                  *paperless.OPTIONAL_SETTINGS}
         own = {
             "paperless-bridge-jobs": {"PAPERLESS_BOOTSTRAP_GROUPS",
                                       "PAPERLESS_EXPORT_INTERVAL_HOURS",
@@ -190,6 +192,43 @@ class Service(unittest.TestCase):
                 text = yaml.safe_dump(service)
                 for secret in ("ADMIN_PASSWORD", "CLIENT_SECRET", "EVENTS_SECRET"):
                     self.assertNotIn(secret, text)
+
+    # Paperless 3.5.1 settings that change what the bridge services do: the search index
+    # (SEARCH_LANGUAGE, else derived from OCR_LANGUAGE), the classifier (OCR_LANGUAGE,
+    # CLASSIFIER_MATCH_THRESHOLD), file names (FILENAME_FORMAT, ..._REMOVE_NONE), the
+    # history (AUDIT_LOG_ENABLED: whether auditlog is installed), time zone, apps.
+    INDEX_RELEVANT = ("PAPERLESS_OCR_LANGUAGE", "PAPERLESS_SEARCH_LANGUAGE",
+                      "PAPERLESS_CLASSIFIER_MATCH_THRESHOLD", "PAPERLESS_FILENAME_FORMAT",
+                      "PAPERLESS_FILENAME_FORMAT_REMOVE_NONE", "PAPERLESS_AUDIT_LOG_ENABLED",
+                      "PAPERLESS_TIME_ZONE", "PAPERLESS_APPS")
+
+    def test_the_helpers_index_relevant_settings_follow_the_web_service(self) -> None:
+        """The web service reads them from the .env (or sets them); each helper gets the
+        same value: from the same .env variable, or the web service's own value."""
+        web = self.services["paperless"]["environment"]
+        for name in ("paperless-bridge-jobs", "paperless-bridge-actions",
+                     "paperless-bridge-lifecycle"):
+            env = self.services[name]["environment"]
+            for key in self.INDEX_RELEVANT:
+                with self.subTest(service=name, key=key):
+                    if key in web:
+                        self.assertEqual(env[key], web[key])
+                    else:
+                        self.assertRegex(str(env[key]), r"^\$\{" + key + r":-[^}]*\}$")
+        self.assertEqual(set(paperless.OPTIONAL_SETTINGS) - set(self.INDEX_RELEVANT), set())
+
+    def test_empty_optional_settings_are_unset_before_paperless_reads_them(self) -> None:
+        from unittest import mock
+
+        env = {"PAPERLESS_SEARCH_LANGUAGE": "", "PAPERLESS_FILENAME_FORMAT": "{title}"}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(paperless, "SRC_DIR", ADDON), \
+                mock.patch.object(paperless, "_ready", False), \
+                mock.patch.dict(sys.modules, {"django": mock.MagicMock()}), \
+                mock.patch("pathlib.Path.is_file", return_value=True):
+            paperless.setup()
+            self.assertNotIn("PAPERLESS_SEARCH_LANGUAGE", os.environ)
+            self.assertEqual(os.environ["PAPERLESS_FILENAME_FORMAT"], "{title}")
 
     def test_least_privilege(self) -> None:
         self.assertIs(self.jobs["read_only"], True)

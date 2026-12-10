@@ -16,6 +16,15 @@ SRC_DIR = Path(os.environ.get("PAPERLESS_SRC_DIR", "/usr/src/paperless/src"))
 _ready = False
 
 
+# Settings of the web service (from the add-on's .env) the bridge services get too,
+# because what they run depends on them: the search index (reindex after an erase, a
+# restore, a retention date), the classifier (post-restore), file names, the history.
+OPTIONAL_SETTINGS = (
+    "PAPERLESS_SEARCH_LANGUAGE", "PAPERLESS_AUDIT_LOG_ENABLED", "PAPERLESS_FILENAME_FORMAT",
+    "PAPERLESS_FILENAME_FORMAT_REMOVE_NONE", "PAPERLESS_CLASSIFIER_MATCH_THRESHOLD",
+)
+
+
 def setup() -> None:
     """Import Paperless' settings and start Django once."""
     global _ready
@@ -25,6 +34,11 @@ def setup() -> None:
         raise RuntimeError(f"Paperless sources not found at {SRC_DIR}; run in the Paperless image")
     if str(SRC_DIR) not in sys.path:
         sys.path.insert(0, str(SRC_DIR))
+    # Compose passes these as empty when the .env leaves them out; Paperless reads an
+    # empty value as set (an empty file name format, an invalid language), so unset them.
+    for name in OPTIONAL_SETTINGS:
+        if os.environ.get(name, None) == "":
+            del os.environ[name]
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "paperless.settings")
     import django
 

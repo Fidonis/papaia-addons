@@ -724,6 +724,10 @@ health check; its log lines name tasks, counts and reason codes, never content.
 The jobs get only the settings they need (database, broker, time zone, OCR language,
 retention, their own intervals), never the administrator's password or a client
 secret; the same holds for `paperless-bridge-actions` and `paperless-bridge-lifecycle`.
+The settings that change what they do to the search index, the classifier, file names
+and the history (`PAPERLESS_SEARCH_LANGUAGE`, `PAPERLESS_AUDIT_LOG_ENABLED`,
+`PAPERLESS_FILENAME_FORMAT`, `PAPERLESS_FILENAME_FORMAT_REMOVE_NONE`,
+`PAPERLESS_CLASSIFIER_MATCH_THRESHOLD`) come from the same `.env` as the web service's.
 
 ### Retention dates
 

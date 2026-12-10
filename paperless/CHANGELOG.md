@@ -59,6 +59,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (`/opt/papaia-bridge/post-consume`) unless the `.env` sets
   `PAPERLESS_POST_CONSUME_SCRIPT`; without a retention table that lists a
   document type it does nothing.
+- The bridge services get the web service's settings for the search
+  index, classifier, file names and history from the same `.env`.
 
 ### Fixed
 - `papaia-ctl addon install` lists the images without the add-on's `.env`.

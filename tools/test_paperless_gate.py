@@ -99,7 +99,9 @@ class ComposeHardening(unittest.TestCase):
         )
         self.assertIn("no-new-privileges:true", gate.get("security_opt", []))
         self.assertNotIn("env_file", gate)
-        self.assertNotIn("environment", gate)
+        # The core's sign-in provider only (gate.sh, "Health").
+        self.assertEqual(gate.get("environment"),
+                         {"GATE_AUTH_PROVIDER": "${AUTH_PROVIDER:-keycloak}"})
 
     def test_gate_image_is_pinned_by_tag_and_digest(self) -> None:
         image = default_of(self.services["paperless-gate"]["image"])
@@ -619,6 +621,21 @@ class GateScript(unittest.TestCase):
                     self.health(), f"""return 503 '{{"status":"name_list_{state}"}}\\n';"""
                 )
                 self.write_users(["anna"])
+
+    def test_a_missing_list_is_healthy_only_with_an_external_identity_provider(self) -> None:
+        (self.users / "users.json").unlink()
+        env = {**self.env, "GATE_AUTH_PROVIDER": "external_oidc"}
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(),
+                         """return 200 '{"status":"ok","names":0,"name_list":"missing"}\\n';""")
+        self.assertEqual(self.listed(), [])
+        self.write_users(None, raw='["anna"]')
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(), """return 503 '{"status":"name_list_invalid"}\\n';""")
+        (self.users / "users.json").unlink()
+        env["GATE_AUTH_PROVIDER"] = "keycloak"
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(), """return 503 '{"status":"name_list_missing"}\\n';""")
 
     def test_health_names_no_name(self) -> None:
         self.write_users(["anna"])

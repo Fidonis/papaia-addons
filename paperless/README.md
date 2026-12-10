@@ -358,7 +358,7 @@ certificate authorities. Without the realm sync the gate's name list
 (`$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`) is not written: until you
 maintain it (by hand as under [Paperless behind its gate](#paperless-behind-its-gate),
 or with your own job), the gate refuses every call of the MCP server, and only the browser
-path works.
+path works; the gate stays healthy meanwhile (see [Health](#health)).
 
 ---
 
@@ -799,7 +799,7 @@ not Docker health checks.
 | Service | Probe | Notes |
 |---|---|---|
 | `paperless` | `curl` of `/accounts/login/` on `127.0.0.1:8000` with `Host: localhost` | 200, or the 302 to the sign-in service, is healthy; the redirect is not followed, so the check does not depend on Keycloak. Start period 15 minutes for the first migration. |
-| `paperless-gate` | `wget` of `http://127.0.0.1:8002/__gate/health` | A listener on the loopback of the namespace only, never passed to Paperless and without a secret: 200 with the number of names once the name list is loaded, 503 with `name_list_missing`, `_link`, `_unreadable`, `_too_large` or `_invalid` otherwise. Port 8001 keeps its rule: no route on it passes without a caller's secret. |
+| `paperless-gate` | `wget` of `http://127.0.0.1:8002/__gate/health` | A listener on the loopback of the namespace only, never passed to Paperless and without a secret: 200 with the number of names once the name list is loaded, 503 with `name_list_missing`, `_link`, `_unreadable`, `_too_large` or `_invalid` otherwise. With `AUTH_PROVIDER=external_oidc` no realm sync writes the list, so a missing list answers 200 with `"name_list": "missing"` (the MCP server's calls stay refused until the list is maintained); a list that is there but broken still fails. Port 8001 keeps its rule: no route on it passes without a caller's secret. |
 | `paperless-mcp` | `GET /health` of the MCP server | unchanged |
 | `paperless-broker` | `valkey-cli ping` | |
 | `paperless-db` | `pg_isready` with the container's user and database | |

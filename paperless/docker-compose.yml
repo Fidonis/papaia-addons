@@ -212,6 +212,10 @@ services:
     network_mode: service:paperless
     entrypoint: ["/bin/sh", "/gate/gate.sh"]
     command: ["run"]
+    environment:
+      # The core's sign-in provider: with external_oidc no realm sync writes the
+      # name list, and a missing list keeps the gate healthy (gate.sh, "Health").
+      GATE_AUTH_PROVIDER: ${AUTH_PROVIDER:-keycloak}
     depends_on:
       - paperless
     read_only: true

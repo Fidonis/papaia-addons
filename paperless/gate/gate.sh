@@ -32,8 +32,11 @@
 # Health: GET http://127.0.0.1:8002/__gate/health, a listener on the loopback
 # of the namespace only, answers 200 when the name list was loaded (an empty
 # list counts) and 503 with the reason when it is missing, a link, unreadable,
-# too large or malformed. The route never reaches Paperless and needs no
-# secret; it carries no name, only their number.
+# too large or malformed. With GATE_AUTH_PROVIDER=external_oidc (the core's
+# AUTH_PROVIDER: no realm sync writes the list) a missing list answers 200 with
+# "name_list":"missing": the browser path works, the MCP server's calls are
+# refused until the operator maintains the list (README). The route never
+# reaches Paperless and needs no secret; it carries no name, only their number.
 # ═══════════════════════════════════════════════════════════════════════════
 set -eu
 
@@ -276,6 +279,8 @@ render() {
             # The state is one of the fixed words above, the count a number.
             if [ "$state" = loaded ]; then
                 printf '            return 200 '"'"'{"status":"ok","names":%s}\\n'"'"';\n' "$count"
+            elif [ "$state" = missing ] && [ "${GATE_AUTH_PROVIDER:-}" = external_oidc ]; then
+                printf '            return 200 '"'"'{"status":"ok","names":0,"name_list":"missing"}\\n'"'"';\n'
             else
                 printf '            return 503 '"'"'{"status":"name_list_%s"}\\n'"'"';\n' "$state"
             fi

@@ -1,5 +1,5 @@
-"""Checks of the person actions and the erasure journal of the paperless add-on
-(paperless/bridge: person.py, journal.py, privileges.py); run with
+"""Checks of the person and restore actions and the erasure journal of the paperless
+add-on (paperless/bridge: person.py, restore.py, journal.py, privileges.py); run with
 `python -m unittest discover -s tools`.
 
 The parts that need Paperless' Django (export, transfer, erase against a database) run
@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 ADDON = REPO_ROOT / "paperless"
 sys.path.insert(0, str(ADDON / "bridge"))
 
-from papaia_bridge import journal, person, privileges
+from papaia_bridge import journal, person, privileges, restore
 
 KEY = bytes(range(32))
 SUB = "6f1c2d4e-0000-4000-8000-000000000001"
@@ -233,6 +233,39 @@ class Privileges(unittest.TestCase):
                 privileges.open_then_drop({"USERMAP_UID": "0"})
 
 
+class Restore(unittest.TestCase):
+    def test_the_replayed_row_is_what_the_core_reads(self) -> None:
+        row = restore.replayed_row({"by_kind": {"erase_subject": 4}, "subjects": 1,
+                                    "handed_over": 2, "journal_end": 4}, "rollback", "run-1")
+        self.assertEqual(row["event"], "erasure_replayed")
+        self.assertEqual(row["result"], "allowed")
+        self.assertEqual(row["correlation_id"], "run-1")
+        self.assertEqual(row["detail"]["by_kind"], {"erase_subject": 4})
+        self.assertEqual(row["detail"]["trigger"], "rollback")
+
+    def test_no_journal_is_nothing_to_replay(self) -> None:
+        out = __import__("io").StringIO()
+        with mock.patch.dict(os.environ, {"PAPAIA_ERASURE_TRIGGER": "restore"}), \
+                mock.patch.object(restore.log, "emit"):
+            self.assertEqual(restore.replay_main(None, None, "run-2", out=out), 0)
+        row = json.loads(out.getvalue())
+        self.assertEqual((row["detail"]["by_kind"], row["detail"]["count"]), ({}, 0))
+        self.assertNotIn("seq", row["detail"])
+
+    def test_entries_without_the_key_fail(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "paperless.jsonl")
+            path.touch()
+            fd = os.open(path, os.O_RDWR | os.O_APPEND)
+            try:
+                journal.Journal(fd).append([("erase_subject", "accounts",
+                                             journal.subject_ref(KEY, SUB), "person_erase")])
+                with mock.patch.object(restore.log, "emit"):
+                    self.assertEqual(restore.replay_main(None, fd, "run-3"), 5)
+            finally:
+                os.close(fd)
+
+
 class Wiring(unittest.TestCase):
     def setUp(self) -> None:
         self.manifest = manifest()
@@ -241,7 +274,8 @@ class Wiring(unittest.TestCase):
 
     def test_reserved_actions_run_in_the_lifecycle_service(self) -> None:
         actions = self.manifest["actions"]
-        for name in ("person-export", "person-erase", "transfer-ownership"):
+        for name in ("person-export", "person-erase", "transfer-ownership",
+                     "erasure-replay", "post-restore"):
             self.assertEqual(actions[name], {"service": "paperless-bridge-lifecycle",
                                              "args": [name]})
         self.assertEqual(person.CATEGORIES[0], "accounts")

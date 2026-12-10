@@ -5,7 +5,8 @@ Run by the core as `docker compose run --rm -T <service> <args>` (the manifest's
 is closed; the result goes to standard output, messages to standard error. Each action's
 module documents its contract.
 
-The person actions (person.py) run in paperless-bridge-lifecycle, which starts as root
+The person actions (person.py) and the restore actions (restore.py) run in
+paperless-bridge-lifecycle, which starts as root
 with DAC_OVERRIDE, SETUID and SETGID only: the erasure key and journal are opened first,
 then the process becomes Paperless' user (privileges.py) before any Paperless code is
 loaded. A refusal exits with its own code and changes nothing.
@@ -17,6 +18,7 @@ import os
 import sys
 
 PERSON = ("person-export", "person-erase", "transfer-ownership")
+RESTORE = ("erasure-replay", "post-restore")
 
 
 def _person(name: str) -> int:
@@ -46,6 +48,26 @@ def _person(name: str) -> int:
         return exc.code
 
 
+def _restore(name: str) -> int:
+    from . import log, privileges
+
+    opened = privileges.open_then_drop()
+    os.umask(0o077)
+    from . import paperless
+
+    paperless.setup()
+    from . import person, restore
+
+    correlation = log.correlation_id()
+    try:
+        if name == "erasure-replay":
+            return restore.replay_main(opened.key, opened.journal_fd, correlation)
+        return restore.post_restore_main(correlation)
+    except person.Refused as exc:
+        log.emit(restore.WRITER, "refused", action=name, code=exc.code, reason=str(exc))
+        return exc.code
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if not argv:
@@ -54,6 +76,8 @@ def main(argv: list[str] | None = None) -> int:
     name, rest = argv[0], argv[1:]
     if name in PERSON:
         return _person(name)
+    if name in RESTORE:
+        return _restore(name)
     if name == "events-setup":
         from . import events
 

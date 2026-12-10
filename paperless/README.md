@@ -508,6 +508,24 @@ Exit codes: 0 done, 2 the call is incomplete (no `PAPAIA_PERSON_SUB`, no or the 
 owner), 3 refused (objects still owned), 4 the new owner has no active account, 5 key or
 journal missing, 6 the export exceeds 100 MiB without originals.
 
+## Restore
+
+The add-on declares the reserved actions of contract generation 14. `papaia-ctl restore`,
+`rollback` and `recover-snapshot` run them in `paperless-bridge-lifecycle` before the
+add-on starts; `addon run` does not offer them. A failed step keeps the add-on stopped and
+runs again at the next start; both steps are safe to repeat.
+
+| Action | What it does |
+|---|---|
+| `erasure-replay` | Applies the add-on's erasure journal again: every person erased after the restored point is erased again (account, notes, history, as `person-erase`). An account that owns objects again is first handed to the new owner its journaled transfer names. It prints one `erasure_replayed` row with the counts by kind on standard output. |
+| `post-restore` | Runs Paperless' sanity check once (read-only) and keeps its counts for the health of `paperless-bridge-jobs`; errors are reported, not fatal. |
+
+`erasure-replay` refuses (exit 3, nothing changed) when a restored account that was
+erased owns objects and no active new owner is journaled for it: hand the objects over
+with `transfer-ownership` and start the add-on again. Without a journal file (lifecycle
+profile off) there is nothing to replay; a journal with entries but without the key
+fails (exit 5).
+
 ## Bridge jobs
 
 `paperless-bridge-jobs` runs the add-on's own tasks beside Paperless: the

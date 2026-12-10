@@ -396,7 +396,7 @@ class PaperlessTests(unittest.TestCase):
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 15, 16, 21])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 14, 15, 16, 21])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()

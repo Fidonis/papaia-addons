@@ -5,8 +5,8 @@ requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
   # `knowledge:` (6), `exposes:` with its model needs (7), the add-on ingress
-  # (12), the reserved person actions (15), the isolated network to the model
-  # gateway (16), the soft docking onto
+  # (12), the reserved restore actions (14) and person actions (15), the
+  # isolated network to the model gateway (16), the soft docking onto
   # the chat and the workplace's backend `papaia-work-bff` (21), and declares
   # 21, the generation every add-on of this release is built against.
   # Meanings as in the core's table:
@@ -16,6 +16,8 @@ requires:
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
+  #   14  reserved `actions` `erasure-replay` and `post-restore`, run by `restore` before the
+  #      add-on starts
   #   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
   #      `papaia-ctl person export|erase`
   #   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
@@ -817,6 +819,14 @@ actions:
   person-erase:
     service: paperless-bridge-lifecycle
     args: [person-erase]
+  # Reserved (generation 14): run by `restore`, `rollback` and
+  # `recover-snapshot` before the add-on starts (README, Restore).
+  erasure-replay:
+    service: paperless-bridge-lifecycle
+    args: [erasure-replay]
+  post-restore:
+    service: paperless-bridge-lifecycle
+    args: [post-restore]
 
 knowledge:
   sources:

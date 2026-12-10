@@ -263,9 +263,10 @@ services:
   #    set) into EXPORT_DIRECTORY/paperless-export, one mirrored copy with
   #    checksums and version file beside it;
   #  - runs Paperless' sanity check every PAPERLESS_SANITY_INTERVAL_HOURS
-  #    (default 168, weekly).
+  #    (off unless set).
   #  It never serves a port. Its health turns bad when a task fails, so the
-  #  manager shows it without reading logs (bridge/papaia_bridge/state.py).
+  #  manager shows it without reading logs (bridge/papaia_bridge/state.py);
+  #  errors the sanity check finds in the archive are reported, not failed.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-jobs:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}

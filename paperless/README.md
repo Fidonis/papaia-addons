@@ -691,7 +691,7 @@ health check; its log lines name tasks, counts and reason codes, never content.
 |---|---|---|
 | `groups` | at start (again every 5 minutes until it succeeded) | creates the missing groups of `PAPERLESS_BOOTSTRAP_GROUPS` without permissions; one `papaia.audit/1` row per created group. A malformed list creates nothing and turns the service unhealthy. |
 | `export` | every `PAPERLESS_EXPORT_INTERVAL_HOURS` (default `0`, off); a failed run again after an hour | Paperless' `document_exporter` into `EXPORT_DIRECTORY` (see [Scheduled export](#scheduled-export)) |
-| `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `168`, weekly; `0` is off); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; errors turn the service unhealthy |
+| `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `0`, off: an upgrade starts nothing new); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; its findings are reported by the health check but never turn the service unhealthy |
 | `retention` | at start and daily, only while `PAPERLESS_RETENTION_RULES` is set | fills the retention date of documents of the listed types that have none (see [Retention dates](#retention-dates)); a malformed table turns the service unhealthy |
 
 ### Retention dates
@@ -781,7 +781,7 @@ not Docker health checks.
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
 | `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`) |
-| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, an archive with sanity errors, a malformed setting); the reason, e.g. `sanity: sanity_errors`, is the check's output (`docker inspect`) |
+| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, a malformed setting); the reason, e.g. `export: insufficient_space`, is the check's output (`docker inspect`). Findings of the sanity check are printed as `reported: sanity: sanity_errors` and keep it healthy |
 
 ---
 

@@ -248,11 +248,13 @@ class Scheduling(Base):
     def names(self) -> list[str]:
         return [t.name for t in jobs.tasks()]
 
-    def test_export_off_and_sanity_weekly_by_default(self) -> None:
+    def test_export_and_sanity_off_by_default(self) -> None:
+        # An upgrade changes nothing that runs: both are opt-in.
         os.environ.pop(export.EXPORT_ENV, None)
         os.environ.pop(export.SANITY_ENV, None)
-        self.assertEqual(self.names(), ["groups", "sanity"])
-        sanity = jobs.tasks()[1]
+        self.assertEqual(self.names(), ["groups"])
+        os.environ[export.SANITY_ENV] = "168"
+        sanity = next(t for t in jobs.tasks() if t.name == "sanity")
         self.assertFalse(sanity.due(0, 167 * 3600))
         self.assertTrue(sanity.due(0, 168 * 3600))
 
@@ -266,20 +268,30 @@ class Scheduling(Base):
     def test_a_bad_interval_fails_only_its_task(self) -> None:
         os.environ[export.EXPORT_ENV] = "daily"
         task_list = jobs.tasks()
-        self.assertEqual([t.name for t in task_list], ["groups", "export", "sanity"])
+        self.assertEqual([t.name for t in task_list], ["groups", "export"])
         clock = Clock()
         bad = next(t for t in task_list if t.name == "export")
         with contextlib.redirect_stderr(io.StringIO()):
             current = jobs.loop([bad], clock=clock, sleep=clock.sleep, rounds=1)
         self.assertEqual(current["tasks"]["export"]["reason"], "bad_interval")
 
-    def test_errors_found_before_a_restart_stay_visible_and_are_checked_again(self) -> None:
+    def test_errors_found_before_a_restart_stay_reported_and_are_checked_again(self) -> None:
+        os.environ[export.SANITY_ENV] = "168"
         with contextlib.suppress(export.JobError):
             export.run_sanity(data_dir=self.data, checker=lambda: Messages(errors=1))
         current: dict = {}
         task = next(t for t in jobs.tasks(current) if t.name == "sanity")
         self.assertEqual(current["tasks"]["sanity"]["reason"], "sanity_errors")
         self.assertIsNone(task.last_success)
+        # Reported, never unhealthy: old archive errors are not a fault of the jobs.
+        current["heartbeat"] = 1000
+        self.assertEqual(state.problems(current, now=1000), [])
+        self.assertEqual(state.reported(current), ["sanity: sanity_errors"])
+
+    def test_a_failed_export_still_turns_the_jobs_unhealthy(self) -> None:
+        current = {"heartbeat": 1000}
+        state.record(current, "export", False, reason="insufficient_space")
+        self.assertEqual(state.problems(current, now=1000), ["export: insufficient_space"])
 
 
 class Service(unittest.TestCase):

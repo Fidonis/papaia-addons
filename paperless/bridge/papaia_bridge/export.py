@@ -14,10 +14,13 @@ space of the export file system is compared with what the export still needs; to
 skips the run with the reason `insufficient_space`.
 
 Sanity: Paperless' own sanity check (`documents.sanity_checker.check_sanity`, read-only).
-Its last result is kept in Paperless' data volume, so a failing check stays visible in
-the health of paperless-bridge-jobs across restarts.
+Its last result is kept in Paperless' data volume: counts, and per document with errors
+its id and the codes of PROBLEMS (never a title, a file name or content), which the
+action `sanity-check` prints. The jobs report a failing check in their state; it never
+turns their health bad (state.py), since errors of an old archive are not a fault of the
+jobs.
 
-Both are off or on through the environment (hours between runs; 0 is off).
+Both are off unless set (hours between runs; 0 is off).
 """
 
 from __future__ import annotations
@@ -44,7 +47,7 @@ EXPORT_ENV = "PAPERLESS_EXPORT_INTERVAL_HOURS"
 SANITY_ENV = "PAPERLESS_SANITY_INTERVAL_HOURS"
 PASSPHRASE_ENV = "PAPERLESS_EXPORT_PASSPHRASE"
 EXPORT_DEFAULT = 0  # off: an export doubles the space of the documents
-SANITY_DEFAULT = 168  # weekly
+SANITY_DEFAULT = 0  # off: an opt-in, an existing installation keeps its behaviour
 MAX_HOURS = 24 * 90
 # Room kept free beyond what the export still needs.
 SPARE_BYTES = 512 * 1024 * 1024

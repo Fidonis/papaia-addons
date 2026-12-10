@@ -10,10 +10,12 @@ migrated the database.
   `retry_seconds`. Their last success is read back from what they wrote, so a restart
   does not run them again early.
 
-Tasks of this release: `groups` (start), `export` and `sanity` (periodic, export.py),
+Tasks of this release: `groups` (start), `export` and `sanity` (periodic, each off
+unless its interval is set, export.py),
 `retention` (daily while PAPERLESS_RETENTION_RULES is set, retention.py).
 
-Each run is recorded in the state file that the health check reads (state.py).
+Each run is recorded in the state file that the health check reads (state.py). A sanity
+check that finds errors is recorded and reported, but never turns the health bad.
 """
 
 from __future__ import annotations
@@ -114,7 +116,7 @@ def tasks(current: dict | None = None) -> list[Task]:
         found.append(Task("retention", lambda message=message: _bad_rules(message)))
     checking = any(task.name == "sanity" and task.due for task in found)
     if checking and export.last_sanity().get("has_error"):
-        # Still failing from before the restart, until the next check says otherwise.
+        # Reported from before the restart, until the next check says otherwise.
         state.record(current, "sanity", False, reason="sanity_errors")
     return found
 

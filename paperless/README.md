@@ -337,6 +337,34 @@ list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends
 
 ---
 
+## Mail
+
+Paperless sends mail for workflow mail actions and password reset. The add-on sets no
+`PAPERLESS_EMAIL_*` in its compose file, so the values of the add-on's `.env` reach
+Paperless unchanged. Without `PAPERLESS_EMAIL_HOST` Paperless sends no mail.
+
+| Variable | Meaning |
+|---|---|
+| `PAPERLESS_EMAIL_HOST`, `PAPERLESS_EMAIL_PORT` | the mail server (port default 25; most servers take 587 with STARTTLS) |
+| `PAPERLESS_EMAIL_HOST_USER`, `PAPERLESS_EMAIL_HOST_PASSWORD` | its login; the password belongs in the `.env` only |
+| `PAPERLESS_EMAIL_FROM` | the sender address |
+| `PAPERLESS_EMAIL_USE_TLS`, `PAPERLESS_EMAIL_USE_SSL` | STARTTLS or implicit TLS |
+
+Restart the add-on after a change (`papaia-ctl addon start paperless`).
+
+**The core's mail relay is not wired yet.** The core offers `smtp-relay:587` (profile
+`smtp`, contract generation 3), which holds the mail server's credentials once and sends
+for every add-on that attaches it. For this add-on the core cannot place the relay where
+Paperless is: Paperless takes the person from a request header, so the core puts every
+attached core service except the proxy on `papaia-paperless-front`, where only the MCP
+server sits, never on `papaia-paperless-net`. Attaching `smtp-relay` would therefore not
+reach Paperless, and the add-on does not declare it. Until the core offers a way for a
+header-identity add-on to reach the relay (for example an isolated network that
+`smtp-relay` may join, as `litellm` does), set an external mail server as above. The
+values then sit in this add-on's `.env` as well as in the relay's.
+
+---
+
 ## Language-model features
 
 Paperless-ngx 3.5 can suggest titles, tags and correspondents, answer questions about

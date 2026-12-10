@@ -290,16 +290,20 @@ class Restore(unittest.TestCase):
         self.assertEqual(row["detail"]["by_kind"], {"erase_subject": 4})
         self.assertEqual(row["detail"]["trigger"], "rollback")
 
-    def test_no_journal_kept_is_nothing_to_replay(self) -> None:
+    def test_no_journal_kept_is_nothing_to_replay_but_never_silent(self) -> None:
         out = __import__("io").StringIO()
         with tempfile.TemporaryDirectory() as data, \
                 mock.patch.dict(os.environ, {"PAPAIA_ERASURE_TRIGGER": "restore"}), \
-                mock.patch.object(restore.log, "emit"):
+                mock.patch.object(restore.log, "emit") as emit, \
+                contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(restore.replay_main(None, None, "run-2", out=out,
                                                  state="no_folder", data_dir=data), 0)
         row = json.loads(out.getvalue())
         self.assertEqual((row["detail"]["by_kind"], row["detail"]["count"]), ({}, 0))
         self.assertNotIn("seq", row["detail"])
+        self.assertIn("WARNING", err.getvalue())
+        self.assertIn("run the restore again", err.getvalue())
+        self.assertEqual(emit.call_args.kwargs["warning"], "erasures_not_replayable")
 
     def test_a_missing_journal_is_never_a_silent_success(self) -> None:
         """Written before but not bound now, or a folder without the file: exit 5."""
@@ -424,6 +428,14 @@ class PostRestore(unittest.TestCase):
 
         status, done = self.run_it(broken, dict)
         self.assertEqual((status, done["classifier"]), (1, "ValueError"))
+
+    def test_the_audit_row_names_the_bound_module(self) -> None:
+        with mock.patch.object(restore, "post_restore", return_value=(0, {"sanity": "clean"})), \
+                mock.patch.object(restore.log, "emit"), \
+                mock.patch.object(restore.log, "audit") as audit:
+            self.assertEqual(restore.post_restore_main("c", "documents-b"), 0)
+        self.assertEqual(audit.call_args.kwargs["object_ref"],
+                         {"type": "module", "id": "documents-b"})
 
     def test_sanity_errors_fail_unless_the_operator_accepts_them(self) -> None:
         from papaia_bridge import export

@@ -687,18 +687,21 @@ def users_by_subject(key: bytes) -> dict[str, object]:
     return found
 
 
-def fallback_owner(environ: dict | None = None):
+def fallback_owner(environ: dict | None = None, excluded=()):
     """Who takes objects whose journaled new owner no longer exists: the add-on's
-    break-glass administrator (PAPERLESS_ADMIN_USER), else the oldest active superuser."""
+    break-glass administrator (PAPERLESS_ADMIN_USER), else the oldest active superuser;
+    never an account in `excluded` (the persons the journal erases). Refused (exit 3)
+    when there is none: an object is never left without an owner."""
     from django.contrib.auth.models import User
 
     name = (os.environ if environ is None else environ).get(ADMIN_ENV, "") or "paperless-admin"
-    found = User.objects.filter(username=name, is_superuser=True, is_active=True).first()
-    if found is None:
-        found = User.objects.filter(is_superuser=True, is_active=True).order_by("pk").first()
+    admins = User.objects.filter(is_superuser=True, is_active=True).exclude(
+        pk__in=list(excluded))
+    found = admins.filter(username=name).first() or admins.order_by("pk").first()
     if found is None:
         raise Refused("objects of an erased person need a new owner, and no active "
-                      "administrator account exists; create one and run the restore again")
+                      "administrator account exists that the journal does not erase; "
+                      "create one and run the restore again")
     return found
 
 
@@ -715,6 +718,10 @@ class _Replay:
                 target = entry.object_ref[len(TRANSFER_PREFIX):]
                 if _REF.match(target):
                     self.transfers.setdefault(entry.subject_ref, []).append((entry.seq, target))
+        # Every account the journal erases, at any position: never a fallback owner.
+        self.erased_users = {self.users[e.subject_ref].pk for e in entries
+                             if e.kind == "erase_subject" and e.object_ref == "accounts"
+                             and e.subject_ref in self.users}
         self.fallback = None
         self.handed = self.to_fallback = self.erased = 0
         self.documents: list[int] = []
@@ -735,7 +742,7 @@ class _Replay:
                 break
             after, target = later[0]
         if self.fallback is None:
-            self.fallback = fallback_owner(self.environ)
+            self.fallback = fallback_owner(self.environ, self.erased_users)
         self.to_fallback += 1
         return self.fallback
 

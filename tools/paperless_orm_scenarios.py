@@ -452,6 +452,46 @@ def scenario_replay_chain_to_c() -> None:
     os.close(fd)
 
 
+def scenario_replay_fallback_never_an_erased_admin() -> None:
+    """The only administrator is erased later in the journal: never the fallback owner;
+    with no other administrator the replay refuses instead of leaving objects ownerless."""
+    from documents.models import Document
+    from papaia_bridge import person
+
+    account("paperless-admin", "", superuser=True)
+    boss = account("boss", "sub-boss", superuser=True)
+    olga = account("olga", "sub-olga")
+    account("paul", "sub-paul")
+    o_doc = document("Olga's file", olga)
+    fd = new_journal()
+    snapshot("before-fallback")
+    person.transfer("sub-olga", "sub-paul", KEY)
+    person.erase("sub-olga", KEY, fd)
+    person.transfer("sub-paul", "sub-boss", KEY)
+    person.erase("sub-paul", KEY, fd)
+    Document.objects.filter(owner=boss).update(owner=None)
+    person.erase("sub-boss", KEY, fd)
+    restore("before-fallback")
+    result = person.replay(KEY, fd)
+    owner = Document.objects.get(pk=o_doc.pk).owner
+    check(owner is not None and owner.username == "paperless-admin"
+          and result["to_fallback"] >= 1,
+          "fallback: the erased administrator is skipped, the add-on's one takes over")
+    restore("before-fallback")
+    from django.contrib.auth.models import User
+
+    User.objects.filter(username="paperless-admin").delete()
+    try:
+        person.replay(KEY, fd)
+        check(False, "fallback: refuses without an administrator the journal keeps")
+    except person.Refused as exc:
+        check(exc.code == 3 and "administrator" in str(exc),
+              "fallback: refuses without an administrator the journal keeps")
+    check(Document.objects.get(pk=o_doc.pk).owner_id == olga.pk,
+          "fallback: a refused replay changes nothing")
+    os.close(fd)
+
+
 def scenario_replay_journal_states() -> None:
     from papaia_bridge import journal
     from papaia_bridge import restore as restore_mod
@@ -557,7 +597,8 @@ def scenario_post_restore() -> None:
 
 
 SCENARIOS = (scenario_export_transfer_erase, scenario_replay_chain,
-             scenario_replay_chain_to_c, scenario_replay_journal_states,
+             scenario_replay_chain_to_c, scenario_replay_fallback_never_an_erased_admin,
+             scenario_replay_journal_states,
              scenario_retention, scenario_events, scenario_post_restore)
 
 

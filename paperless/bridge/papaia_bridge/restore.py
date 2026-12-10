@@ -17,7 +17,9 @@ core reads. Where the journal stands (journal.locate):
 - no journal folder, and the add-on never wrote a journal (no marker in the data
   volume): the installation keeps no erasure journal (lifecycle profile or backup target
   off) and person-erase refuses there, so nothing can be replayed; exit 0 with the
-  reason `no_journal_kept`;
+  reason `no_journal_kept` and a warning on standard error: an erasure made while the
+  profile was on, after the restored point, is not applied again (the restored data
+  volume may predate the marker); the operator turns the profile on and restores again;
 - no journal folder although the add-on wrote one before, or a folder without the file:
   exit 5, the journal is not where the core binds it; nothing is changed;
 - entries but no key: exit 5.
@@ -116,7 +118,13 @@ def replay_main(key, journal_fd, correlation: str, out=None, *,
             return _refuse("journal_missing", "this add-on wrote an erasure journal, but "
                            "none is bound in (lifecycle profile or backup target off?); "
                            "nothing was replayed")
-        log.emit(WRITER, "erasure_replay", reason="no_journal_kept", trigger=trigger)
+        log.emit(WRITER, "erasure_replay", reason="no_journal_kept", trigger=trigger,
+                 warning="erasures_not_replayable")
+        print(f"erasure-replay: WARNING: no erasure journal is bound in (the core's lifecycle "
+              f"profile or backup target is off), so no erasure is applied again after this "
+              f"{trigger}. If persons were erased in this add-on after the restored point "
+              f"while the profile was on, turn it on and run the {trigger} again.",
+              file=sys.stderr, flush=True)
         result = dict(EMPTY)
     else:
         entries = journal.Journal(journal_fd, module).entries()
@@ -168,12 +176,12 @@ def post_restore(manage=None, sanity=None, environ: dict | None = None) -> tuple
     return 0, done
 
 
-def post_restore_main(correlation: str) -> int:
+def post_restore_main(correlation: str, module: str = journal.MODULE) -> int:
     status, done = post_restore()
     log.emit(WRITER, "post_restore", **done)
     log.audit(WRITER, "restore.post_restore",
               event="post_restore_done" if status == 0 else "post_restore_failed",
-              object_ref={"type": "module", "id": journal.MODULE}, correlation=correlation,
+              object_ref={"type": "module", "id": module}, correlation=correlation,
               detail=done)
     if status:
         print("post-restore: the restored archive is not usable as it is "

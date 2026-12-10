@@ -678,7 +678,7 @@ runs again at the next start; both steps are safe to repeat.
 
 | Action | What it does |
 |---|---|
-| `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser). Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
+| `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser), never an account the journal erases; without such an administrator the replay refuses (exit 3, nothing changed) rather than leave objects without an owner. Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
 | `post-restore` | Makes the restored archive usable and checks it: `document_index reindex` (the search index in the data volume may not match the restored database), `document_create_classifier` (automatic matching retrained on the restored documents; nothing to do without automatic matching), then Paperless' sanity check (every original, archive file and thumbnail exists and matches its checksum). A failed step or a sanity check with errors ends with exit 1 and the reason (counts and codes, never file names) on standard error. |
 
 **When post-restore fails**, the add-on stays stopped. `papaia-ctl addon run paperless
@@ -692,7 +692,11 @@ with the archive as it is, set `PAPERLESS_POST_RESTORE_SANITY=report` in the add
 **The journal's state.** With the journal bound in, it is applied; an empty journal is
 nothing to replay. Without a journal folder, and when the add-on never wrote a journal,
 the installation keeps none (lifecycle profile or backup target off; `person-erase`
-refuses there), so there is nothing to replay: exit 0, the log says `no_journal_kept`.
+refuses there), so there is nothing to replay: exit 0, the log says `no_journal_kept`,
+and a warning on standard error says that no erasure was applied again. The restored
+data volume may predate the add-on's note, so if persons were erased in this add-on
+after the restored point while the profile was on, turn the profile on and run the
+restore again.
 A journal folder without the file, or no folder although the add-on wrote a journal
 before, fails with exit 5 and changes nothing: bind the backup target again. A journal
 with entries but without the key fails as well (exit 5).

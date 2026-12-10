@@ -67,7 +67,7 @@ def _restore(name: str) -> int:
         if name == "erasure-replay":
             return restore.replay_main(opened.key, opened.journal_fd, correlation,
                                        state=opened.journal_state, module=opened.module)
-        return restore.post_restore_main(correlation)
+        return restore.post_restore_main(correlation, opened.module)
     except person.Refused as exc:
         log.emit(restore.WRITER, "refused", action=name, code=exc.code, reason=str(exc))
         return exc.code

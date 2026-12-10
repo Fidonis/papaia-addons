@@ -5,7 +5,8 @@ requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
   # `knowledge:` (6), `exposes:` with its model needs (7), the add-on ingress
-  # (12), the isolated network to the model gateway (16), the soft docking onto
+  # (12), the reserved person actions (15), the isolated network to the model
+  # gateway (16), the soft docking onto
   # the chat and the workplace's backend `papaia-work-bff` (21), and declares
   # 21, the generation every add-on of this release is built against.
   # Meanings as in the core's table:
@@ -15,6 +16,8 @@ requires:
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
+  #   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
+  #      `papaia-ctl person export|erase`
   #   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
   #   21  soft docking onto the chat: an add-on that attaches a service of the profile
   #      `librechat` stays compatible while the profile is off, without a warning; what
@@ -724,8 +727,8 @@ exposes:
       retention:
         until: legal_obligation
         note:
-          de: "Dokumente bleiben nach der Aufbewahrungsregel des Betreibers; Konten bis zu ihrer Löschung durch die Archivverwaltung."
-          en: "Documents follow the operator's retention rule; accounts last until the administration deletes them."
+          de: "Dokumente bleiben nach der Aufbewahrungsregel des Betreibers; Konten bis zur Löschung der Person (papaia-ctl person erase)."
+          en: "Documents follow the operator's retention rule; accounts last until the person is erased (papaia-ctl person erase)."
       categories:
         - id: accounts
           title: {de: "Konten", en: "Accounts"}
@@ -735,15 +738,9 @@ exposes:
           legal_basis: {de: "Art. 6 Abs. 1 lit. b und f DSGVO", en: "Art. 6(1)(b) and (f) GDPR"}
           retention: {until: account_deleted}
           data_class: personal
-          # No handler of the core or the tool server erases a Paperless
-          # account with the person; the administrator deletes it.
-          erasure: on_request
-          on_request:
-            action: delete-account
-            way:
-              de: "Nach der Löschung der Person im Anmeldedienst löscht die Archivverwaltung das Paperless-Konto; ihre Dokumente und Notizen werden wie unter „Dokumente“ behandelt."
-              en: "After the person is deleted in the identity provider, the archive administration deletes the Paperless account; their documents and notes are handled as under Documents."
-            responsible: {de: "Archivverwaltung", en: "Archive administration"}
+          # The action person-erase deletes the account with its settings,
+          # sign-in links, tokens, saved views and share links.
+          erasure: person_erase
         - id: documents
           title: {de: "Dokumente", en: "Documents"}
           purpose: {de: "Ablage und Suche von Dokumenten", en: "Filing and searching documents"}
@@ -756,8 +753,8 @@ exposes:
           on_request:
             action: transfer-ownership
             way:
-              de: "Dokumente der Person bleiben nach der Aufbewahrungsregel des Betreibers oder gehen an eine neue Eigentümerin über."
-              en: "Documents of the person are kept under the operator's retention rule or handed to a new owner."
+              de: "Vor der Löschung der Person übergibt transfer-ownership ihre Dokumente an eine neue Eigentümerin; sie bleiben nach der Aufbewahrungsregel des Betreibers."
+              en: "Before the person is erased, transfer-ownership hands their documents to a new owner; they stay under the operator's retention rule."
             responsible: {de: "Archivverwaltung", en: "Archive administration"}
         - id: notes
           title: {de: "Notizen", en: "Notes"}
@@ -765,13 +762,20 @@ exposes:
           legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
           retention: {until: legal_obligation}
           data_class: professional_secret
-          erasure: on_request
-          on_request:
-            action: transfer-ownership
-            way:
-              de: "Notizen bleiben mit ihrem Dokument erhalten und folgen dessen Aufbewahrung."
-              en: "Notes stay with their document and follow its retention."
-            responsible: {de: "Archivverwaltung", en: "Archive administration"}
+          # person-erase deletes the person's notes; on a document whose
+          # retention date lies ahead they stay until then (receipt: kept).
+          erasure: person_erase
+        - id: history
+          title: {de: "Änderungsverlauf", en: "Change history"}
+          purpose:
+            de: "Nachvollziehbarkeit, wer ein Dokument oder seine Metadaten wann geändert hat."
+            en: "Tracing who changed a document or its metadata, and when."
+          legal_basis: {de: "Art. 6 Abs. 1 lit. c und f DSGVO", en: "Art. 6(1)(c) and (f) GDPR"}
+          retention: {until: legal_obligation}
+          data_class: personal
+          # person-erase deletes the entries the person caused; on a document
+          # whose retention date lies ahead they stay until then (receipt: kept).
+          erasure: person_erase
       secrets:
         - {kind: database, location: paperless-pgdata}
         - {kind: file, location: paperless-gate-mcp}
@@ -802,6 +806,17 @@ actions:
       Deletes the Paperless workflow events-setup created; no other workflow
       is touched.
     destructive: false
+  # Reserved (generation 15): run by `papaia-ctl person export|erase` for a
+  # person, never by `addon run` (README, Requests of a person).
+  person-export:
+    service: paperless-bridge-lifecycle
+    args: [person-export]
+  transfer-ownership:
+    service: paperless-bridge-lifecycle
+    args: [transfer-ownership]
+  person-erase:
+    service: paperless-bridge-lifecycle
+    args: [person-erase]
 
 knowledge:
   sources:

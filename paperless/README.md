@@ -16,6 +16,9 @@ AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperles
 | `paperless` | none (loopback of its container) | Paperless-ngx web UI and API |
 | `paperless-gate` | `8001`, internal (`paperless:8001`) | The only way to Paperless; passes a request only with a caller's secret, and a person only by a name the realm sync lists |
 | `paperless-bridge-jobs` | none | The add-on's own tasks beside Paperless, in the Paperless image (see [Bridge jobs](#bridge-jobs)) |
+| `paperless-bridge-actions` | none, one-off (profile `actions`) | The add-on's maintenance actions, such as `events-setup` |
+| `paperless-bridge-lifecycle` | none, one-off (profile `actions`) | The reserved actions of `papaia-ctl person` (see [Requests of a person](#requests-of-a-person)) |
+| `paperless-bridge` | none (profile `events`, off by default) | Signs and relays `document.added` (see [Events](#events)) |
 | `paperless-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat and papaia-work |
 | `paperless-broker` | internal | Valkey task broker |
 | `paperless-db` | internal | PostgreSQL database |
@@ -473,6 +476,38 @@ until the new proposal is decided (Flow: links, "a capability that changed").
 
 ---
 
+## Requests of a person
+
+The add-on declares the reserved actions of contract generation 15. `papaia-ctl person
+export|erase` runs them for a person whose request a second person confirmed; they are
+not offered by `addon run`. The person is the Paperless account linked to the sign-in
+service under the person's `sub` (accounts made by the first SSO login). The actions run
+in `paperless-bridge-lifecycle`, which opens the installation key `security/erasure-hmac`
+and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
+`SETGID`, then becomes `USERMAP_UID:USERMAP_GID` before Paperless is loaded.
+
+| Action | What it does |
+|---|---|
+| `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. Its `manifest` holds the person's data as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account, settings, saved views, mail accounts and rules (no password), the metadata of every document with a reference to the person, notes, and the history the person caused (fields, not values). `references` says why each document is there (owned, annotated, changed, or `candidate`: its correspondent carries the person's name). Originals of owned and candidate documents are included up to 64 MiB and named on their row by `__exported_file_name__`; the rest are listed by path below `MEDIA_DIRECTORY` with their SHA-256. `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
+| `transfer-ownership` | Hands every object the person owns (documents, tags, correspondents, document types, storage paths, share links, mail accounts and rules) to the new owner, who must have signed in to Paperless once. Enabled mail rules are switched off and reported as `halted`. |
+| `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects. Otherwise deletes the account and what hangs on it, the person's notes and the history entries the person caused, writes one journal entry per category, and prints the receipt. On a document whose retention date lies ahead, notes and history stay until that date (`kept`, `legal_obligation`). A second run deletes nothing. |
+
+**The export is a draft.** It is marked `review.state: draft` and `review.required:
+four_eyes`: a second person reads it before anything reaches the person, removes what
+names other persons or their secrets (Art. 15(4) GDPR), decides on the `candidate`
+documents and adds the originals listed under `originals_by_path`. Nothing in the add-on
+releases it. The core packs the answer into the encrypted archive of the request.
+
+**Erasure journal.** Each entry names the person only by `HMAC-SHA256(erasure-hmac, sub)`
+and the category (`accounts`, `notes`, `history`); a transfer before the erase adds an
+entry `transfer_to:<reference of the new owner>`. The entries are written and synced
+before the database commits. The core binds the journal file into the service; without
+the key or the journal, `person-erase` refuses (exit 5).
+
+Exit codes: 0 done, 2 the call is incomplete (no `PAPAIA_PERSON_SUB`, no or the same new
+owner), 3 refused (objects still owned), 4 the new owner has no active account, 5 key or
+journal missing, 6 the export exceeds 100 MiB without originals.
+
 ## Bridge jobs
 
 `paperless-bridge-jobs` runs the add-on's own tasks beside Paperless: the
@@ -705,9 +740,10 @@ a model that is cleared only up to a lower class cannot call these operations.
 
 | Category | Data class | Kept until | Erasure |
 |---|---|---|---|
-| Accounts (created at the first SSO login) | `personal` | the account is deleted | on request: after the person is deleted in Keycloak, the archive administration deletes the Paperless user; their documents and notes are handled as below |
-| Documents | `professional_secret` | the operator's retention rule | on request: kept under the retention rule or handed to a new owner (archive administration) |
-| Notes | `professional_secret` | as their document | on request, with their document |
+| Accounts (created at the first SSO login) | `personal` | the person is erased | `person-erase`, with settings, sign-in links, tokens, saved views and share links |
+| Documents | `professional_secret` | the operator's retention rule | on request: `transfer-ownership` hands them to a new owner before the person is erased; they stay under the retention rule |
+| Notes | `professional_secret` | as their document | `person-erase`; kept until the retention date of their document when it lies ahead |
+| Change history | `personal` | as their document | `person-erase` deletes the entries the person caused; kept until the retention date of their document when it lies ahead |
 
 | Volume | Backup |
 |---|---|
@@ -722,9 +758,8 @@ named volumes restores the database without the original files; include
 `MEDIA_DIRECTORY` in the host's backup.
 
 Deleting a person in Keycloak does not delete their Paperless user: Paperless
-keeps the account, and the documents it owns, until a Paperless administrator
-deletes it. Delete the user, or hand its documents to a new
-owner first, as part of the erasure of the person.
+keeps the account, and the documents it owns, until the person is erased with
+`papaia-ctl person erase` (see [Requests of a person](#requests-of-a-person)).
 
 The exit export is the directory written by Paperless-ngx's own exporter
 (`docker compose exec paperless document_exporter ../export`), restored with
@@ -774,6 +809,10 @@ PAPERLESS_UPGRADE_LIVE_SUBNET=10.212.121.0/24 \
 
 ## Known limitations
 
+- **The erasure journal has no local copy.** papaia-kit's journal writer keeps entries in
+  a local copy while the backup target is not mounted; the add-on writes to the file the
+  core binds and refuses `person-erase` without it (the core refuses an erasure without
+  the target in any case).
 - **Mutually exclusive with the `paperless-connect` add-on.** Both declare the catalog entry
   `paperless.documents` with the audience `mcp-paperless`, the same `paperless-mcp` service
   name and the knowledge-map source `paperless.docs`; the core refuses an installation with

@@ -40,6 +40,7 @@ PAPERLESS_NET_MEMBERS = {
     "paperless-db",
     "paperless-bridge-jobs",
     "paperless-bridge-actions",
+    "paperless-bridge-lifecycle",
 }
 
 

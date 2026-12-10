@@ -1,0 +1,287 @@
+"""Checks of the person actions and the erasure journal of the paperless add-on
+(paperless/bridge: person.py, journal.py, privileges.py); run with
+`python -m unittest discover -s tools`.
+
+The parts that need Paperless' Django (export, transfer, erase against a database) run
+in the live test of the E2E plan; here the journal file, the receipt, the plan of an
+erase, the export's size rule, the privilege switch and the wiring in manifest and
+compose file. Journal lines are read back with papaia-kit's own journal reader, so the
+add-on's writer stays in the format the core checks.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ADDON = REPO_ROOT / "paperless"
+sys.path.insert(0, str(ADDON / "bridge"))
+
+from papaia_bridge import journal, person, privileges
+
+KEY = bytes(range(32))
+SUB = "6f1c2d4e-0000-4000-8000-000000000001"
+
+try:
+    from papaia_kit.erasure import ErasureKey, read_journal
+except ImportError:  # outside the pinned tool set
+    ErasureKey = read_journal = None
+
+
+def manifest() -> dict:
+    return yaml.safe_load((ADDON / "papaia-app.yaml").read_text(encoding="utf-8"))
+
+
+def services() -> dict:
+    return yaml.safe_load((ADDON / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
+
+
+class JournalFile(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.dir.name) / "paperless.jsonl"
+        self.path.touch(mode=0o600)
+        self.fd = os.open(self.path, os.O_RDWR | os.O_APPEND)
+        self.journal = journal.Journal(self.fd)
+        self.subject = journal.subject_ref(KEY, SUB)
+
+    def tearDown(self) -> None:
+        os.close(self.fd)
+        self.dir.cleanup()
+
+    def test_seq_continues_without_a_gap(self) -> None:
+        first = self.journal.append([("erase_subject", "accounts", self.subject, "person_erase")])
+        more = self.journal.append([("erase_subject", "notes", self.subject, "person_erase"),
+                                    ("erase_subject", "history", self.subject, "person_erase")])
+        self.assertEqual([e.seq for e in first + more], [1, 2, 3])
+        self.assertEqual([e.seq for e in self.journal.entries()], [1, 2, 3])
+
+    def test_a_torn_last_line_is_cut_off_before_appending(self) -> None:
+        self.journal.append([("erase_subject", "accounts", self.subject, "person_erase")])
+        with open(self.path, "ab") as fh:
+            fh.write(b'{"id":"half')
+        (entry,) = self.journal.append([("erase_subject", "notes", self.subject, "person_erase")])
+        self.assertEqual(entry.seq, 2)
+        self.assertEqual(len(self.path.read_bytes().splitlines()), 2)
+
+    def test_a_gap_is_refused(self) -> None:
+        self.journal.append([("erase_subject", "accounts", self.subject, "person_erase")])
+        line = self.path.read_bytes().replace(b'"seq":1', b'"seq":3')
+        self.path.write_bytes(line)
+        with self.assertRaises(journal.JournalError):
+            self.journal.entries()
+
+    def test_a_line_of_another_module_is_refused(self) -> None:
+        self.journal.append([("erase_subject", "accounts", self.subject, "person_erase")])
+        self.path.write_bytes(self.path.read_bytes().replace(b'"paperless"', b'"mediawiki"'))
+        with self.assertRaises(journal.JournalError):
+            self.journal.entries()
+
+    def test_malformed_entries_write_nothing(self) -> None:
+        for item in (("delete", "accounts", self.subject, "person_erase"),
+                     ("erase_subject", "", self.subject, "person_erase"),
+                     ("erase_subject", "accounts", "ABC", "person_erase"),
+                     ("erase_subject", "accounts", self.subject, "Person Erase")):
+            with self.assertRaises(journal.JournalError):
+                self.journal.append([item])
+        self.assertEqual(self.path.read_bytes(), b"")
+
+    def test_lines_carry_references_only(self) -> None:
+        self.journal.append([("erase_subject", "accounts", self.subject, "person_erase")])
+        text = self.path.read_text()
+        self.assertNotIn(SUB, text)
+        record = json.loads(text)
+        self.assertEqual(list(record), list(journal.FIELDS))
+        self.assertRegex(record["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$")
+
+    @unittest.skipIf(read_journal is None, "papaia-kit not installed")
+    def test_the_kit_reads_the_lines_and_matches_the_subject(self) -> None:
+        self.journal.append([("erase_subject", "accounts", self.subject, "person_erase"),
+                             ("erase_subject", person.TRANSFER_PREFIX + "ab" * 32,
+                              self.subject, "person_erase")])
+        entries = read_journal("paperless", [Path(self.dir.name)])
+        self.assertEqual([e.seq for e in entries], [1, 2])
+        self.assertTrue(ErasureKey(KEY).matches(SUB, entries[0].subject_ref))
+
+
+class Key(unittest.TestCase):
+    def test_hex_with_one_line_break(self) -> None:
+        self.assertEqual(journal.parse_key(KEY.hex().encode() + b"\n"), KEY)
+
+    def test_short_odd_or_binary_keys_are_refused(self) -> None:
+        for raw in (b"ab" * 31, b"a" * 65, KEY, KEY.hex().encode() + b"\n\n"):
+            with self.assertRaises(journal.JournalError):
+                journal.parse_key(raw)
+
+    @unittest.skipIf(ErasureKey is None, "papaia-kit not installed")
+    def test_subject_ref_is_the_kits(self) -> None:
+        self.assertEqual(journal.subject_ref(KEY, SUB), ErasureKey(KEY).subject_ref(SUB))
+
+
+class Receipt(unittest.TestCase):
+    def test_every_category_once_done_or_kept(self) -> None:
+        plan = person.split([(1, 10), (2, 11)], [(5, 10), (6, None)],
+                            {10: _dt.date(2031, 12, 31)})
+        self.assertEqual(plan["notes_delete"], [2])
+        self.assertEqual(plan["history_delete"], [6])
+        entry = journal.Entry("8a1f0000-0000-4000-8000-000000000000", 7, "erase_subject",
+                              "notes", "ab" * 32, "2026-12-10T00:00:00.000Z", "person_erase")
+        result = person.receipt({"accounts": 1, "notes": 1, "history": 1}, plan, [entry])
+        self.assertEqual(set(result), {"categories", "journal"})
+        self.assertEqual([r["id"] for r in result["categories"]], list(person.CATEGORIES))
+        rows = {r["id"]: r for r in result["categories"]}
+        self.assertEqual(rows["accounts"], {"id": "accounts", "state": "done", "deleted": 1})
+        self.assertEqual(rows["documents"], {"id": "documents", "state": "done", "deleted": 0})
+        self.assertEqual(rows["notes"], {"id": "notes", "state": "kept", "until": "2031-12-31",
+                                         "reason": "legal_obligation"})
+        self.assertEqual(rows["history"]["state"], "kept")
+        self.assertEqual(result["journal"], [{"id": entry.id, "seq": 7}])
+
+    def test_a_person_without_an_account_is_all_done_with_nothing(self) -> None:
+        result = person.receipt({}, {}, [])
+        self.assertEqual(result["journal"], [])
+        self.assertTrue(all(r == {"id": r["id"], "state": "done", "deleted": 0}
+                            for r in result["categories"]))
+
+    def test_categories_are_the_manifests(self) -> None:
+        declared = []
+        for entry in manifest()["exposes"]:
+            storage = entry.get("storage") or {}
+            if storage.get("personal_data"):
+                declared += [c["id"] for c in storage.get("categories", [])]
+        self.assertEqual(tuple(declared), person.CATEGORIES)
+
+    def test_subjects_and_journaled_new_owners(self) -> None:
+        a, b, c = "a" * 64, "b" * 64, "c" * 64
+        rows = [journal.Entry("x", 1, "erase_subject", "accounts", a, "t", "r"),
+                journal.Entry("x", 2, "erase_subject", person.TRANSFER_PREFIX + c, b, "t", "r"),
+                journal.Entry("x", 3, "erase_subject", "notes", b, "t", "r")]
+        self.assertEqual(person.subjects_of(rows), {a: None, b: c})
+
+
+class Export(unittest.TestCase):
+    def test_draft_for_review_and_originals_by_path_when_too_large(self) -> None:
+        data = {"format": person.EXPORT_FORMAT, "review": {"state": "draft"},
+                "originals": [{"document": 1, "path": "documents/originals/a.pdf",
+                               "sha256": "0" * 64, "bytes": 3, "content_base64": "A" * 400}],
+                "originals_by_path": [],
+                "counts": {"originals_inline": 1, "originals_by_path": 0}}
+        text = person.render_export(data, limit=400)
+        result = json.loads(text)
+        self.assertEqual(result["originals"], [])
+        self.assertEqual(result["originals_by_path"][0]["reason"], "budget")
+        self.assertNotIn("content_base64", result["originals_by_path"][0])
+        self.assertEqual(result["counts"]["originals_by_path"], 1)
+
+    def test_refuses_when_too_large_without_originals(self) -> None:
+        with self.assertRaises(person.Refused):
+            person.render_export({"x": "y" * 500, "originals": []}, limit=100)
+
+    def test_originals_within_the_budget_inline(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "a.pdf").write_bytes(b"12345")
+            Path(folder, "b.pdf").write_bytes(b"67890")
+            docs = [mock.Mock(pk=1, filename="a.pdf"), mock.Mock(pk=2, filename="b.pdf"),
+                    mock.Mock(pk=3, filename=None), mock.Mock(pk=4, filename="c.pdf")]
+            reasons = {1: {"owner"}, 2: {"candidate"}, 3: {"owner"}, 4: {"note"}}
+            inline, by_path = person.originals(docs, reasons, Path(folder), budget=6)
+        self.assertEqual([r["document"] for r in inline], [1])
+        self.assertEqual([(r["document"], r["reason"]) for r in by_path],
+                         [(2, "budget"), (3, "missing")])
+
+    def test_name_variants(self) -> None:
+        self.assertEqual(person.name_variants("Erika", "Muster"), ["Erika Muster",
+                                                                   "Muster, Erika"])
+        self.assertEqual(person.name_variants("", "Li"), [])
+
+
+class Privileges(unittest.TestCase):
+    def test_opens_both_files_then_switches_to_the_paperless_user(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            key, log_ = Path(folder, "key"), Path(folder, "paperless.jsonl")
+            key.write_text(KEY.hex() + "\n")
+            log_.touch()
+            calls = []
+            with mock.patch.object(journal, "KEY_PATH", key), \
+                    mock.patch.object(journal, "JOURNAL_PATH", log_), \
+                    mock.patch.object(privileges.os, "geteuid", return_value=0):
+                opened = privileges.open_then_drop(
+                    {"USERMAP_UID": "1001", "USERMAP_GID": "1002"},
+                    setter=lambda uid, gid: calls.append((uid, gid)))
+            self.assertEqual(opened.key, KEY)
+            self.assertIsNotNone(opened.journal_fd)
+            os.close(opened.journal_fd)
+        self.assertEqual(calls, [(1001, 1002)])
+
+    def test_missing_files_are_none_and_root_targets_refused(self) -> None:
+        missing = Path("/nonexistent/papaia")
+        with mock.patch.object(journal, "KEY_PATH", missing / "k"), \
+                mock.patch.object(journal, "JOURNAL_PATH", missing / "j"), \
+                mock.patch.object(privileges.os, "geteuid", return_value=1000):
+            opened = privileges.open_then_drop({})
+            self.assertEqual((opened.key, opened.journal_fd), (None, None))
+            with self.assertRaises(PermissionError):
+                privileges.open_then_drop({"USERMAP_UID": "0"})
+
+
+class Wiring(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = manifest()
+        self.services = services()
+        self.service = self.services["paperless-bridge-lifecycle"]
+
+    def test_reserved_actions_run_in_the_lifecycle_service(self) -> None:
+        actions = self.manifest["actions"]
+        for name in ("person-export", "person-erase", "transfer-ownership"):
+            self.assertEqual(actions[name], {"service": "paperless-bridge-lifecycle",
+                                             "args": [name]})
+        self.assertEqual(person.CATEGORIES[0], "accounts")
+
+    def test_the_lifecycle_service_has_three_capabilities_and_an_action_profile(self) -> None:
+        service = self.service
+        self.assertEqual(service["profiles"], ["actions"])
+        self.assertEqual(service["user"], "0:0")
+        self.assertEqual(service["cap_drop"], ["ALL"])
+        self.assertEqual(sorted(service["cap_add"]), ["DAC_OVERRIDE", "SETGID", "SETUID"])
+        self.assertIn("no-new-privileges:true", service["security_opt"])
+        self.assertIs(service["read_only"], True)
+        self.assertNotIn("ports", service)
+        self.assertEqual(service["entrypoint"], ["python3", "-m", "papaia_bridge.actions"])
+
+    def test_same_paperless_settings_as_the_web_service(self) -> None:
+        web = self.services["paperless"]["environment"]
+        for key in ("PAPERLESS_SECRET_KEY", "PAPERLESS_REDIS", "PAPERLESS_DBENGINE",
+                    "PAPERLESS_DBHOST", "PAPERLESS_URL", "PAPERLESS_TIME_ZONE",
+                    "PAPERLESS_APPS"):
+            self.assertEqual(self.service["environment"][key], web[key], key)
+        self.assertEqual(self.service["image"], self.services["paperless"]["image"])
+
+    def test_mounts_key_read_only_and_media_read_only_never_the_backup_target(self) -> None:
+        mounts = {m["target"]: m for m in self.service["volumes"] if isinstance(m, dict)}
+        key = mounts[str(journal.KEY_PATH)]
+        self.assertEqual(key["source"], "${PAPAIA_CONFIG_DIR}/security/erasure-hmac")
+        self.assertIs(key["read_only"], True)
+        self.assertIs(key["bind"]["create_host_path"], False)
+        self.assertIs(mounts["/usr/src/paperless/media"]["read_only"], True)
+        for body in self.services.values():
+            for volume in body.get("volumes") or []:
+                source = volume["source"] if isinstance(volume, dict) else volume.split(":")[0]
+                self.assertNotIn("PAPAIA_BACKUP_DIR", source)
+                self.assertNotIn("erasure-journal", source)
+
+    def test_the_journal_path_is_where_the_core_binds_it(self) -> None:
+        self.assertEqual(str(journal.JOURNAL_PATH),
+                         "/var/lib/papaia-backup/erasure-journal/paperless.jsonl")
+
+
+if __name__ == "__main__":
+    unittest.main()

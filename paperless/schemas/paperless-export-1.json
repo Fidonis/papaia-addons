@@ -1,33 +1,113 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Paperless-ngx exit export, manifest.json",
-  "description": "Exit export of the paperless add-on: the directory written by `manage.py document_exporter` of Paperless-ngx. This schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version.",
-  "type": "array",
-  "items": {
-    "type": "object",
-    "required": ["model", "pk", "fields"],
-    "properties": {
-      "model": {
-        "description": "Application and model of the object, such as documents.document.",
-        "type": "string",
-        "pattern": "^[a-z_]+\\.[a-z_]+$"
-      },
-      "pk": {
-        "description": "Primary key of the object in the source installation.",
-        "type": ["integer", "string"]
-      },
-      "fields": {
-        "description": "Field values of the object; references to other objects are primary keys.",
-        "type": "object"
-      }
+  "title": "Paperless-ngx exports: exit export manifest.json and person export",
+  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the person's rows in the same shape, marked as a draft for a second person's review.",
+  "oneOf": [
+    {
+      "description": "Exit export: manifest.json of `document_exporter`.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/row"}
     },
-    "patternProperties": {
-      "^__exported_[a-z_]+__$": {
-        "description": "Path of a file of the object (original, archive version, thumbnail), relative to the export directory.",
-        "type": "string",
-        "minLength": 1
+    {
+      "description": "Person export (format papaia.paperless-person-export/1).",
+      "type": "object",
+      "required": ["format", "review", "subject", "created_at", "manifest", "references", "originals", "originals_by_path", "counts"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"const": "papaia.paperless-person-export/1"},
+        "review": {
+          "description": "The answer is a draft: a second person reviews it (Art. 15(4) GDPR) before it reaches the person.",
+          "type": "object",
+          "required": ["state", "required", "note"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {"const": "draft"},
+            "required": {"const": "four_eyes"},
+            "note": {"type": "string"}
+          }
+        },
+        "subject": {
+          "type": "object",
+          "required": ["found"],
+          "additionalProperties": false,
+          "properties": {"found": {"type": "boolean"}}
+        },
+        "created_at": {"type": "string"},
+        "manifest": {"type": "array", "items": {"$ref": "#/$defs/row"}},
+        "references": {
+          "description": "Why each document is part of the answer: owner, note, changed, candidate (the correspondent carries the person's name).",
+          "type": "object",
+          "patternProperties": {
+            "^[0-9]+$": {
+              "type": "array",
+              "items": {"enum": ["owner", "note", "changed", "candidate"]}
+            }
+          },
+          "additionalProperties": false
+        },
+        "originals": {
+          "description": "Originals included as base64.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "path", "sha256", "bytes", "content_base64"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "path": {"type": "string"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "bytes": {"type": "integer", "minimum": 0},
+              "content_base64": {"type": "string"}
+            }
+          }
+        },
+        "originals_by_path": {
+          "description": "Originals left out (over the size budget, or missing), named by path below the media directory and SHA-256.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "path", "sha256", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "path": {"type": ["string", "null"]},
+              "sha256": {"type": ["string", "null"]},
+              "bytes": {"type": "integer", "minimum": 0},
+              "reason": {"enum": ["budget", "missing"]}
+            }
+          }
+        },
+        "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
       }
-    },
-    "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": ["model", "pk", "fields"],
+      "properties": {
+        "model": {
+          "description": "Application and model of the object, such as documents.document.",
+          "type": "string",
+          "pattern": "^[a-z_]+\\.[a-z_]+$"
+        },
+        "pk": {
+          "description": "Primary key of the object in the source installation.",
+          "type": ["integer", "string"]
+        },
+        "fields": {
+          "description": "Field values of the object; references to other objects are primary keys.",
+          "type": "object"
+        }
+      },
+      "patternProperties": {
+        "^__exported_[a-z_]+__$": {
+          "description": "Path of a file of the object (original, archive version, thumbnail), relative to the export directory; in a person export, relative to the media directory.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
   }
 }

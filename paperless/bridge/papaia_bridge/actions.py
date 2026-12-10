@@ -1,14 +1,49 @@
 """The add-on's actions: `python3 -m papaia_bridge.actions <action> [arguments]`.
 
-Run by the core as `docker compose run --rm -T paperless-bridge-actions <args>` (the
-manifest's `actions:`), in the Paperless image with Paperless' settings and models.
-Standard input is closed; the result goes to standard output, messages to standard
-error. Each action's module documents its contract.
+Run by the core as `docker compose run --rm -T <service> <args>` (the manifest's
+`actions:`), in the Paperless image with Paperless' settings and models. Standard input
+is closed; the result goes to standard output, messages to standard error. Each action's
+module documents its contract.
+
+The person actions (person.py) run in paperless-bridge-lifecycle, which starts as root
+with DAC_OVERRIDE, SETUID and SETGID only: the erasure key and journal are opened first,
+then the process becomes Paperless' user (privileges.py) before any Paperless code is
+loaded. A refusal exits with its own code and changes nothing.
 """
 
 from __future__ import annotations
 
+import os
 import sys
+
+PERSON = ("person-export", "person-erase", "transfer-ownership")
+
+
+def _person(name: str) -> int:
+    from . import log, privileges
+
+    opened = privileges.open_then_drop()
+    os.umask(0o077)
+    from . import paperless
+
+    paperless.setup()
+    from . import person
+
+    sub = os.environ.get("PAPAIA_PERSON_SUB", "")
+    correlation = log.correlation_id()
+    if not sub:
+        print(f"{name}: PAPAIA_PERSON_SUB is not set", file=sys.stderr)
+        return 2
+    try:
+        if name == "person-export":
+            return person.export_main(sub, correlation)
+        if name == "transfer-ownership":
+            return person.transfer_main(sub, os.environ.get("PAPAIA_NEW_OWNER_SUB", ""),
+                                        opened.key, correlation)
+        return person.erase_main(sub, opened.key, opened.journal_fd, correlation)
+    except person.Refused as exc:
+        log.emit(person.WRITER, "refused", action=name, code=exc.code, reason=str(exc))
+        return exc.code
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,6 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         print("usage: papaia_bridge.actions <action> [arguments]", file=sys.stderr)
         return 2
     name, rest = argv[0], argv[1:]
+    if name in PERSON:
+        return _person(name)
     if name == "events-setup":
         from . import events
 

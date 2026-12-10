@@ -144,6 +144,61 @@ class TaskLoop(unittest.TestCase):
         self.assertEqual([t.name for t in jobs.tasks()][:1], ["groups"])
 
 
+# Long-syntax sources without create_host_path, and who guarantees them.
+GUARANTEED_BINDS = {
+    # The installation key: written by the core's render for every add-on with
+    # erasure writers (papaia lib/erasure_journal.py). A file: never created empty.
+    "${PAPAIA_CONFIG_DIR}/security/erasure-hmac",
+    # The gate's name list: papaia-ctl realm sync (lib/realm_sync.py); the gate
+    # must not start without it.
+    "${PAPAIA_CONFIG_DIR}/security/paperless-gate",
+    # The proxy's caller key: papaia-ctl setup; the gate must not start without it.
+    "${PAPAIA_CONFIG_DIR}/secrets/paperless-gate/proxy",
+}
+
+
+class BindMounts(unittest.TestCase):
+    """No action may fail with "bind source path does not exist": every bind mount is
+    created when missing, ships with the add-on, or is a path the core makes."""
+
+    @staticmethod
+    def shipped(source: str) -> bool:
+        """A path of the add-on's directory (or the default of `${VAR:-./path}`)."""
+        if source.startswith("${") and ":-" in source and source.endswith("}"):
+            source = source[source.index(":-") + 2:-1]
+        return source.startswith("./") and (ADDON / source).exists()
+
+    def test_every_bind_source_exists_or_is_created(self) -> None:
+        compose = yaml.safe_load((ADDON / "docker-compose.yml").read_text(encoding="utf-8"))
+        seen = set()
+        for name, service in compose["services"].items():
+            for mount in service.get("volumes") or []:
+                if isinstance(mount, str):
+                    # Short syntax: the engine creates a missing source directory.
+                    continue
+                if mount.get("type") != "bind":
+                    continue
+                source = mount["source"]
+                created = (mount.get("bind") or {}).get("create_host_path") is True
+                with self.subTest(service=name, source=source):
+                    self.assertTrue(created or self.shipped(source)
+                                    or source in GUARANTEED_BINDS,
+                                    "a long-syntax bind mount needs create_host_path: true, "
+                                    "a path shipped with the add-on, or a source the core "
+                                    "guarantees (GUARANTEED_BINDS)")
+                    if source in GUARANTEED_BINDS:
+                        seen.add(source)
+        self.assertEqual(seen, GUARANTEED_BINDS, "an entry of GUARANTEED_BINDS is no longer used")
+
+    def test_the_release_folder_is_created_and_read_only(self) -> None:
+        compose = yaml.safe_load((ADDON / "docker-compose.yml").read_text(encoding="utf-8"))
+        mounts = [m for m in compose["services"]["paperless-bridge-lifecycle"]["volumes"]
+                  if isinstance(m, dict) and m.get("target") == "/etc/papaia/paperless-export-release"]
+        self.assertEqual(len(mounts), 1)
+        self.assertEqual((mounts[0]["read_only"], mounts[0]["bind"]["create_host_path"]),
+                         (True, True))
+
+
 class Service(unittest.TestCase):
     def setUp(self) -> None:
         compose = yaml.safe_load((ADDON / "docker-compose.yml").read_text(encoding="utf-8"))

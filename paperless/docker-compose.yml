@@ -436,6 +436,10 @@ services:
         source: ${MEDIA_DIRECTORY:-./data/media}
         target: /usr/src/paperless/media
         read_only: true
+        bind:
+          # As the short syntax of the paperless service: a fresh install or a
+          # restore may run this before paperless ever started.
+          create_host_path: true
     networks:
       - papaia-paperless-net
     labels:
@@ -523,6 +527,10 @@ services:
         source: ${MEDIA_DIRECTORY:-./data/media}
         target: /usr/src/paperless/media
         read_only: true
+        bind:
+          # As the short syntax of the paperless service: a fresh install or a
+          # restore may run this before paperless ever started.
+          create_host_path: true
       # The installation key the journal names persons with (made by the core's
       # render for every add-on with erasure writers). Never a directory.
       - type: bind
@@ -533,11 +541,16 @@ services:
           create_host_path: false
       # Releases of single documents for one person-export after review
       # (bridge/papaia_bridge/release.py): written by the operator, read here.
-      # Made empty (root-owned) when missing: no release, the default export.
+      # Nothing creates this directory before: Compose creates it when it is
+      # missing (root:root, 0755; the long syntax does that only with
+      # create_host_path, Compose 2.20 fails without it), so every action of this
+      # service starts; an empty directory means no release, the default export.
       - type: bind
         source: ${PAPAIA_CONFIG_DIR}/security/paperless-export-release
         target: /etc/papaia/paperless-export-release
         read_only: true
+        bind:
+          create_host_path: true
     networks:
       - papaia-paperless-net
     labels:

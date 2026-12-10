@@ -4,9 +4,10 @@ addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
-  # `knowledge:` (6), `exposes:` (7), the add-on ingress (12), the soft docking
-  # onto the chat and the workplace's backend `papaia-work-bff` (21), and
-  # declares 21, the generation every add-on of this release is built against.
+  # `knowledge:` (6), `exposes:` with its model needs (7), the add-on ingress
+  # (12), the isolated network to the model gateway (16), the soft docking onto
+  # the chat and the workplace's backend `papaia-work-bff` (21), and declares
+  # 21, the generation every add-on of this release is built against.
   # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
@@ -14,6 +15,7 @@ requires:
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
+  #   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
   #   21  soft docking onto the chat: an add-on that attaches a service of the profile
   #      `librechat` stays compatible while the profile is off, without a warning; what
   #      it brings for the chat (its network, tool server entry, chat content and
@@ -89,6 +91,13 @@ networks:
   # backend) to ${PAPAIA_PROJECT:-papaia}-paperless-front, whose only add-on
   # member is paperless-mcp.
   attach: [nginx-proxy-manager, librechat, papaia-work-bff]
+  # The way to the model gateway (addon_api 16, ADR 0026): an internal network
+  # of the add-on that only Paperless and the core's `litellm` join. Paperless
+  # reaches http://litellm:4000 there and nothing else; LiteLLM reaches no other
+  # service of the add-on. The network is created by docker-compose.yml.
+  isolated:
+    - network: "${PAPAIA_PROJECT:-papaia}-paperless-model-net"
+      attach: [litellm]
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -217,6 +226,15 @@ env_prompts:
     type: integer
     min: 0
     max: 1
+
+  # ── Paperless-ngx — language-model features ───────────────────────────────
+  # The core issues the module key (PAPAIA_MODEL_KEY) for the needs declared
+  # under exposes[].models; Paperless reaches the gateway on its isolated network.
+  PAPERLESS_AI_ENABLED:
+    label: "Language-model features of Paperless"
+    hint: "false (default) keeps them off. true sends document text to the model gateway (papaia-chat, papaia-embed); the gateway serves it only on a route cleared for professional_secret (README)"
+    type: text
+    pattern: "^(true|false)$"
 
   # ── MCP server ────────────────────────────────────────────────────────────
   PAPERLESS_MCP_OIDC_AUDIENCE:
@@ -619,6 +637,23 @@ exposes:
         resource: {type: document, id_field: resources}
         rights_check: server
         timeout: 30s
+    # Paperless' language-model features (suggestions, chat about documents,
+    # their embedding index) through the model gateway, off until the operator
+    # switches them on (PAPERLESS_AI_ENABLED). The core issues the add-on's key
+    # with these needs; Paperless cannot send `x-papaia-data-class`, so the
+    # class declared here applies to every call. The archive can hold every
+    # class, so both are `professional_secret`: the gateway serves them only on
+    # a route the operator cleared for that class (README).
+    models:
+      needs:
+        - alias: papaia-chat
+          features: [chat]
+          min_context: 8192
+          max_class: professional_secret
+        - alias: papaia-embed
+          features: [embeddings]
+          min_context: 1024
+          max_class: professional_secret
     requires:
       addon_api: [21]
     # Every named volume of docker-compose.yml is one backup item. The bind

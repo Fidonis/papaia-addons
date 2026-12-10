@@ -104,6 +104,20 @@ services:
       # CA cert for Python requests — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       REQUESTS_CA_BUNDLE: /certs/local-ca.crt
+      # Language-model features through the model gateway (manifest:
+      # exposes[].models, networks.isolated). Off unless the operator sets
+      # PAPERLESS_AI_ENABLED=true; each value can be replaced in .env, and
+      # values saved in Paperless' own settings page take precedence. The key
+      # is the add-on's module key, which the core writes into the .env.
+      PAPERLESS_AI_ENABLED:                    ${PAPERLESS_AI_ENABLED:-false}
+      PAPERLESS_AI_LLM_BACKEND:                ${PAPERLESS_AI_LLM_BACKEND:-openai-like}
+      PAPERLESS_AI_LLM_ENDPOINT:               ${PAPERLESS_AI_LLM_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_MODEL:                  ${PAPERLESS_AI_LLM_MODEL:-papaia-chat}
+      PAPERLESS_AI_LLM_API_KEY:                ${PAPERLESS_AI_LLM_API_KEY:-${PAPAIA_MODEL_KEY:-}}
+      PAPERLESS_AI_LLM_EMBEDDING_BACKEND:      ${PAPERLESS_AI_LLM_EMBEDDING_BACKEND:-openai-like}
+      PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:     ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_EMBEDDING_MODEL:        ${PAPERLESS_AI_LLM_EMBEDDING_MODEL:-papaia-embed}
+      PAPERLESS_AI_LLM_EMBEDDING_API_KEY:      ${PAPERLESS_AI_LLM_EMBEDDING_API_KEY:-${PAPAIA_MODEL_KEY:-}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # Paperless migrates and connects at start: only once database and broker
@@ -150,6 +164,8 @@ services:
       # else does (see the converters below).
       - paperless-gotenberg-net
       - paperless-tika-net
+      # Its only way to the model gateway; the core puts litellm on it.
+      - paperless-model-net
     labels:
       de.fidonis.module: papaia-paperless
       de.fidonis.role: webserver
@@ -532,6 +548,12 @@ networks:
     driver: bridge
     internal: true
     name: ${PAPAIA_PROJECT:-papaia}-paperless-tika-net
+  # The isolated network of the manifest (networks.isolated): Paperless and,
+  # put there by the core, litellm. Internal: no route out of the host.
+  paperless-model-net:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-model-net
 
 volumes:
   paperless-data:

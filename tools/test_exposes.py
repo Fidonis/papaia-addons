@@ -24,6 +24,7 @@ CORE_ADDON_API = """\
 #      (ADR 0017, 0018)
 #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
 #   12  add-on ingress `integration.nginx` (ADR 0023)
+#   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
 #   21  soft docking onto the chat: an add-on that attaches a service of the profile
 #      `librechat` stays compatible while the profile is off, without a warning; what
 #      it brings for the chat (its network, tool server entry, chat content and
@@ -339,7 +340,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 12, 21])
+        self.assertEqual(sorted(table), [6, 7, 8, 12, 16, 21])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -390,7 +391,7 @@ class PaperlessTests(unittest.TestCase):
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 21])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 16, 21])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()

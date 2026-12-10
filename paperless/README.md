@@ -337,6 +337,34 @@ list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends
 
 ---
 
+## Language-model features
+
+Paperless-ngx 3.5 can suggest titles, tags and correspondents, answer questions about
+documents and keep an embedding index of them. The add-on wires these features to the
+platform's model gateway and keeps them **off**: `PAPERLESS_AI_ENABLED=false` until the
+operator sets `true` in the add-on's `.env` and restarts it.
+
+| What | How |
+|---|---|
+| Needs | `exposes[].models.needs` in the manifest: `papaia-chat` (`chat`, context ≥ 8192) and `papaia-embed` (`embeddings`), each with `max_class: professional_secret` |
+| Key | The core issues the add-on's module key for these needs on `papaia-ctl addon start` and writes it as `PAPAIA_MODEL_KEY` into the add-on's `.env`; compose passes it as `PAPERLESS_AI_LLM_API_KEY` and `PAPERLESS_AI_LLM_EMBEDDING_API_KEY` |
+| Endpoint | `http://litellm:4000/v1` for chat and embeddings, through Paperless' backend for API-compatible servers (set by compose in `PAPERLESS_AI_LLM_BACKEND` and `PAPERLESS_AI_LLM_EMBEDDING_BACKEND`) |
+| Network | `${PAPAIA_PROJECT:-papaia}-paperless-model-net`, `internal: true`, declared under `networks.isolated` (addon_api 16): only Paperless and the core's `litellm` join it. Paperless reaches the gateway and nothing else there; no route leaves the host |
+| Override | Each `PAPERLESS_AI_LLM_*` value can be set in `.env` (for another backend); values saved in Paperless' settings page take precedence over the environment |
+
+**Data class.** Paperless cannot send the gateway's per-request class header, so the class
+declared in the manifest applies to every call. An archive can hold every class, so both
+needs declare `professional_secret`. The gateway serves such a key only on a route the
+operator cleared for that class; on a route of a lower class (the default is `internal`)
+every call is refused with `403 class_exceeded`, and Paperless shows the feature as failing.
+Clear a route for `professional_secret` (core documentation: model gateway, route classes)
+only for a model you may send such documents to, then switch the feature on.
+
+Without the profile `litellm` the core issues no key and the features stay unusable even
+when switched on. The class is declared for the key, not checked per document.
+
+---
+
 ## Bridge jobs
 
 `paperless-bridge-jobs` runs the add-on's own tasks beside Paperless: the

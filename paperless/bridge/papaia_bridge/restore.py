@@ -34,11 +34,11 @@ post-restore makes the restored archive usable and checks it, in this order:
 3. Paperless' sanity check (`documents.sanity_checker.check_sanity`): every original,
    archive file and thumbnail exists and matches its checksum.
 
-A step that fails, or a sanity check with errors, ends with exit 1 and the reason on
-standard error (counts and codes, never file names or content); the add-on stays
-stopped until the archive is repaired or the operator accepts it
-(PAPERLESS_POST_RESTORE_SANITY=report: errors are reported, not fatal; README,
-Restore). The ids and codes of the documents with errors are written to the data volume
+A step that fails ends with exit 1 and the reason on standard error (counts and codes,
+never file names or content). Errors the sanity check finds are reported by default
+(PAPERLESS_POST_RESTORE_SANITY=report: exit 0, recorded for the jobs' health and listed
+by `sanity-check`); with PAPERLESS_POST_RESTORE_SANITY=fail they end with exit 1 too, and
+the add-on stays stopped until the archive is repaired (README, Restore). The ids and codes of the documents with errors are written to the data volume
 and listed by the action `sanity-check`.
 """
 
@@ -141,6 +141,12 @@ def replay_main(key, journal_fd, correlation: str, out=None, *,
     return 0
 
 
+def sanity_mode(environ) -> str:
+    """`report` (default: upgrade-safe, errors recorded) or `fail` (opt-in)."""
+    value = environ.get(SANITY_MODE_ENV, "").strip().lower()
+    return "fail" if value == "fail" else "report"
+
+
 def post_restore(manage=None, sanity=None, environ: dict | None = None) -> tuple[int, dict]:
     """(exit status, what was done) of post-restore; see the module's description."""
     from . import export
@@ -169,7 +175,7 @@ def post_restore(manage=None, sanity=None, environ: dict | None = None) -> tuple
     except export.JobError as exc:
         done["sanity"] = exc.reason
         done.update(exc.numbers)
-        if env.get(SANITY_MODE_ENV, "").strip().lower() == "report":
+        if sanity_mode(env) == "report":
             done["accepted"] = True
             return 0, done
         return 1, done

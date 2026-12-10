@@ -37,7 +37,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   and receipt.
 - **Restore** (contract generation 14): `erasure-replay` applies the erasure
   journal again in order; `post-restore` rebuilds the search index,
-  retrains the classifier and runs the sanity check, and fails on errors.
+  retrains the classifier and runs the sanity check; errors it finds are
+  reported (`PAPERLESS_POST_RESTORE_SANITY=fail` keeps the add-on stopped
+  on them, opt-in).
 - Action `sanity-check`: the sanity check's counts and, per document, its id
   and problem codes.
 - **Language-model features** of Paperless reach the core's model gateway
@@ -55,7 +57,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   list exists.
 - Paperless runs the add-on's post-consume script
   (`/opt/papaia-bridge/post-consume`) unless the `.env` sets
-  `PAPERLESS_POST_CONSUME_SCRIPT`.
+  `PAPERLESS_POST_CONSUME_SCRIPT`; without a retention table that lists a
+  document type it does nothing.
 
 ### Fixed
 - `papaia-ctl addon install` lists the images without the add-on's `.env`.
@@ -72,7 +75,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   Without it, sign-out ends on Keycloak's error page as before.
 - **Nothing new runs by default.** The scheduled export, the scheduled
   sanity check and the relay stay off until their settings are set; the
-  bridge jobs only create missing groups and the empty retention field.
+  bridge jobs only create missing groups and the empty retention field, and
+  the post-consume script does nothing without a retention table.
 - **Own post-consume script.** If the `.env` sets
   `PAPERLESS_POST_CONSUME_SCRIPT`, it keeps running instead of the add-on's;
   call `/opt/papaia-bridge/post-consume` from it to fill retention dates on
@@ -84,8 +88,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `papaia-ctl addon run paperless events-setup`; run it again after an
   upgrade, so the workflow sends `added` and event ids stay unique across
   restores.
-- **Restore.** `post-restore` now fails when the sanity check finds errors;
-  `PAPERLESS_POST_RESTORE_SANITY=report` accepts an archive as it is.
+- **Restore.** `post-restore` reindexes and retrains after a restore and
+  reports the sanity check's errors without stopping the add-on (default
+  `report`); set `PAPERLESS_POST_RESTORE_SANITY=fail` to keep it stopped on
+  them.
 - **Person export.** By default no title, content or original of any
   document is exported (a document's owner in Paperless is whoever filed
   it); see README, Requests of a person, for assembling the copy after

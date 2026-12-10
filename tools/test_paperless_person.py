@@ -437,18 +437,21 @@ class PostRestore(unittest.TestCase):
         self.assertEqual(audit.call_args.kwargs["object_ref"],
                          {"type": "module", "id": "documents-b"})
 
-    def test_sanity_errors_fail_unless_the_operator_accepts_them(self) -> None:
+    def test_sanity_errors_are_reported_unless_the_operator_opts_into_fail(self) -> None:
+        """Upgrade-safe default: errors of an old archive never keep the add-on down."""
         from papaia_bridge import export
 
         def errors():
             raise export.JobError("sanity_errors", "2", {"documents_with_errors": 2})
 
-        status, done = self.run_it(lambda *a: 0, errors)
-        self.assertEqual((status, done["sanity"], done["documents_with_errors"]),
-                         (1, "sanity_errors", 2))
-        status, done = self.run_it(lambda *a: 0, errors,
-                                   {restore.SANITY_MODE_ENV: "report"})
-        self.assertEqual((status, done["accepted"]), (0, True))
+        for env in ({}, {restore.SANITY_MODE_ENV: "report"},
+                    {restore.SANITY_MODE_ENV: "anything else"}):
+            status, done = self.run_it(lambda *a: 0, errors, env)
+            self.assertEqual((status, done["accepted"], done["documents_with_errors"]),
+                             (0, True, 2), env)
+        status, done = self.run_it(lambda *a: 0, errors, {restore.SANITY_MODE_ENV: "fail"})
+        self.assertEqual((status, done["sanity"]), (1, "sanity_errors"))
+        self.assertNotIn("accepted", done)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ import contextlib
 import datetime as _dt
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -86,6 +87,28 @@ class Table(unittest.TestCase):
         script = ADDON / "bridge" / "post-consume"
         self.assertTrue(os.access(script, os.X_OK))
         self.assertIn("papaia_bridge.retention", script.read_text(encoding="utf-8"))
+
+    def test_the_post_consume_script_does_nothing_without_a_listed_type(self) -> None:
+        """No table, an empty one or comments only: exit 0 before Python is started (a
+        `python3` on PATH that fails would show it)."""
+        script = ADDON / "bridge" / "post-consume"
+        with tempfile.TemporaryDirectory() as folder:
+            trap = Path(folder, "bin")
+            trap.mkdir()
+            (trap / "python3").write_text("#!/bin/sh\necho started\nexit 7\n")
+            (trap / "python3").chmod(0o755)
+            table = Path(folder, "retention.yaml")
+            env = {"PATH": f"{trap}:/usr/bin:/bin", "PAPERLESS_RETENTION_TABLE": str(table)}
+            for text in (None, "", "# document_types:\n#   12: 10\n", "document_types:\n"):
+                if text is not None:
+                    table.write_text(text)
+                run = subprocess.run(["sh", str(script)], env=env, capture_output=True,
+                                     text=True, check=False)
+                self.assertEqual((run.returncode, run.stdout), (0, ""), text)
+            table.write_text("document_types:\n  12: 10  # booking records\n")
+            run = subprocess.run(["sh", str(script)], env=env, capture_output=True,
+                                 text=True, check=False)
+            self.assertEqual((run.returncode, run.stdout.strip()), (7, "started"))
 
     def test_the_post_consume_script_never_fails_the_consumption(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

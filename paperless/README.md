@@ -679,15 +679,15 @@ runs again at the next start; both steps are safe to repeat.
 | Action | What it does |
 |---|---|
 | `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser), never an account the journal erases; without such an administrator the replay refuses (exit 3, nothing changed) rather than leave objects without an owner. Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
-| `post-restore` | Makes the restored archive usable and checks it: `document_index reindex` (the search index in the data volume may not match the restored database), `document_create_classifier` (automatic matching retrained on the restored documents; nothing to do without automatic matching), then Paperless' sanity check (every original, archive file and thumbnail exists and matches its checksum). A failed step or a sanity check with errors ends with exit 1 and the reason (counts and codes, never file names) on standard error. |
+| `post-restore` | Makes the restored archive usable and checks it: `document_index reindex` (the search index in the data volume may not match the restored database), `document_create_classifier` (automatic matching retrained on the restored documents; nothing to do without automatic matching), then Paperless' sanity check (every original, archive file and thumbnail exists and matches its checksum). A failed step ends with exit 1 and the reason (counts and codes, never file names) on standard error. Errors the sanity check finds are **reported by default** (`PAPERLESS_POST_RESTORE_SANITY=report`: the add-on starts, the jobs' health lists them as reported, `sanity-check` names the documents); with `PAPERLESS_POST_RESTORE_SANITY=fail` (opt-in) they end with exit 1 too. |
 
-**When post-restore fails**, the add-on stays stopped. `papaia-ctl addon run paperless
+**When post-restore fails** (a failed step, or sanity errors with `fail`), the add-on stays stopped. `papaia-ctl addon run paperless
 sanity-check` lists the documents with problems by id and code (`original_missing`,
 `original_changed`, `archive_missing`, `archive_changed`, `thumbnail_missing`,
 `orphaned_file`, ...): restore the missing files from the same backup, or rebuild what
 Paperless can rebuild (`document_thumbnails`, `document_archiver --overwrite`). To start
-with the archive as it is, set `PAPERLESS_POST_RESTORE_SANITY=report` in the add-on's
-`.env` and start the add-on again: errors are then reported, not fatal.
+with the archive as it is, remove `PAPERLESS_POST_RESTORE_SANITY=fail` from the add-on's
+`.env` (the default is `report`) and start the add-on again.
 
 **The journal's state.** With the journal bound in, it is applied; an empty journal is
 nothing to replay. Without a journal folder, and when the add-on never wrote a journal,
@@ -756,7 +756,9 @@ reason and no date is filled until the table is fixed.
 
 - **On filing.** Paperless runs the add-on's post-consume script
   (`bridge/post-consume`, set as `PAPERLESS_POST_CONSUME_SCRIPT`) after it stored a new
-  document, from any source (upload, consume folder, mail). A document of a listed type
+  document, from any source (upload, consume folder, mail). Without a table that lists a
+  document type it does nothing (it starts no Python and touches no database), so an
+  installation without retention behaves as before. A document of a listed type
   gets 31 December of the year of its creation date plus the years. The script never
   fails the consumption; a date it could not set is set by the repair pass. An
   operator's own `PAPERLESS_POST_CONSUME_SCRIPT` in the `.env` replaces the add-on's; call

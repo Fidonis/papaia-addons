@@ -583,11 +583,13 @@ def scenario_post_restore() -> None:
           and done.get("sanity") == "clean", "post-restore: reindex, classifier, clean check")
     (MEDIA / "documents" / "originals" / broken.filename).unlink()
     (MEDIA / "documents" / "originals" / fine.filename).write_bytes(b"changed")
-    status, done = restore_mod.post_restore()
+    status, done = restore_mod.post_restore(environ={})
+    check(status == 0 and done.get("accepted") is True
+          and done.get("sanity") == "sanity_errors",
+          "post-restore: by default a missing and a changed original are reported")
+    status, done = restore_mod.post_restore(environ={restore_mod.SANITY_MODE_ENV: "fail"})
     check(status == 1 and done.get("sanity") == "sanity_errors",
-          "post-restore: fails on a missing and a changed original")
-    status, done = restore_mod.post_restore(environ={restore_mod.SANITY_MODE_ENV: "report"})
-    check(status == 0 and done.get("accepted") is True, "post-restore: report mode")
+          "post-restore: with fail they keep the add-on stopped")
     status, out = run_action(export.sanity_check_main)
     found = {row["document"]: row["problems"] for row in json.loads(out)["problems"]}
     check(status == 1 and found.get(broken.pk) == ["original_missing"]

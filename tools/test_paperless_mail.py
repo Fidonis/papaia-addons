@@ -24,7 +24,7 @@ class Mail(unittest.TestCase):
     def test_the_env_decides_the_mail_server(self) -> None:
         paperless = self.services["paperless"]
         self.assertFalse([k for k in paperless["environment"] if k.startswith("PAPERLESS_EMAIL_")])
-        self.assertEqual(paperless["env_file"], [{"path": "./.env", "required": False}])
+        self.assertEqual(paperless["env_file"], ["./.env"])
 
     def test_the_relay_is_not_attached_where_it_cannot_reach_paperless(self) -> None:
         self.assertNotIn("smtp-relay", self.manifest["networks"]["attach"])

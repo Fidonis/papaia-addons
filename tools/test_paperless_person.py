@@ -233,12 +233,25 @@ class Export(unittest.TestCase):
         self.assertFalse(person.include_content({}))
         self.assertTrue(person.include_content({person.INCLUDE_ENV: "reviewed"}))
 
+    def test_interface_settings_by_allow_list_others_by_key(self) -> None:
+        leaves = dict(person._leaves({
+            "dark_mode": {"enabled": True}, "language": "de-de",
+            "object_list_sizes": {"tags": 50},
+            "permissions": {"default_owner": 7, "default_view_users": [3, 4]},
+            "custom_widget": {"note": "about someone"}}))
+        allowed = {k for k in leaves if k in person.UI_SETTINGS}
+        self.assertEqual(allowed, {"dark_mode.enabled", "language", "object_list_sizes"})
+        self.assertEqual(set(leaves) - allowed, {"permissions.default_owner",
+                                                 "permissions.default_view_users",
+                                                 "custom_widget.note"})
+
     def test_default_fields_carry_no_text_that_may_name_others(self) -> None:
         default = {f for fields in person.EXPORT_FIELDS.values() for f in fields}
         for field in ("title", "content", "note", "subject", "input_data", "slug",
                       "password", "refresh_token"):
             self.assertNotIn(field, default)
         self.assertNotIn("documents.document", person.EXPORT_FIELDS)
+        self.assertNotIn("documents.uisettings", person.EXPORT_FIELDS)
 
     def test_name_variants(self) -> None:
         self.assertEqual(person.name_variants("Erika", "Muster"), ["Erika Muster",

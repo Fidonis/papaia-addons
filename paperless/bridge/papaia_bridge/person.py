@@ -162,11 +162,11 @@ def reindex(document_ids) -> None:
 # person herself. Never a credential or a secret address (password hashes, mail passwords
 # and tokens, share link slugs), never the values of a change in the history, never text
 # that may quote documents or name others (titles, contents, note texts, mail subjects,
-# task inputs): those come only with a reviewed request (REVIEWED_FIELDS).
+# task inputs): those come only with a reviewed request (REVIEWED_FIELDS). The
+# interface settings only by UI_SETTINGS (ui_settings()).
 EXPORT_FIELDS = {
     "auth.user": ("username", "first_name", "last_name", "email", "date_joined",
                   "last_login", "is_active", "groups"),
-    "documents.uisettings": ("user", "settings"),
     "documents.savedview": ("owner", "name", "sort_field", "sort_reverse"),
     "documents.sharelink": ("owner", "document", "created", "expiration", "file_version"),
     "documents.sharelinkbundle": ("owner", "created", "expiration", "file_version",
@@ -201,6 +201,62 @@ def include_content(environ: dict | None = None) -> bool:
     """True only for the deliberate value `reviewed` (README, Requests of a person)."""
     value = (os.environ if environ is None else environ).get(INCLUDE_ENV, "")
     return value.strip().lower() == "reviewed"
+
+
+# The interface settings Paperless-ngx 3.5.1's web app writes (its SETTINGS_KEYS:
+# `general-settings:a:b-c` is stored at a.b_c), exported with their values. Defaults
+# for who may see or edit new documents name other accounts and are listed by key only,
+# like any key not in this list.
+UI_SETTINGS = frozenset({
+    "language", "attributes_sections_collapsed", "bulk_edit.apply_on_close",
+    "bulk_edit.confirmation_dialogs", "dark_mode.enabled", "dark_mode.thumb_inverted",
+    "dark_mode.use_system", "date_display.date_format", "date_display.date_locale",
+    "document_details.hidden_fields", "document_details.native_pdf_viewer",
+    "document_details.pdf_viewer_zoom_setting", "document_editing.auto_suggest",
+    "document_editing.default_edit_mode", "document_editing.overlay_thumbnail",
+    "document_editing.remove_inbox_tags", "document_editing.suggestion_source",
+    "documentListSize", "notes_enabled", "notifications.consumer_failed",
+    "notifications.consumer_success", "object_list_sizes",
+    "saved_views.dashboard_views_sort_order", "saved_views.dashboard_views_visible_ids",
+    "saved_views.sidebar_views_show_count", "saved_views.sidebar_views_sort_order",
+    "saved_views.sidebar_views_visible_ids", "saved_views.warn_on_unsaved_change",
+    "search.db_only", "search.more_link", "sidebar.hidden_items", "slim_sidebar",
+    "theme.color", "tour_complete", "update_checking.enabled",
+})
+
+
+def _leaves(value, prefix: str = ""):
+    """(dotted path, value) of every leaf of a settings object; a known path whose value
+    is an object (object_list_sizes) is one leaf."""
+    if isinstance(value, dict) and prefix not in UI_SETTINGS:
+        for key, inner in value.items():
+            yield from _leaves(inner, f"{prefix}.{key}" if prefix else str(key))
+    else:
+        yield prefix, value
+
+
+def ui_settings(user) -> list[dict]:
+    """The person's interface settings as one exporter row: values of UI_SETTINGS only;
+    every other key by its dotted name in `other_keys`."""
+    from documents.models import UiSettings
+
+    rows = []
+    for row in UiSettings.objects.filter(user=user).order_by("pk"):
+        kept: dict = {}
+        others = []
+        for path, value in _leaves(row.settings or {}):
+            if path in UI_SETTINGS:
+                node = kept
+                *parents, last = path.split(".")
+                for part in parents:
+                    node = node.setdefault(part, {})
+                node[last] = _plain(value)
+            elif path:
+                others.append(path)
+        rows.append({"model": "documents.uisettings", "pk": row.pk,
+                     "fields": {"user": user.pk, "settings": kept,
+                                "other_keys": sorted(others)}})
+    return rows
 
 
 def entries(queryset, label: str, reviewed: bool = False) -> list[dict]:
@@ -273,7 +329,6 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
         SavedView,
         ShareLink,
         ShareLinkBundle,
-        UiSettings,
     )
     from paperless_mail.models import MailAccount, MailRule, ProcessedMail
 
@@ -322,7 +377,7 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
         fields_of.setdefault(doc_id, []).append(field)
     manifest = (
         entries(type(user).objects.filter(pk=user.pk), "auth.user")
-        + entries(UiSettings.objects.filter(user=user), "documents.uisettings")
+        + ui_settings(user)
         + entries(SavedView.objects.filter(owner=user).order_by("pk"), "documents.savedview")
         + entries(ShareLink.global_objects.filter(owner=user).order_by("pk"),
                   "documents.sharelink")

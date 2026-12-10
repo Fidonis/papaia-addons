@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Paperless-ngx exports: exit export manifest.json and person export",
-  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the person's rows in the same shape, marked as a draft for a second person's review.",
+  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the person's own rows in the same shape (her documents with content and originals), and `needs_review` the documents of others she has a reference to, without content; marked as a draft for a second person's review.",
   "oneOf": [
     {
       "description": "Exit export: manifest.json of `document_exporter`.",
@@ -11,7 +11,7 @@
     {
       "description": "Person export (format papaia.paperless-person-export/1).",
       "type": "object",
-      "required": ["format", "review", "subject", "created_at", "manifest", "references", "originals", "originals_by_path", "counts"],
+      "required": ["format", "review", "subject", "created_at", "manifest", "needs_review", "originals", "originals_by_path", "counts"],
       "additionalProperties": false,
       "properties": {
         "format": {"const": "papaia.paperless-person-export/1"},
@@ -28,22 +28,35 @@
         },
         "subject": {
           "type": "object",
-          "required": ["found"],
+          "required": ["found", "matched_by"],
           "additionalProperties": false,
-          "properties": {"found": {"type": "boolean"}}
+          "properties": {
+            "found": {"type": "boolean"},
+            "matched_by": {"description": "How the account was found: by the sign-in subject, or by the user name the core passed (only when no account is linked to the subject).", "enum": ["sub", "username", null]}
+          }
         },
         "created_at": {"type": "string"},
         "manifest": {"type": "array", "items": {"$ref": "#/$defs/row"}},
-        "references": {
-          "description": "Why each document is part of the answer: owner, note, changed, candidate (the correspondent carries the person's name).",
-          "type": "object",
-          "patternProperties": {
-            "^[0-9]+$": {
-              "type": "array",
-              "items": {"enum": ["owner", "note", "changed", "candidate"]}
+        "needs_review": {
+          "description": "Documents the person does not own but has a reference to: she changed them, wrote a note on them, or (opt-in) their correspondent carries her name. References only: no content, no original, no note of anyone else. A second person decides whether more is handed out.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "title", "created", "reasons"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "title": {"type": "string"},
+              "created": {"type": ["string", "null"]},
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {"enum": ["changed", "note", "candidate"]}
+              },
+              "matched": {"const": "correspondent_name"}
             }
-          },
-          "additionalProperties": false
+          }
         },
         "originals": {
           "description": "Originals included as base64.",

@@ -772,25 +772,27 @@ exposes:
         - id: settings
           title: {de: "Persönliche Einstellungen", en: "Personal settings"}
           purpose:
-            de: "Oberflächeneinstellungen, gespeicherte Ansichten und Freigabelinks der Person; ihre E-Mail-Regeln und -Konten gehören ihr wie Dokumente."
-            en: "The person's interface settings, saved views and share links; their mail rules and mail accounts are owned like documents."
+            de: "Oberflächeneinstellungen, gespeicherte Ansichten und Freigabelinks der Person, ihre E-Mail-Konten, -Regeln und verarbeiteten E-Mails."
+            en: "The person's interface settings, saved views and share links, their mail accounts, mail rules and processed mails."
           legal_basis: {de: "Art. 6 Abs. 1 lit. b DSGVO", en: "Art. 6(1)(b) GDPR"}
           retention: {until: account_deleted}
           data_class: personal
-          # person-erase deletes them; mail rules and accounts are handed over
-          # by transfer-ownership first (switched off until enabled again).
+          # person-erase deletes them (share links for good). transfer-ownership
+          # never hands over the person's credentials: her rules are switched
+          # off; an account of hers that others' rules use goes over without
+          # password and tokens.
           erasure: person_erase
         - id: history
           title: {de: "Änderungsverlauf", en: "Change history"}
           purpose:
-            de: "Nachweis, wer ein Dokument oder seine Metadaten wann geändert hat."
-            en: "Evidence of who changed a document or its metadata, and when."
+            de: "Nachweis, wer ein Dokument oder seine Metadaten wann geändert hat, und die Aufgaben (Verarbeitungsläufe), die eine Person ausgelöst hat."
+            en: "Evidence of who changed a document or its metadata, and when, and the tasks (processing runs) a person started."
           legal_basis: {de: "Art. 6 Abs. 1 lit. c und f DSGVO", en: "Art. 6(1)(c) and (f) GDPR"}
           retention: {until: legal_obligation}
           data_class: personal
           # person-erase pseudonymises the entries the person caused (actor,
-          # mail and network address go; the change stays as evidence) and
-          # deletes the history of the notes it deletes.
+          # mail and network address go; the change stays as evidence),
+          # deletes the history of the notes it deletes and the person's tasks.
           erasure: person_erase
       secrets:
         - {kind: database, location: paperless-pgdata}

@@ -191,7 +191,7 @@ class WithCore(unittest.TestCase):
 
     def test_transfer_receipt_is_accepted(self) -> None:
         self.assertEqual(self.result["transfer"],
-                         {"module": "paperless", "transferred": 1, "halted": 0})
+                         {"module": "paperless", "transferred": 2, "halted": 2})
         self.assertEqual(self.result["transfer_rows"], [["ownership_transferred", None]])
 
     def test_erase_receipt_names_journal_entries_of_this_person(self) -> None:

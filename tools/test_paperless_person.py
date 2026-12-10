@@ -193,11 +193,15 @@ class Export(unittest.TestCase):
             Path(folder, "b.pdf").write_bytes(b"67890")
             docs = [mock.Mock(pk=1, filename="a.pdf"), mock.Mock(pk=2, filename="b.pdf"),
                     mock.Mock(pk=3, filename=None), mock.Mock(pk=4, filename="c.pdf")]
-            reasons = {1: {"owner"}, 2: {"candidate"}, 3: {"owner"}, 4: {"note"}}
-            inline, by_path = person.originals(docs, reasons, Path(folder), budget=6)
+            inline, by_path = person.originals(docs, Path(folder), budget=6)
         self.assertEqual([r["document"] for r in inline], [1])
         self.assertEqual([(r["document"], r["reason"]) for r in by_path],
-                         [(2, "budget"), (3, "missing")])
+                         [(2, "budget"), (3, "missing"), (4, "missing")])
+
+    def test_name_matching_is_off_unless_switched_on(self) -> None:
+        self.assertFalse(person.match_names({}))
+        self.assertFalse(person.match_names({person.MATCH_NAMES_ENV: "false"}))
+        self.assertTrue(person.match_names({person.MATCH_NAMES_ENV: "true"}))
 
     def test_name_variants(self) -> None:
         self.assertEqual(person.name_variants("Erika", "Muster"), ["Erika Muster",

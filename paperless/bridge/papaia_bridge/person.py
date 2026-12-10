@@ -3,41 +3,50 @@
 The core runs them for `papaia-ctl person export|erase` (contract generation 15) with
 PAPAIA_PERSON_SUB, PAPAIA_PERSON_OPERATION, PAPAIA_CORRELATION_ID and, for a transfer,
 PAPAIA_NEW_OWNER_SUB. The person is the Paperless account linked to the sign-in service
-under that `sub` (allauth social account, provider PROVIDER). Standard output carries
-the answer only; standard error carries counts and reason codes, never content.
+under that `sub` (allauth social account, provider PROVIDER). Only when no account is
+linked to the `sub`, and PAPAIA_PERSON_USERNAME names one, the account of that user name
+is taken, provided it is linked to no other `sub` (`find_user`); never by mail address.
+Standard output carries the answer only; standard error carries counts and reason codes,
+never content.
 
-person-export (Art. 15 and 20 GDPR): one JSON object of at most 100 MiB, marked as a
-DRAFT for a second person's review before anything reaches the person (Art. 15(4) GDPR:
-rights of others). Its `manifest` holds rows of Paperless' own exporter (`{model, pk,
-fields}`, the item shape of the exit export, schemas/paperless-export-1.json): the
-account, the person's settings, saved views, mail accounts and rules (no credential), the
-metadata of every document with a reference to the person (owned, annotated or changed by
-the person, and, flagged `candidate` under `references`, documents whose correspondent
-carries the person's name), the person's notes and the history the person caused (which
-fields, not their values). Originals of owned and candidate documents are included as
-base64 up to ORIGINALS_BUDGET; the rest are named by path below the media directory and
-SHA-256, for the reviewer to add.
+person-export (Art. 15 and 20 GDPR): one JSON object of at most 100 MiB. It holds what
+Paperless keeps of the person herself, as rows of Paperless' own exporter (`{model, pk,
+fields}`, the item shape of the exit export, schemas/paperless-export-1.json) under
+`manifest`: her account and groups, settings, saved views, share links (without their
+secret address), mail accounts (without credentials), mail rules and processed mails,
+her tasks, the documents she owns with their full metadata and content, her own notes,
+and the history she caused (which fields, not their values). Originals of her documents
+are included as base64 up to ORIGINALS_BUDGET; the rest are named by path below the media
+directory and SHA-256. A document she does not own but has a reference to (she changed
+it, she wrote a note on it, or, only with PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true, its
+correspondent carries her name) is listed under `needs_review` with its id, title, date
+and why it matched: no content, no original, no note of anyone else. Whoever reviews the
+request decides whether more of such a document is handed out (Art. 15(4) GDPR: rights of
+others). The answer is marked `review.state: draft`.
 
-transfer-ownership: hands every object the person owns to the new owner, who needs an
-active Paperless account (signed in once). Enabled mail rules would fetch mail on the
-new owner's behalf, so they are switched off and counted as `halted`, for the new owner
-and a second person to enable again. The transfer leaves a note (two references, no
-name) in the data volume for the erase that follows.
+transfer-ownership: hands what the person owns and others work with (documents, tags,
+correspondents, document types, storage paths, and workflows that assign new documents
+to her) to the new owner, who needs an active Paperless account (signed in once). Her
+mail accounts and rules are not handed over: they hold her credentials. Her enabled
+rules are switched off (`halted`) and erased with her. A mail account of hers that rules
+of other owners use is handed over without its password and tokens, and those rules are
+switched off too, until the new owner enters credentials. The transfer leaves a note
+(two references, no name) in the data volume for the erase that follows.
 
 person-erase: refuses (exit 3, nothing changed) while the person still owns objects that
-others work with: run transfer-ownership first. Otherwise it deletes the account with its
-sign-in links, tokens and multi-factor devices (`accounts`); the person's UI settings,
-saved views and share links (`settings`); the person's notes with their history entries,
+others work with, or a workflow assigns documents to her: run transfer-ownership first.
+Otherwise it deletes the account with its sign-in links, tokens and multi-factor devices
+(`accounts`); the person's UI settings, saved views, share links, mail accounts, mail
+rules and processed mails (`settings`); the person's notes with their history entries,
 except on documents whose retention date (retention.py) lies ahead (`notes`, kept until
-the latest such date); and it pseudonymises the change history the person caused: actor,
-mail address and network address go, the entries stay as evidence of changes to records
-(`history`). Kept notes lose their link to the account when the account goes. One
-`erase_subject` journal entry per category with changes,
-plus one `transfer_to:<reference>` entry when a transfer preceded it, all written and
-synced before the database commits. A second run finds no account and deletes nothing.
+the latest such date); her tasks, and it pseudonymises the change history the person
+caused: actor, mail address and network address go, the entries stay as evidence of
+changes to records (`history`). Kept notes lose their link to the account when the
+account goes. One `erase_subject` journal entry per category with changes, plus one
+`transfer_to:<reference>` entry when a transfer preceded it, all written and synced
+before the database commits. A second run finds no account and deletes nothing.
 
-erasure-replay (replay()): after a restore, applies every journal entry again: a
-restored account is handed over again where a transfer was journaled, then erased.
+erasure-replay (replay()): after a restore, applies the journal again.
 """
 
 from __future__ import annotations
@@ -57,6 +66,8 @@ PROVIDER = "keycloak"
 EXPORT_FORMAT = "papaia.paperless-person-export/1"
 MAX_OUTPUT = 100 * 1024 * 1024
 ORIGINALS_BUDGET = 64 * 1024 * 1024
+MATCH_NAMES_ENV = "PAPERLESS_PERSON_EXPORT_MATCH_NAMES"
+USERNAME_ENV = "PAPAIA_PERSON_USERNAME"
 # The ids of the manifest's storage categories, in order. A receipt names each exactly
 # once (tools/test_paperless_person.py holds this to the manifest).
 CATEGORIES = ("accounts", "documents", "notes", "settings", "history")
@@ -79,11 +90,24 @@ class Refused(RuntimeError):
         self.code = code
 
 
-def find_user(sub: str):
+def find_user(sub: str, environ: dict | None = None) -> tuple[object | None, str | None]:
+    """(account, how it was found: "sub" or "username") or (None, None)."""
     from allauth.socialaccount.models import SocialAccount
+    from django.contrib.auth.models import User
 
     link = SocialAccount.objects.select_related("user").filter(provider=PROVIDER, uid=sub).first()
-    return link.user if link else None
+    if link is not None:
+        return link.user, "sub"
+    name = (os.environ if environ is None else environ).get(USERNAME_ENV, "").strip()
+    if not name:
+        return None, None
+    user = User.objects.filter(username=name).first()
+    if user is None:
+        return None, None
+    # An account another sub signs in to is someone else's.
+    if SocialAccount.objects.filter(user=user, provider=PROVIDER).exclude(uid=sub).exists():
+        return None, None
+    return user, "username"
 
 
 def iso(value) -> str | None:
@@ -109,17 +133,24 @@ def reindex(document_ids) -> None:
 
 
 # The fields of each model the export carries: what Paperless keeps about the person or
-# her documents, never a credential (password hashes, mail passwords and tokens are left
-# out), and no value of a change in the history (it may name others; the reviewer can
-# add them from Paperless).
+# her documents. Never a credential or a secret address (password hashes, mail passwords
+# and tokens, share link slugs are left out), never the values of a change in the history
+# (they may name others), never a task's result (it may quote another document).
 EXPORT_FIELDS = {
     "auth.user": ("username", "first_name", "last_name", "email", "date_joined",
                   "last_login", "is_active", "groups"),
     "documents.uisettings": ("user", "settings"),
     "documents.savedview": ("owner", "name", "sort_field", "sort_reverse"),
+    "documents.sharelink": ("owner", "document", "created", "expiration", "file_version"),
+    "documents.sharelinkbundle": ("owner", "created", "expiration", "file_version",
+                                  "status"),
     "paperless_mail.mailaccount": ("owner", "name", "imap_server", "imap_port",
-                                   "imap_security", "username"),
+                                   "imap_security", "username", "account_type"),
     "paperless_mail.mailrule": ("owner", "name", "account", "enabled", "folder"),
+    "paperless_mail.processedmail": ("owner", "rule", "folder", "subject", "received",
+                                     "processed", "status"),
+    "documents.paperlesstask": ("owner", "task_type", "trigger_source", "status",
+                                "date_created", "date_done", "input_data"),
     "documents.document": ("owner", "title", "content", "created", "modified", "added",
                            "correspondent", "document_type", "storage_path", "tags",
                            "archive_serial_number", "mime_type", "checksum",
@@ -146,7 +177,7 @@ def _plain(value):
     if isinstance(value, (list, tuple)):
         return [_plain(v) for v in value]
     if isinstance(value, dict):
-        return {k: _plain(v) for k, v in value.items()}
+        return {str(k): _plain(v) for k, v in value.items()}
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return str(value)
@@ -159,92 +190,119 @@ def name_variants(first: str, last: str) -> list[str]:
     return sorted(name for name in names if len(name) >= 5)
 
 
-def export(sub: str, *, budget: int = ORIGINALS_BUDGET) -> dict:
-    """The answer of person-export: one JSON object. `manifest` holds the person's data
-    as rows of Paperless' exporter (`{model, pk, fields}`, files named by
-    `__exported_file_name__`), the item shape of the exit export's schema; `review`
-    marks the answer as a draft for a second person."""
+def match_names(environ: dict | None = None) -> bool:
+    value = (os.environ if environ is None else environ).get(MATCH_NAMES_ENV, "")
+    return value.strip().lower() in ("1", "true", "yes", "on")
+
+
+REVIEW_NOTE = (
+    "Draft. It holds what Paperless keeps of the person: her account, settings, mail "
+    "settings without credentials, her tasks, the documents she owns with content and "
+    "originals, her own notes and the history she caused. Documents of others she has a "
+    "reference to are listed under needs_review with id, title and date only. A second "
+    "person decides on them (Art. 15(4) GDPR) and adds the originals listed under "
+    "originals_by_path before anything is handed out."
+)
+
+
+def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = None) -> dict:
+    """The answer of person-export: one JSON object (see the module's description)."""
     from auditlog.models import LogEntry
     from django.conf import settings
     from django.db.models import Q
-    from documents.models import Document, Note, SavedView, UiSettings
-    from paperless_mail.models import MailAccount, MailRule
+    from documents.models import (
+        Document,
+        Note,
+        PaperlessTask,
+        SavedView,
+        ShareLink,
+        ShareLinkBundle,
+        UiSettings,
+    )
+    from paperless_mail.models import MailAccount, MailRule, ProcessedMail
 
-    user = find_user(sub)
+    user, matched_by = find_user(sub, environ)
     result: dict = {
         "format": EXPORT_FORMAT,
-        "review": {
-            "state": "draft",
-            "required": "four_eyes",
-            "note": (
-                "Draft. A second person checks it before anything reaches the person: "
-                "remove what names other persons or their secrets (Art. 15(4) GDPR), "
-                "decide on the documents listed with the reference 'candidate', and add "
-                "the originals listed under originals_by_path."
-            ),
-        },
-        "subject": {"found": user is not None},
+        "review": {"state": "draft", "required": "four_eyes", "note": REVIEW_NOTE},
+        "subject": {"found": user is not None, "matched_by": matched_by},
         "created_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
         "manifest": [],
-        "references": {},
+        "needs_review": [],
         "originals": [],
         "originals_by_path": [],
         "counts": {},
     }
     if user is None:
         return result
-    reasons: dict[int, set[str]] = {}
-    for doc_id in Document.global_objects.filter(owner=user).values_list("pk", flat=True):
-        reasons.setdefault(doc_id, set()).add("owner")
+    # Documents in the trash are hers too: they come back from it.
+    owned = Document.global_objects.filter(owner=user).order_by("pk")
+    owned_ids = set(owned.values_list("pk", flat=True))
     notes = Note.global_objects.filter(user=user).order_by("pk")
-    for doc_id in notes.values_list("document_id", flat=True):
-        reasons.setdefault(doc_id, set()).add("note")
     history = LogEntry.objects.filter(actor=user).order_by("timestamp", "pk")
+    others: dict[int, set[str]] = {}
+    for doc_id in notes.values_list("document_id", flat=True):
+        if doc_id not in owned_ids:
+            others.setdefault(doc_id, set()).add("note")
     for model, obj in history.values_list("content_type__model", "object_id"):
-        if model == "document" and obj:
-            reasons.setdefault(int(obj), set()).add("changed")
-    names = name_variants(user.first_name, user.last_name)
+        if model == "document" and obj and int(obj) not in owned_ids:
+            others.setdefault(int(obj), set()).add("changed")
+    names = name_variants(user.first_name, user.last_name) if match_names(environ) else []
     if names:
         query = Q()
         for name in names:
             query |= Q(correspondent__name__iexact=name)
-        for doc_id in Document.global_objects.filter(query).values_list("pk", flat=True):
-            reasons.setdefault(doc_id, set()).add("candidate")
-    documents = Document.global_objects.filter(pk__in=reasons).order_by("pk")
+        for doc_id in Document.global_objects.filter(query).exclude(owner=user).values_list(
+                "pk", flat=True):
+            others.setdefault(doc_id, set()).add("candidate")
     manifest = (
         entries(type(user).objects.filter(pk=user.pk), "auth.user")
         + entries(UiSettings.objects.filter(user=user), "documents.uisettings")
         + entries(SavedView.objects.filter(owner=user).order_by("pk"), "documents.savedview")
+        + entries(ShareLink.global_objects.filter(owner=user).order_by("pk"),
+                  "documents.sharelink")
+        + entries(ShareLinkBundle.objects.filter(owner=user).order_by("pk"),
+                  "documents.sharelinkbundle")
         + entries(MailAccount.objects.filter(owner=user).order_by("pk"),
                   "paperless_mail.mailaccount")
         + entries(MailRule.objects.filter(owner=user).order_by("pk"), "paperless_mail.mailrule")
-        + entries(documents, "documents.document")
+        + entries(ProcessedMail.objects.filter(owner=user).order_by("pk"),
+                  "paperless_mail.processedmail")
+        + entries(PaperlessTask.objects.filter(owner=user).order_by("pk"),
+                  "documents.paperlesstask")
+        + entries(owned, "documents.document")
         + entries(notes, "documents.note")
         + entries(history, "auditlog.logentry")
     )
-    docs = list(documents)
-    inline, by_path = originals(docs, reasons, Path(settings.ORIGINALS_DIR), budget)
+    docs = list(owned)
+    inline, by_path = originals(docs, Path(settings.ORIGINALS_DIR), budget)
     files = {row["document"]: row["path"] for row in inline + by_path if row.get("path")}
     for row in manifest:
         if row["model"] == "documents.document" and row["pk"] in files:
             row["__exported_file_name__"] = files[row["pk"]]
+    review = []
+    for doc in Document.global_objects.filter(pk__in=others).order_by("pk"):
+        reasons = sorted(others[doc.pk])
+        item = {"document": doc.pk, "title": doc.title, "created": iso(doc.created),
+                "reasons": reasons}
+        if "candidate" in reasons:
+            item["matched"] = "correspondent_name"
+        review.append(item)
     result["manifest"] = manifest
-    result["references"] = {str(doc): sorted(why) for doc, why in sorted(reasons.items())}
+    result["needs_review"] = review
     result["originals"] = inline
     result["originals_by_path"] = by_path
     result["counts"] = {"documents": len(docs), "notes": notes.count(),
-                        "history": history.count(), "originals_inline": len(inline),
-                        "originals_by_path": len(by_path)}
+                        "history": history.count(), "needs_review": len(review),
+                        "originals_inline": len(inline), "originals_by_path": len(by_path)}
     return result
 
 
-def originals(documents, reasons: dict, folder: Path, budget: int) -> tuple[list, list]:
-    """(inline, by path) rows of the originals of owned and candidate documents: inline
+def originals(documents, folder: Path, budget: int) -> tuple[list, list]:
+    """(inline, by path) rows of the originals of `documents` (the person's own): inline
     as base64 while the sum stays within `budget`, the rest by path and SHA-256."""
     inline, by_path, used = [], [], 0
     for doc in documents:
-        if not reasons[doc.pk] & {"owner", "candidate"}:
-            continue
         path = folder / (doc.filename or "")
         if not doc.filename or not path.is_file():
             by_path.append({"document": doc.pk, "path": None, "sha256": None,
@@ -292,41 +350,61 @@ def export_main(sub: str, correlation: str, out=None) -> int:
 # ── transfer ────────────────────────────────────────────────────────────────
 
 
-OWNED_MODELS = (
+# What the person owns and others work with: handed over, and erase refuses while any is
+# left. Mail accounts and rules are hers (credentials) and are erased with her.
+HANDED = (
     ("documents", "Document"), ("documents", "Tag"), ("documents", "Correspondent"),
-    ("documents", "DocumentType"), ("documents", "StoragePath"), ("documents", "ShareLink"),
-    ("documents", "ShareLinkBundle"), ("paperless_mail", "MailAccount"),
-    ("paperless_mail", "MailRule"),
+    ("documents", "DocumentType"), ("documents", "StoragePath"),
 )
-# Owned objects others work with: erase refuses while the person has any.
-SHARED = ("Document", "Tag", "Correspondent", "DocumentType", "StoragePath",
-          "MailAccount", "MailRule")
 
 
 def _models():
     from django.apps import apps
 
-    return [(name, apps.get_model(app, name)) for app, name in OWNED_MODELS]
+    return [(name, apps.get_model(app, name)) for app, name in HANDED]
 
 
 def _manager(model):
     return getattr(model, "global_objects", model.objects)
 
 
-def owned_counts(user) -> dict[str, int]:
-    return {name: _manager(model).filter(owner=user).count() for name, model in _models()}
+def _shared_mail_accounts(user):
+    """The ids of the person's mail accounts that rules of other owners use."""
+    from paperless_mail.models import MailAccount, MailRule
+
+    others = MailRule.objects.exclude(owner=user).values_list("account_id", flat=True)
+    return list(MailAccount.objects.filter(owner=user, pk__in=others).values_list(
+        "pk", flat=True))
+
+
+def blocking(user) -> dict[str, int]:
+    """What erase refuses for: objects others work with, by kind."""
+    from documents.models import WorkflowAction
+
+    found = {name: _manager(model).filter(owner=user).count() for name, model in _models()}
+    found["WorkflowAction"] = WorkflowAction.objects.filter(assign_owner=user).count()
+    found["MailAccount used by others"] = len(_shared_mail_accounts(user))
+    return {name: n for name, n in found.items() if n}
 
 
 def hand_over(user, new_owner) -> tuple[int, int, list[int]]:
     """(objects handed over, mail rules halted, document ids) from `user` to `new_owner`."""
-    from documents.models import Document
-    from paperless_mail.models import MailRule
+    from documents.models import Document, WorkflowAction
+    from paperless_mail.models import MailAccount, MailRule
 
     doc_ids = list(Document.global_objects.filter(owner=user).values_list("pk", flat=True))
     halted = MailRule.objects.filter(owner=user, enabled=True).update(enabled=False)
+    shared = _shared_mail_accounts(user)
     transferred = 0
+    if shared:
+        halted += MailRule.objects.filter(account_id__in=shared, enabled=True).exclude(
+            owner=user).update(enabled=False)
+        transferred += MailAccount.objects.filter(pk__in=shared).update(
+            owner=new_owner, password="", refresh_token=None, expiration=None)
     for _name, model in _models():
         transferred += _manager(model).filter(owner=user).update(owner=new_owner)
+    transferred += WorkflowAction.objects.filter(assign_owner=user).update(
+        assign_owner=new_owner)
     return transferred, halted, doc_ids
 
 
@@ -356,10 +434,10 @@ def transfer(sub: str, new_sub: str, key: bytes | None) -> dict:
 
     if not new_sub or new_sub == sub:
         raise Refused("PAPAIA_NEW_OWNER_SUB is missing or names the same person", 2)
-    new_owner = find_user(new_sub)
+    new_owner, _how = find_user(new_sub, {})
     if new_owner is None or not new_owner.is_active:
         raise Refused("the new owner has no active Paperless account (sign in once first)", 4)
-    user = find_user(sub)
+    user, _how = find_user(sub)
     if user is None:
         return {"transferred": 0, "halted": 0}
     with transaction.atomic(), disable_auditlog():
@@ -404,28 +482,50 @@ def split(notes: list, kept: dict) -> dict:
     }
 
 
+def _hard_delete(queryset) -> int:
+    """Delete the rows for good (a soft-delete model's `delete` only marks them); the
+    number of rows of the model itself."""
+    count = queryset.count()
+    if hasattr(queryset, "hard_delete"):
+        queryset.hard_delete()
+    else:
+        queryset.delete()
+    return count
+
+
 def apply_erase(user, plan: dict) -> dict[str, int]:
     """Carry out `plan` and delete the account; counts per category. Paperless' own
-    history is off meanwhile: it would copy the deleted notes into new history rows."""
+    history is off meanwhile: it would copy the deleted rows into new history rows."""
     from auditlog.context import disable_auditlog
     from auditlog.models import LogEntry
     from django.contrib.contenttypes.models import ContentType
-    from documents.models import Note, SavedView, ShareLink, ShareLinkBundle, UiSettings
+    from documents.models import (
+        Note,
+        PaperlessTask,
+        SavedView,
+        ShareLink,
+        ShareLinkBundle,
+        UiSettings,
+    )
+    from paperless_mail.models import MailAccount, MailRule, ProcessedMail
 
     counts = dict.fromkeys(CATEGORIES, 0)
     with disable_auditlog():
-        for note in Note.global_objects.filter(pk__in=plan["notes_delete"]):
-            note.hard_delete()
-            counts["notes"] += 1
+        counts["notes"] = _hard_delete(Note.global_objects.filter(pk__in=plan["notes_delete"]))
         # The history of a deleted note holds its text, whoever wrote the entry.
         LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(Note),
                                 object_pk__in=[str(pk) for pk in plan["notes_delete"]]).delete()
         counts["history"] = LogEntry.objects.filter(pk__in=plan["history"]).update(
             actor=None, actor_email=None, remote_addr=None, remote_port=None)
-        for model in (UiSettings, SavedView, ShareLink, ShareLinkBundle):
-            field = "user" if model is UiSettings else "owner"
-            counts["settings"] += model.objects.filter(**{field: user}).delete()[1].get(
-                model._meta.label, 0)
+        counts["history"] += _hard_delete(PaperlessTask.objects.filter(owner=user))
+        counts["settings"] += _hard_delete(UiSettings.objects.filter(user=user))
+        counts["settings"] += _hard_delete(SavedView.objects.filter(owner=user))
+        counts["settings"] += _hard_delete(ShareLink.global_objects.filter(owner=user))
+        counts["settings"] += _hard_delete(ShareLinkBundle.objects.filter(owner=user))
+        # Processed mails go with their rules (CASCADE); counted before, their own too.
+        counts["settings"] += _hard_delete(ProcessedMail.objects.filter(owner=user))
+        counts["settings"] += _hard_delete(MailRule.objects.filter(owner=user))
+        counts["settings"] += _hard_delete(MailAccount.objects.filter(owner=user))
         user.delete()
     counts["accounts"] = 1
     return counts
@@ -448,15 +548,16 @@ def erase(sub: str, key: bytes | None, journal_fd: int | None,
           today: _dt.date | None = None) -> dict:
     from django.db import transaction
 
-    user = find_user(sub)
+    user, _how = find_user(sub)
     if user is None:
         return receipt({}, {}, [])
     if key is None or journal_fd is None:
         raise Refused("erasure key or journal not mounted; nothing was erased", 5)
-    blocking = {name: n for name, n in owned_counts(user).items() if name in SHARED and n}
-    if blocking:
-        raise Refused("the person still owns objects; run transfer-ownership first: "
-                      + ", ".join(f"{name} {n}" for name, n in sorted(blocking.items())))
+    found = blocking(user)
+    if found:
+        raise Refused("the person still owns objects others work with; run "
+                      "transfer-ownership first: "
+                      + ", ".join(f"{name} {n}" for name, n in sorted(found.items())))
     subject = journal.subject_ref(key, sub)
     target = noted_transfer(key, sub)
     with transaction.atomic():
@@ -469,11 +570,11 @@ def erase(sub: str, key: bytes | None, journal_fd: int | None,
                              "person_erase"))
         # Written and synced before the commit: a commit that fails leaves an entry the
         # next replay applies, never a deletion without an entry.
-        entries = journal.Journal(journal_fd).append(items)
+        written = journal.Journal(journal_fd).append(items)
     if target:
         (transfers_dir() / f"{subject}.json").unlink(missing_ok=True)
     reindex(plan["documents"])
-    return receipt(counts, plan, entries)
+    return receipt(counts, plan, written)
 
 
 def erase_main(sub: str, key, journal_fd, correlation: str) -> int:
@@ -533,7 +634,7 @@ def replay(key: bytes, journal_fd: int) -> dict:
             user = by_subject.get(subject)
             if user is None:
                 continue
-            if any(n for name, n in owned_counts(user).items() if name in SHARED):
+            if blocking(user):
                 target = by_subject.get(subjects[subject] or "")
                 if target is None or not target.is_active:
                     raise Refused(

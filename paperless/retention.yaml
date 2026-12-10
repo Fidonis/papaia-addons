@@ -1,0 +1,17 @@
+# Retention table of the paperless add-on (README, Retention dates).
+#
+# One period per Paperless document type: the document type's id (Paperless:
+# Document types, the number in the address of the type) and the number of
+# whole years, 1 to 200. A document of a listed type gets "Retain until" =
+# 31 December of the year it was created, plus the years, when it is filed.
+# A date that is set is never changed. The same file serves the MCP server's
+# deletion check (PAPERLESS_RETENTION_TABLE of paperless-mcp-rbac).
+#
+# An add-on update replaces this file: keep your table outside the add-on
+# directory and point PAPERLESS_RETENTION_TABLE_FILE at it.
+#
+# Examples only, not legal advice; confirm every period for your own records.
+#
+# document_types:
+#   12: 10   # booking records
+#   7: 6     # business letters

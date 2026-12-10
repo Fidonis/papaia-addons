@@ -1,0 +1,6 @@
+#!/bin/sh
+# Paperless' post-consume script (PAPERLESS_POST_CONSUME_SCRIPT): fills the
+# retention date of a document just filed from the operator's retention table
+# (papaia_bridge/retention.py). It runs after Paperless stored the document and
+# always exits 0; a date it could not set is set by the bridge job `retention`.
+PYTHONPATH=/opt/papaia-bridge PYTHONDONTWRITEBYTECODE=1 exec python3 -m papaia_bridge.retention

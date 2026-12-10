@@ -98,6 +98,11 @@ services:
       # username assigned during the user's initial OIDC web login. Only the
       # MCP server's requests carry it past paperless-gate; the gate clears it
       # on every other request.
+      # Fills the retention date of a document just filed (bridge/post-consume);
+      # an operator's own script replaces it (README, Retention dates).
+      PAPERLESS_POST_CONSUME_SCRIPT:           ${PAPERLESS_POST_CONSUME_SCRIPT:-/opt/papaia-bridge/post-consume}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PAPERLESS_ENABLE_HTTP_REMOTE_USER:       "true"
       PAPERLESS_ENABLE_HTTP_REMOTE_USER_API:   "true"
       PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME:  "HTTP_X_PAPAIA_REMOTE_USER"
@@ -158,6 +163,14 @@ services:
       - ${MEDIA_DIRECTORY:-./data/media}:/usr/src/paperless/media
       - ${EXPORT_DIRECTORY:-./data/export}:/usr/src/paperless/export
       - ${CONSUME_DIRECTORY:-./data/consume}:/usr/src/paperless/consume
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
     networks:
       - papaia-paperless-net
       # The only member besides each converter: Paperless calls them, nothing
@@ -262,6 +275,8 @@ services:
   #  - exports the archive every PAPERLESS_EXPORT_INTERVAL_HOURS (off unless
   #    set) into EXPORT_DIRECTORY/paperless-export, one mirrored copy with
   #    checksums and version file beside it;
+  #  - creates the retention date field and fills missing dates daily while
+  #    the retention table lists document types (bridge/papaia_bridge/retention.py);
   #  - runs Paperless' sanity check every PAPERLESS_SANITY_INTERVAL_HOURS
   #    (off unless set).
   #  It never serves a port. Its health turns bad when a task fails, so the
@@ -307,6 +322,11 @@ services:
       - type: bind
         source: ./bridge
         target: /opt/papaia-bridge
+        read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
         read_only: true
       - paperless-data:/usr/src/paperless/data
       # Read by the export and the sanity check. Writable only because Paperless'
@@ -373,6 +393,11 @@ services:
         source: ./bridge
         target: /opt/papaia-bridge
         read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
       - paperless-data:/usr/src/paperless/data
       # Read by the action sanity-check; nothing is written.
       - type: bind
@@ -435,6 +460,11 @@ services:
       - type: bind
         source: ./bridge
         target: /opt/papaia-bridge
+        read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
         read_only: true
       # Notes and the search index (it holds note texts) change here.
       - paperless-data:/usr/src/paperless/data
@@ -524,6 +554,10 @@ services:
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}
+      # Read by paperless-mcp-rbac from the release after 0.2.1 on (deletion
+      # refused while a retention date lies ahead); 0.2.1 ignores both.
+      PAPERLESS_RETENTION_FIELD:    ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:    /etc/papaia/retention.yaml
       PAPERLESS_USERNAME_CLAIM:     ${PAPERLESS_MCP_USERNAME_CLAIM:-preferred_username}
       PAPERLESS_HTTP_TIMEOUT:       ${PAPERLESS_MCP_HTTP_TIMEOUT:-30}
       PAPERLESS_MAX_DOWNLOAD_BYTES: ${PAPERLESS_MCP_MAX_DOWNLOAD_BYTES:-10485760}
@@ -544,6 +578,10 @@ services:
       - type: volume
         source: paperless-gate-mcp
         target: /run/papaia/secrets/paperless-gate
+        read_only: true
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
         read_only: true
     networks:
       - papaia-paperless-net

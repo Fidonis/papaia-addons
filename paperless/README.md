@@ -691,37 +691,58 @@ health check; its log lines name tasks, counts and reason codes, never content.
 |---|---|---|
 | `groups` | at start (again every 5 minutes until it succeeded) | creates the missing groups of `PAPERLESS_BOOTSTRAP_GROUPS` without permissions; one `papaia.audit/1` row per created group. A malformed list creates nothing and turns the service unhealthy. |
 | `export` | every `PAPERLESS_EXPORT_INTERVAL_HOURS` (default `0`, off); a failed run again after an hour | Paperless' `document_exporter` into `EXPORT_DIRECTORY` (see [Scheduled export](#scheduled-export)) |
+| `retention-field` | at start (again every 5 minutes until it succeeded) | creates the date field **Retain until** when it is missing, also without a table, and reads the retention table; a malformed table turns the service unhealthy with the reason (`bad_retention_table`) |
 | `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `0`, off: an upgrade starts nothing new); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; its findings are reported by the health check but never turn the service unhealthy |
-| `retention` | at start and daily, only while `PAPERLESS_RETENTION_RULES` is set | fills the retention date of documents of the listed types that have none (see [Retention dates](#retention-dates)); a malformed table turns the service unhealthy |
+| `retention` | at start and daily, only while the retention table lists document types | the repair pass: fills the retention date of documents of the listed types that have none (see [Retention dates](#retention-dates)) |
 
 ### Retention dates
 
 Each document can carry a retention date in the date custom field **Retain until**
-(another name with `PAPERLESS_RETENTION_FIELD`). People see, filter and change it in
-Paperless like any custom field. The person actions read it: notes on a document whose
-date lies ahead stay until that date when a person is erased (receipt `kept`,
-`legal_obligation`).
+(another name with `PAPERLESS_RETENTION_FIELD`). The bridge jobs create the field at
+every start when it is missing. People see, filter and change it in Paperless like any
+custom field. The person actions read it: notes on a document whose date lies ahead stay
+until that date when a person is erased (receipt `kept`, `legal_obligation`).
 
-The operator's table `PAPERLESS_RETENTION_RULES` in the add-on's `.env` fills the field:
-one rule per document type, `<document type>=<years>`, separated by `;`. A document of a
-listed type that has no date gets 31 December of the year of its creation date plus the
-years. The job never changes a date that is set, so a person's correction stays, and it
-deletes nothing when a date has passed: the field shows what may go, people decide.
-Without rules the job does nothing and no field is created; the field can also be created
-by hand in Paperless (type Date, the name above).
+The operator's **retention table** fills it. It is a YAML file, by default the add-on's
+`retention.yaml` (commented examples only, so no date is filled), mounted read-only into
+Paperless, the bridge services and the MCP server; another file with
+`PAPERLESS_RETENTION_TABLE_FILE`. An add-on update replaces the shipped file, so keep
+your table outside the add-on directory and point the variable at it:
 
-```dotenv
+```yaml
 # Examples only, not legal advice: which documents a business must keep, and how long,
 # depends on its country, its legal form and the content of the document. Agree the
 # table with whoever advises you on tax and records (in Germany, for example, § 147 AO
 # and § 257 HGB name periods of 6, 8 and 10 years).
-PAPERLESS_RETENTION_RULES=Invoice=8;Business letter=6
+document_types:
+  12: 10   # booking records (Paperless document type id: whole years, 1 to 200)
+  7: 6     # business letters
 ```
 
-Names are matched to Paperless' document types without regard to case; a rule naming a
-type that does not exist is counted (`unknown_types` in the job's health), not an error.
-Changing a rule later fills only documents without a date: to recompute existing dates,
-clear the field on those documents in Paperless.
+The keys are the ids of Paperless' document types (the number in the address of a type
+in Paperless). A key given twice, a key that is not an id, a period outside 1 to 200 or
+any other top-level key is refused: the start task `retention-field` fails with the
+reason and no date is filled until the table is fixed.
+
+- **On filing.** Paperless runs the add-on's post-consume script
+  (`bridge/post-consume`, set as `PAPERLESS_POST_CONSUME_SCRIPT`) after it stored a new
+  document, from any source (upload, consume folder, mail). A document of a listed type
+  gets 31 December of the year of its creation date plus the years. The script never
+  fails the consumption; a date it could not set is set by the repair pass. An
+  operator's own `PAPERLESS_POST_CONSUME_SCRIPT` in the `.env` replaces the add-on's; call
+  `/opt/papaia-bridge/post-consume` from it to keep the dates.
+- **Repair pass.** The bridge job `retention` fills, once after start and then daily, the
+  date of every document of a listed type that has none (also one whose type was set
+  later).
+- **Never lowered.** A date that is set is never changed: a person's correction stays,
+  and a changed table applies to documents filed afterwards. To recompute existing
+  dates, clear the field on those documents in Paperless.
+- **Nothing is deleted** when a date has passed: the field shows what may go, people
+  decide.
+- **The MCP server** reads the same file and field (`PAPERLESS_RETENTION_TABLE`,
+  `PAPERLESS_RETENTION_FIELD`) from paperless-mcp-rbac's release after 0.2.1 on and then
+  refuses `delete_document` while a document's date lies ahead. The add-on pins 0.2.1,
+  which ignores both; the wiring takes effect with the version bump of the MCP image.
 
 ### Scheduled export
 
@@ -781,7 +802,7 @@ not Docker health checks.
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
 | `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`) |
-| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, a malformed setting); the reason, e.g. `export: insufficient_space`, is the check's output (`docker inspect`). Findings of the sanity check are printed as `reported: sanity: sanity_errors` and keep it healthy |
+| `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, a malformed setting or retention table); the reason, e.g. `export: insufficient_space`, is the check's output (`docker inspect`). Findings of the sanity check are printed as `reported: sanity: sanity_errors` and keep it healthy |
 
 ---
 

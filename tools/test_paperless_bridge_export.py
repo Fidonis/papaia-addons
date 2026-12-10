@@ -252,7 +252,7 @@ class Scheduling(Base):
         # An upgrade changes nothing that runs: both are opt-in.
         os.environ.pop(export.EXPORT_ENV, None)
         os.environ.pop(export.SANITY_ENV, None)
-        self.assertEqual(self.names(), ["groups"])
+        self.assertEqual(self.names(), ["groups", "retention-field"])
         os.environ[export.SANITY_ENV] = "168"
         sanity = next(t for t in jobs.tasks() if t.name == "sanity")
         self.assertFalse(sanity.due(0, 167 * 3600))
@@ -268,7 +268,7 @@ class Scheduling(Base):
     def test_a_bad_interval_fails_only_its_task(self) -> None:
         os.environ[export.EXPORT_ENV] = "daily"
         task_list = jobs.tasks()
-        self.assertEqual([t.name for t in task_list], ["groups", "export"])
+        self.assertEqual([t.name for t in task_list], ["groups", "retention-field", "export"])
         clock = Clock()
         bad = next(t for t in task_list if t.name == "export")
         with contextlib.redirect_stderr(io.StringIO()):

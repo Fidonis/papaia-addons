@@ -10,9 +10,10 @@ migrated the database.
   `retry_seconds`. Their last success is read back from what they wrote, so a restart
   does not run them again early.
 
-Tasks of this release: `groups` (start), `export` and `sanity` (periodic, each off
-unless its interval is set, export.py),
-`retention` (daily while PAPERLESS_RETENTION_RULES is set, retention.py).
+Tasks of this release: `groups` and `retention-field` (start: the retention date field
+exists and the retention table can be read, retention.py), `export` and `sanity`
+(periodic, each off unless its interval is set, export.py), `retention` (the daily repair
+pass while the retention table lists document types).
 
 Each run is recorded in the state file that the health check reads (state.py). A sanity
 check that finds errors is recorded and reported, but never turns the health bad.
@@ -87,7 +88,8 @@ def tasks(current: dict | None = None) -> list[Task]:
     """The tasks of this release, in the order they run. A malformed interval is a
     failed task of its own, so the others still run."""
     current = {} if current is None else current
-    found = [Task("groups", bootstrap_groups)]
+    found = [Task("groups", bootstrap_groups),
+             Task("retention-field", retention.ensure_field_task)]
     # A failed export is tried again after an hour; a check that found errors once a
     # day (the errors stay until someone repairs them, and the check reads every file).
     for name, env, default, run, last, retry in (
@@ -106,14 +108,15 @@ def tasks(current: dict | None = None) -> list[Task]:
             found.append(Task(name, run, due=export.every(hours), last_success=last(),
                               retry_seconds=retry))
     try:
-        if retention.parse_rules(os.environ.get(retention.RULES_ENV)):
-            # Once after start, then daily; each run only fills missing dates.
-            found.append(Task("retention", retention.apply,
-                              due=export.every(RETENTION_HOURS),
-                              retry_seconds=PERIODIC_RETRY_SECONDS))
-    except retention.RulesError as exc:
-        message = str(exc)
-        found.append(Task("retention", lambda message=message: _bad_rules(message)))
+        listed = bool(retention.load_table())
+    except retention.TableError:
+        # The start task `retention-field` reports it.
+        listed = False
+    if listed:
+        # Once after start, then daily; each run only fills missing dates.
+        found.append(Task("retention", retention.apply,
+                          due=export.every(RETENTION_HOURS),
+                          retry_seconds=PERIODIC_RETRY_SECONDS))
     checking = any(task.name == "sanity" and task.due for task in found)
     if checking and export.last_sanity().get("has_error"):
         # Reported from before the restart, until the next check says otherwise.
@@ -123,10 +126,6 @@ def tasks(current: dict | None = None) -> list[Task]:
 
 def _raise(message: str) -> dict:
     raise export.JobError("bad_interval", message)
-
-
-def _bad_rules(message: str) -> dict:
-    raise export.JobError("bad_retention_rules", message)
 
 
 class Stop(Exception):

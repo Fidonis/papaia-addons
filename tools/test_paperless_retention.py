@@ -1,17 +1,23 @@
 """Checks of the retention table and date of the paperless add-on (paperless/bridge:
 retention.py, the job `retention`); run with `python -m unittest discover -s tools`.
 
-Filling the field in a database runs in the live test of the E2E plan.
+Creating the field and filling dates in Paperless' database runs in
+tools/test_paperless_bridge_orm_live.py.
 """
 
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
+import io
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ADDON = REPO_ROOT / "paperless"
@@ -20,25 +26,79 @@ sys.path.insert(0, str(ADDON / "bridge"))
 from papaia_bridge import jobs, retention
 
 
-class Rules(unittest.TestCase):
-    def test_empty_is_no_rule(self) -> None:
-        for text in (None, "", " ; ;"):
-            self.assertEqual(retention.parse_rules(text), {})
+class Table(unittest.TestCase):
+    """The format of paperless-mcp-rbac's PAPERLESS_RETENTION_TABLE: one file for both."""
 
-    def test_types_and_years(self) -> None:
-        self.assertEqual(retention.parse_rules(" Rechnung = 10 ;Geschäftsbrief=6;"),
-                         {"Rechnung": 10, "Geschäftsbrief": 6})
+    def test_empty_tables(self) -> None:
+        for text in ("", "# comments only\n", "document_types:\n", "document_types: {}\n"):
+            self.assertEqual(retention.parse_table(text), {})
 
-    def test_malformed_rules_name_the_position_not_the_value(self) -> None:
-        for text in ("Rechnung", "Rechnung=", "Rechnung=0", "Rechnung=101", "=5",
-                     "Rechnung=ten", "Rechnung=1;rechnung=2", "A\x01=3"):
-            with self.assertRaises(retention.RulesError) as caught:
-                retention.parse_rules(text)
-            self.assertNotIn("Rechnung", str(caught.exception))
+    def test_type_ids_and_years(self) -> None:
+        self.assertEqual(retention.parse_table("document_types:\n  12: 10\n  '7': 6\n"),
+                         {12: 10, 7: 6})
 
-    def test_at_most_a_hundred_rules(self) -> None:
-        with self.assertRaises(retention.RulesError):
-            retention.parse_rules(";".join(f"T{i}=1" for i in range(101)))
+    def test_malformed_tables_are_refused(self) -> None:
+        for text in ("document_types: [1, 2]\n", "other: {}\n", "document_types:\n  x: 3\n",
+                     "document_types:\n  0: 3\n", "document_types:\n  4: 0\n",
+                     "document_types:\n  4: 201\n", "document_types:\n  4: true\n",
+                     "document_types:\n  4: 2.5\n", "document_types:\n  4: 3\n  4: 5\n",
+                     "document_types:\n  4: 3\n  '4': 5\n", "[: not yaml"):
+            with self.subTest(text=text), self.assertRaises(retention.TableError):
+                retention.parse_table(text)
+
+    def test_a_missing_file_is_an_empty_table_a_bad_one_names_the_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "retention.yaml")
+            self.assertEqual(retention.load_table(path), {})
+            path.write_text("document_types:\n  4: 300\n")
+            with self.assertRaises(retention.TableError) as caught:
+                retention.load_table(path)
+            self.assertIn(str(path), str(caught.exception))
+
+    def test_the_shipped_table_is_empty(self) -> None:
+        self.assertEqual(retention.load_table(ADDON / "retention.yaml"), {})
+
+    def test_the_table_is_mounted_read_only_where_both_read_it(self) -> None:
+        services = yaml.safe_load((ADDON / "docker-compose.yml").read_text(
+            encoding="utf-8"))["services"]
+        for name in ("paperless", "paperless-bridge-jobs", "paperless-bridge-actions",
+                     "paperless-bridge-lifecycle"):
+            with self.subTest(service=name):
+                mounts = {m["target"]: m for m in services[name]["volumes"]
+                          if isinstance(m, dict)}
+                table = mounts[retention.TABLE_PATH]
+                self.assertEqual(table["source"],
+                                 "${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}")
+                self.assertIs(table["read_only"], True)
+                if name == "paperless":
+                    self.assertEqual(services[name]["environment"][retention.TABLE_ENV],
+                                     retention.TABLE_PATH)
+        mcp = services["paperless-mcp"]
+        self.assertEqual(mcp["environment"][retention.TABLE_ENV], retention.TABLE_PATH)
+        self.assertEqual(mcp["environment"][retention.FIELD_ENV],
+                         "${PAPERLESS_RETENTION_FIELD:-Retain until}")
+
+    def test_filing_runs_the_post_consume_script(self) -> None:
+        services = yaml.safe_load((ADDON / "docker-compose.yml").read_text(
+            encoding="utf-8"))["services"]
+        env = services["paperless"]["environment"]
+        self.assertEqual(env["PAPERLESS_POST_CONSUME_SCRIPT"],
+                         "${PAPERLESS_POST_CONSUME_SCRIPT:-/opt/papaia-bridge/post-consume}")
+        script = ADDON / "bridge" / "post-consume"
+        self.assertTrue(os.access(script, os.X_OK))
+        self.assertIn("papaia_bridge.retention", script.read_text(encoding="utf-8"))
+
+    def test_the_post_consume_script_never_fails_the_consumption(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "retention.yaml")
+            path.write_text("document_types:\n  4: 300\n")
+            with mock.patch.object(retention, "TABLE_PATH", str(path)), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(retention.post_consume_main({"DOCUMENT_ID": "5"}), 0)
+            self.assertIn("retention_not_filed", err.getvalue())
+            path.write_text("# empty\n")
+            with mock.patch.object(retention, "TABLE_PATH", str(path)):
+                self.assertEqual(retention.post_consume_main({}), 0)
 
     def test_until_is_the_end_of_the_year_plus_the_years(self) -> None:
         self.assertEqual(retention.until(_dt.date(2026, 3, 4), 10), _dt.date(2036, 12, 31))
@@ -56,26 +116,38 @@ class Rules(unittest.TestCase):
 
 
 class Job(unittest.TestCase):
-    def names(self, env: dict) -> list[str]:
-        with mock.patch.dict(os.environ, env, clear=False):
-            return [task.name for task in jobs.tasks()]
+    def tasks(self, table: str | None):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "retention.yaml")
+            if table is not None:
+                path.write_text(table)
+            with mock.patch.object(retention, "TABLE_PATH", str(path)):
+                return jobs.tasks(), path
 
-    def test_no_rules_no_task(self) -> None:
-        self.assertNotIn("retention", self.names({retention.RULES_ENV: ""}))
+    def test_the_field_is_a_start_task_even_without_a_table(self) -> None:
+        found, _ = self.tasks(None)
+        names = [task.name for task in found]
+        self.assertIn("retention-field", names)
+        self.assertNotIn("retention", names)
 
-    def test_rules_make_a_daily_task(self) -> None:
-        with mock.patch.dict(os.environ, {retention.RULES_ENV: "Rechnung=10"}):
-            (task,) = [t for t in jobs.tasks() if t.name == "retention"]
+    def test_a_table_with_types_makes_a_daily_repair_pass(self) -> None:
+        found, _ = self.tasks("document_types:\n  12: 10\n")
+        (task,) = [t for t in found if t.name == "retention"]
         self.assertTrue(task.due(None, 0))
         self.assertFalse(task.due(0, 23 * 3600))
         self.assertTrue(task.due(0, 24 * 3600))
 
-    def test_bad_rules_fail_their_own_task(self) -> None:
-        with mock.patch.dict(os.environ, {retention.RULES_ENV: "Rechnung"}):
-            (task,) = [t for t in jobs.tasks() if t.name == "retention"]
-        with self.assertRaises(Exception) as caught:
-            task.run()
-        self.assertEqual(caught.exception.reason, "bad_retention_rules")
+    def test_a_bad_table_fails_the_start_task_with_a_clear_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "retention.yaml")
+            path.write_text("document_types:\n  12: 0\n")
+            with mock.patch.object(retention, "TABLE_PATH", str(path)):
+                names = [t.name for t in jobs.tasks()]
+                with self.assertRaises(retention.TableError) as caught:
+                    retention.ensure_field_task({})
+        self.assertNotIn("retention", names)
+        self.assertEqual(caught.exception.reason, "bad_retention_table")
+        self.assertIn("1 to 200", str(caught.exception))
 
 
 if __name__ == "__main__":

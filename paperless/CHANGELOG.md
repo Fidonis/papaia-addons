@@ -5,6 +5,85 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [Unreleased]
+
+### Added
+- **Health checks for every service.** `paperless` (the sign-in page, without
+  following the redirect to the identity provider), `paperless-gate` (a
+  loopback-only route `/__gate/health`), `paperless-broker`, `paperless-db`,
+  `paperless-tika`, the relay and the bridge jobs; Paperless starts once its
+  database and broker are healthy (README, Health).
+- **Bridge jobs** (`paperless-bridge-jobs`, the add-on's package
+  `papaia_bridge` in the Paperless image): create the groups of
+  `PAPERLESS_BOOTSTRAP_GROUPS` that are missing; export the archive with
+  Paperless' own exporter on a schedule (`PAPERLESS_EXPORT_INTERVAL_HOURS`,
+  off by default) with checksums and a version file; run Paperless' sanity
+  check on a schedule (`PAPERLESS_SANITY_INTERVAL_HOURS`, off by default).
+- **Retention dates.** The date custom field "Retain until" is created at
+  start; the operator's table `retention.yaml` (document type id: years, the
+  format of paperless-mcp-rbac's `PAPERLESS_RETENTION_TABLE`) fills it when a
+  document is filed and in a daily repair pass. A date is never changed or
+  lowered, nothing is deleted. The same table and field are passed to the MCP
+  server for its deletion check once its image is raised past 0.2.1.
+- **Event `document.added`** on the catalog entry `paperless.documents`,
+  delivered signed to papaia Flow by the relay `paperless-bridge` (profile
+  `events`, off by default) after the action `events-setup`.
+- **Requests of a person** (contract generation 15): `person-export` (the
+  person's own data in full, documents of others as references for a
+  second person's review), `transfer-ownership` and `person-erase` with an
+  erasure journal and receipt.
+- **Restore** (contract generation 14): `erasure-replay` applies the erasure
+  journal again in order; `post-restore` rebuilds the search index,
+  retrains the classifier and runs the sanity check, and fails on errors.
+- Action `sanity-check`: the sanity check's counts and, per document, its id
+  and problem codes.
+- **Language-model features** of Paperless reach the core's model gateway
+  (`papaia-chat`, `papaia-embed`) on their own network, off by default.
+- Records of processing for accounts, documents, notes, settings and
+  history; OCR language prompt offering `deu+eng`; optional file name
+  format settings.
+- README: outgoing mail, outbound traffic and how to limit it, an external
+  reverse proxy and identity provider, backup scope, platform integration.
+
+### Changed
+- The bridge services get named settings only, never the administrator's
+  password or a client secret.
+- With `AUTH_PROVIDER=external_oidc` the gate stays healthy while no name
+  list exists.
+- Paperless runs the add-on's post-consume script
+  (`/opt/papaia-bridge/post-consume`) unless the `.env` sets
+  `PAPERLESS_POST_CONSUME_SCRIPT`.
+
+### Fixed
+- `papaia-ctl addon install` lists the images without the add-on's `.env`.
+- Gotenberg's Chromium gets a writable home, so HTML and mail conversion
+  work with a read-only root file system.
+- The Keycloak client `paperless` accepts the sign-out redirect to
+  Paperless (`post.logout.redirect.uris: +`).
+
+### Upgrade notes
+- **Sign-out (existing installations).** The client file is imported on
+  install only. Add `+` under *Clients → paperless → Settings → Logout
+  settings → Valid post logout redirect URIs*, or run
+  `kcadm.sh update clients/<id> -r papaia -s 'attributes."post.logout.redirect.uris"=+'`.
+  Without it, sign-out ends on Keycloak's error page as before.
+- **Nothing new runs by default.** The scheduled export, the scheduled
+  sanity check and the relay stay off until their settings are set; the
+  bridge jobs only create missing groups and the empty retention field.
+- **Own post-consume script.** If the `.env` sets
+  `PAPERLESS_POST_CONSUME_SCRIPT`, it keeps running instead of the add-on's;
+  call `/opt/papaia-bridge/post-consume` from it to fill retention dates on
+  filing.
+- **Retention table.** Keep it outside the add-on directory (an update
+  replaces the shipped `retention.yaml`) and set
+  `PAPERLESS_RETENTION_TABLE_FILE`.
+- **Events.** After `COMPOSE_PROFILES=events` and the settings, run
+  `papaia-ctl addon run paperless events-setup`; run it again after an
+  upgrade, so the workflow sends `added` and event ids stay unique across
+  restores.
+- **Restore.** `post-restore` now fails when the sanity check finds errors;
+  `PAPERLESS_POST_RESTORE_SANITY=report` accepts an archive as it is.
+
 ## [3.0.0] - 2026-12-06
 
 ### Added

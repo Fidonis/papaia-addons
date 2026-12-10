@@ -64,7 +64,6 @@ operator has to do by hand are listed under `### Upgrade notes`.
   index, classifier, file names and history from the same `.env`.
 
 ### Fixed
-- `papaia-ctl addon install` lists the images without the add-on's `.env`.
 - Gotenberg's Chromium gets a writable home, so HTML and mail conversion
   work with a read-only root file system.
 - The Keycloak client `paperless` accepts the sign-out redirect to

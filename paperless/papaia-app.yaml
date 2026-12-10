@@ -740,12 +740,14 @@ exposes:
           legal_basis: {de: "Art. 6 Abs. 1 lit. b und f DSGVO", en: "Art. 6(1)(b) and (f) GDPR"}
           retention: {until: account_deleted}
           data_class: personal
-          # The action person-erase deletes the account with its settings,
-          # sign-in links, tokens, saved views and share links.
+          # The action person-erase deletes the account with its sign-in
+          # links, tokens and multi-factor devices.
           erasure: person_erase
         - id: documents
           title: {de: "Dokumente", en: "Documents"}
-          purpose: {de: "Ablage und Suche von Dokumenten", en: "Filing and searching documents"}
+          purpose:
+            de: "Ablage und Suche von Dokumenten. Suchindex, Klassifikator und, wenn die Sprachmodell-Funktionen an sind, Einbettungen in paperless-data sind aus den Dokumenten abgeleitet und folgen ihnen."
+            en: "Filing and searching documents. The search index, the classifier and, when the language-model features are on, the embeddings in paperless-data are derived from the documents and follow them."
           legal_basis:
             de: "Art. 6 Abs. 1 lit. b, c und f DSGVO"
             en: "Art. 6(1)(b), (c) and (f) GDPR"
@@ -767,16 +769,28 @@ exposes:
           # person-erase deletes the person's notes; on a document whose
           # retention date lies ahead they stay until then (receipt: kept).
           erasure: person_erase
+        - id: settings
+          title: {de: "Persönliche Einstellungen", en: "Personal settings"}
+          purpose:
+            de: "Oberflächeneinstellungen, gespeicherte Ansichten und Freigabelinks der Person; ihre E-Mail-Regeln und -Konten gehören ihr wie Dokumente."
+            en: "The person's interface settings, saved views and share links; their mail rules and mail accounts are owned like documents."
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b DSGVO", en: "Art. 6(1)(b) GDPR"}
+          retention: {until: account_deleted}
+          data_class: personal
+          # person-erase deletes them; mail rules and accounts are handed over
+          # by transfer-ownership first (switched off until enabled again).
+          erasure: person_erase
         - id: history
           title: {de: "Änderungsverlauf", en: "Change history"}
           purpose:
-            de: "Nachvollziehbarkeit, wer ein Dokument oder seine Metadaten wann geändert hat."
-            en: "Tracing who changed a document or its metadata, and when."
+            de: "Nachweis, wer ein Dokument oder seine Metadaten wann geändert hat."
+            en: "Evidence of who changed a document or its metadata, and when."
           legal_basis: {de: "Art. 6 Abs. 1 lit. c und f DSGVO", en: "Art. 6(1)(c) and (f) GDPR"}
           retention: {until: legal_obligation}
           data_class: personal
-          # person-erase deletes the entries the person caused; on a document
-          # whose retention date lies ahead they stay until then (receipt: kept).
+          # person-erase pseudonymises the entries the person caused (actor,
+          # mail and network address go; the change stays as evidence) and
+          # deletes the history of the notes it deletes.
           erasure: person_erase
       secrets:
         - {kind: database, location: paperless-pgdata}

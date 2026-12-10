@@ -495,7 +495,7 @@ class PaperlessTests(unittest.TestCase):
         self.assertEqual(
             {c["id"]: c["erasure"] for c in entry["storage"]["categories"]},
             {"accounts": "person_erase", "documents": "on_request", "notes": "person_erase",
-             "history": "person_erase"},
+             "settings": "person_erase", "history": "person_erase"},
         )
         # Documents are not erased with the person: transfer-ownership hands them
         # to a new owner, and the retention rule keeps them.

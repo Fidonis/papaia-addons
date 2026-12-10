@@ -26,10 +26,13 @@ name) in the data volume for the erase that follows.
 
 person-erase: refuses (exit 3, nothing changed) while the person still owns objects that
 others work with: run transfer-ownership first. Otherwise it deletes the account with its
-settings, sign-in links, tokens, saved views and share links; the person's notes, except
-on documents whose retention date (retention.py) lies ahead; and the document history
-the person caused, except on such documents. What is kept loses its link to the account
-when the account goes. One `erase_subject` journal entry per category with deletions,
+sign-in links, tokens and multi-factor devices (`accounts`); the person's UI settings,
+saved views and share links (`settings`); the person's notes with their history entries,
+except on documents whose retention date (retention.py) lies ahead (`notes`, kept until
+the latest such date); and it pseudonymises the change history the person caused: actor,
+mail address and network address go, the entries stay as evidence of changes to records
+(`history`). Kept notes lose their link to the account when the account goes. One
+`erase_subject` journal entry per category with changes,
 plus one `transfer_to:<reference>` entry when a transfer preceded it, all written and
 synced before the database commits. A second run finds no account and deletes nothing.
 
@@ -56,7 +59,7 @@ MAX_OUTPUT = 100 * 1024 * 1024
 ORIGINALS_BUDGET = 64 * 1024 * 1024
 # The ids of the manifest's storage categories, in order. A receipt names each exactly
 # once (tools/test_paperless_person.py holds this to the manifest).
-CATEGORIES = ("accounts", "documents", "notes", "history")
+CATEGORIES = ("accounts", "documents", "notes", "settings", "history")
 WRITER = "paperless-bridge-lifecycle"
 TRANSFER_PREFIX = "transfer_to:"
 _REF = re.compile(r"\A[0-9a-f]{64}\Z")
@@ -385,43 +388,44 @@ def plan_erase(user, today: _dt.date | None = None) -> dict:
     from documents.models import Note
 
     notes = list(Note.global_objects.filter(user=user).values_list("pk", "document_id"))
-    history = [(pk, int(obj) if model == "document" and obj else None) for pk, model, obj
-               in LogEntry.objects.filter(actor=user).values_list(
-                   "pk", "content_type__model", "object_id")]
-    doc_ids = {doc for _pk, doc in notes} | {doc for _pk, doc in history if doc}
-    kept = retention.future(retention.dates_for(doc_ids), today)
-    return split(notes, history, kept)
+    kept = retention.future(retention.dates_for({doc for _pk, doc in notes}), today)
+    plan = split(notes, kept)
+    plan["history"] = list(LogEntry.objects.filter(actor=user).values_list("pk", flat=True))
+    return plan
 
 
-def split(notes: list, history: list, kept: dict) -> dict:
-    """The plan from (note id, document id) and (history id, document id or None) pairs
-    and the retention dates ahead (`kept`, document id -> date)."""
+def split(notes: list, kept: dict) -> dict:
+    """The plan from (note id, document id) pairs and the retention dates ahead (`kept`,
+    document id -> date)."""
     return {
         "notes_delete": [pk for pk, doc in notes if doc not in kept],
         "notes_until": max((kept[doc] for _pk, doc in notes if doc in kept), default=None),
-        "history_delete": [pk for pk, doc in history if doc not in kept],
-        "history_until": max((kept[doc] for _pk, doc in history if doc in kept),
-                             default=None),
         "documents": sorted({doc for _pk, doc in notes}),
     }
 
 
 def apply_erase(user, plan: dict) -> dict[str, int]:
-    """Delete what `plan` names and the account; counts per category. Paperless' own
+    """Carry out `plan` and delete the account; counts per category. Paperless' own
     history is off meanwhile: it would copy the deleted notes into new history rows."""
     from auditlog.context import disable_auditlog
     from auditlog.models import LogEntry
-    from documents.models import Note, SavedView, ShareLink, ShareLinkBundle
+    from django.contrib.contenttypes.models import ContentType
+    from documents.models import Note, SavedView, ShareLink, ShareLinkBundle, UiSettings
 
     counts = dict.fromkeys(CATEGORIES, 0)
     with disable_auditlog():
         for note in Note.global_objects.filter(pk__in=plan["notes_delete"]):
             note.hard_delete()
             counts["notes"] += 1
-        counts["history"] = LogEntry.objects.filter(pk__in=plan["history_delete"]).delete()[0]
-        SavedView.objects.filter(owner=user).delete()
-        ShareLink.objects.filter(owner=user).delete()
-        ShareLinkBundle.objects.filter(owner=user).delete()
+        # The history of a deleted note holds its text, whoever wrote the entry.
+        LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(Note),
+                                object_pk__in=[str(pk) for pk in plan["notes_delete"]]).delete()
+        counts["history"] = LogEntry.objects.filter(pk__in=plan["history"]).update(
+            actor=None, actor_email=None, remote_addr=None, remote_port=None)
+        for model in (UiSettings, SavedView, ShareLink, ShareLinkBundle):
+            field = "user" if model is UiSettings else "owner"
+            counts["settings"] += model.objects.filter(**{field: user}).delete()[1].get(
+                model._meta.label, 0)
         user.delete()
     counts["accounts"] = 1
     return counts

@@ -129,13 +129,13 @@ class Key(unittest.TestCase):
 
 class Receipt(unittest.TestCase):
     def test_every_category_once_done_or_kept(self) -> None:
-        plan = person.split([(1, 10), (2, 11)], [(5, 10), (6, None)],
-                            {10: _dt.date(2031, 12, 31)})
+        plan = person.split([(1, 10), (2, 11)], {10: _dt.date(2031, 12, 31)})
         self.assertEqual(plan["notes_delete"], [2])
-        self.assertEqual(plan["history_delete"], [6])
+        self.assertEqual(plan["documents"], [10, 11])
         entry = journal.Entry("8a1f0000-0000-4000-8000-000000000000", 7, "erase_subject",
                               "notes", "ab" * 32, "2026-12-10T00:00:00.000Z", "person_erase")
-        result = person.receipt({"accounts": 1, "notes": 1, "history": 1}, plan, [entry])
+        result = person.receipt({"accounts": 1, "notes": 1, "settings": 2, "history": 1},
+                                plan, [entry])
         self.assertEqual(set(result), {"categories", "journal"})
         self.assertEqual([r["id"] for r in result["categories"]], list(person.CATEGORIES))
         rows = {r["id"]: r for r in result["categories"]}
@@ -143,7 +143,8 @@ class Receipt(unittest.TestCase):
         self.assertEqual(rows["documents"], {"id": "documents", "state": "done", "deleted": 0})
         self.assertEqual(rows["notes"], {"id": "notes", "state": "kept", "until": "2031-12-31",
                                          "reason": "legal_obligation"})
-        self.assertEqual(rows["history"]["state"], "kept")
+        self.assertEqual(rows["settings"], {"id": "settings", "state": "done", "deleted": 2})
+        self.assertEqual(rows["history"], {"id": "history", "state": "done", "deleted": 1})
         self.assertEqual(result["journal"], [{"id": entry.id, "seq": 7}])
 
     def test_a_person_without_an_account_is_all_done_with_nothing(self) -> None:

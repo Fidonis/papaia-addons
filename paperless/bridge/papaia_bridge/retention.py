@@ -3,8 +3,8 @@
 A custom field of Paperless itself (name in PAPERLESS_RETENTION_FIELD), so people see,
 filter and change it in Paperless. Two users of it:
 
-- The person actions (person.py) keep what belongs to a document whose date lies ahead
-  (its notes, its history) and report it as kept until that date (`legal_obligation`).
+- The person actions (person.py) keep the notes on a document whose date lies ahead and
+  report them as kept until that date (`legal_obligation`).
 - The bridge job `retention` (jobs.py) fills the field from the operator's table
   PAPERLESS_RETENTION_RULES, one rule per document type: `<document type>=<years>`,
   separated by `;`. A document of a listed type without a date gets the 31 December of

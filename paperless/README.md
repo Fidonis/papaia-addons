@@ -490,7 +490,7 @@ and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
 |---|---|
 | `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. Its `manifest` holds the person's data as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account, settings, saved views, mail accounts and rules (no password), the metadata of every document with a reference to the person, notes, and the history the person caused (fields, not values). `references` says why each document is there (owned, annotated, changed, or `candidate`: its correspondent carries the person's name). Originals of owned and candidate documents are included up to 64 MiB and named on their row by `__exported_file_name__`; the rest are listed by path below `MEDIA_DIRECTORY` with their SHA-256. `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
 | `transfer-ownership` | Hands every object the person owns (documents, tags, correspondents, document types, storage paths, share links, mail accounts and rules) to the new owner, who must have signed in to Paperless once. Enabled mail rules are switched off and reported as `halted`. |
-| `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects. Otherwise deletes the account and what hangs on it, the person's notes and the history entries the person caused, writes one journal entry per category, and prints the receipt. On a document whose retention date lies ahead, notes and history stay until that date (`kept`, `legal_obligation`). A second run deletes nothing. |
+| `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects. Otherwise deletes the account with sign-in links, tokens and multi-factor devices, the person's settings, saved views and share links, and the person's notes with their history; pseudonymises the change history the person caused; writes one journal entry per category, and prints the receipt. Notes on a document whose retention date lies ahead stay until that date (`kept`, `legal_obligation`). A second run changes nothing. |
 
 **The export is a draft.** It is marked `review.state: draft` and `review.required:
 four_eyes`: a second person reads it before anything reaches the person, removes what
@@ -499,7 +499,7 @@ documents and adds the originals listed under `originals_by_path`. Nothing in th
 releases it. The core packs the answer into the encrypted archive of the request.
 
 **Erasure journal.** Each entry names the person only by `HMAC-SHA256(erasure-hmac, sub)`
-and the category (`accounts`, `notes`, `history`); a transfer before the erase adds an
+and the category (`accounts`, `notes`, `settings`, `history`); a transfer before the erase adds an
 entry `transfer_to:<reference of the new owner>`. The entries are written and synced
 before the database commits. The core binds the journal file into the service; without
 the key or the journal, `person-erase` refuses (exit 5).
@@ -517,7 +517,7 @@ runs again at the next start; both steps are safe to repeat.
 
 | Action | What it does |
 |---|---|
-| `erasure-replay` | Applies the add-on's erasure journal again: every person erased after the restored point is erased again (account, notes, history, as `person-erase`). An account that owns objects again is first handed to the new owner its journaled transfer names. It prints one `erasure_replayed` row with the counts by kind on standard output. |
+| `erasure-replay` | Applies the add-on's erasure journal again: every person erased after the restored point is erased again, as by `person-erase`. An account that owns objects again is first handed to the new owner its journaled transfer names. It prints one `erasure_replayed` row with the counts by kind on standard output. |
 | `post-restore` | Runs Paperless' sanity check once (read-only) and keeps its counts for the health of `paperless-bridge-jobs`; errors are reported, not fatal. |
 
 `erasure-replay` refuses (exit 3, nothing changed) when a restored account that was
@@ -546,9 +546,9 @@ health check; its log lines name tasks, counts and reason codes, never content.
 
 Each document can carry a retention date in the date custom field **Retain until**
 (another name with `PAPERLESS_RETENTION_FIELD`). People see, filter and change it in
-Paperless like any custom field. The person actions read it: notes and history of a
-document whose date lies ahead stay until that date when a person is erased (receipt
-`kept`, `legal_obligation`).
+Paperless like any custom field. The person actions read it: notes on a document whose
+date lies ahead stay until that date when a person is erased (receipt `kept`,
+`legal_obligation`).
 
 The operator's table `PAPERLESS_RETENTION_RULES` in the add-on's `.env` fills the field:
 one rule per document type, `<document type>=<years>`, separated by `;`. A document of a
@@ -788,10 +788,11 @@ a model that is cleared only up to a lower class cannot call these operations.
 
 | Category | Data class | Kept until | Erasure |
 |---|---|---|---|
-| Accounts (created at the first SSO login) | `personal` | the person is erased | `person-erase`, with settings, sign-in links, tokens, saved views and share links |
-| Documents | `professional_secret` | the operator's retention rule | on request: `transfer-ownership` hands them to a new owner before the person is erased; they stay under the retention rule |
-| Notes | `professional_secret` | as their document | `person-erase`; kept until the retention date of their document when it lies ahead |
-| Change history | `personal` | as their document | `person-erase` deletes the entries the person caused; kept until the retention date of their document when it lies ahead |
+| Accounts (created at the first SSO login) | `personal` | the person is erased | `person-erase`, with sign-in links, tokens and multi-factor devices |
+| Documents (with the search index, classifier and embeddings derived from them in `paperless-data`) | `professional_secret` | the operator's retention rule | on request: `transfer-ownership` hands them to a new owner before the person is erased; they stay under the retention rule |
+| Notes | `professional_secret` | as their document | `person-erase`, with their history entries; kept until the retention date of their document when it lies ahead |
+| Personal settings (interface settings, saved views, share links; mail rules and accounts are owned like documents) | `personal` | the person is erased | `person-erase`; mail rules and accounts are handed over by `transfer-ownership` first |
+| Change history | `personal` | the operator's retention rule (evidence of changes to records) | `person-erase` pseudonymises the entries the person caused: actor, mail and network address go, the change stays |
 
 | Volume | Backup |
 |---|---|

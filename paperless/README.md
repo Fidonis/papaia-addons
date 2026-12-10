@@ -640,32 +640,48 @@ together by a second person after review:
    and decide what of it is data about the person and what would disclose others: a
    document about her is handed out (possibly redacted); one merely filed or touched by
    her usually is not, the reference says that it exists.
-2. To hand out documents of `needs_review` in full, release them for this request. As
-   root on the host, in `$PAPAIA_CONFIG_DIR/security/paperless-export-release/` (made
-   empty at the first start; mounted read-only into `paperless-bridge-lifecycle`):
+2. To hand out documents of `needs_review` in full, file a new export request for her
+   (`papaia-ctl person export ...`, confirmed in the manager as usual) and note the request
+   id it prints. Release the documents for that request, as root on the host, in
+   `$PAPAIA_CONFIG_DIR/security/paperless-export-release/` (mounted read-only into
+   `paperless-bridge-lifecycle`; Compose creates the directory, root-owned, 0755, at the
+   first action if it is missing). The file must be a regular file readable by others
+   (0644), not a symbolic link:
 
    ```bash
    SUB=<the person's sub, as `papaia-ctl person find` shows it>
+   REQUEST=<the request id of the new export request>
    HASH=$(printf %s "$SUB" | sha256sum | cut -d' ' -f1)
-   sudo tee "$PAPAIA_CONFIG_DIR/security/paperless-export-release/$HASH.json" >/dev/null <<EOF
+   DIR="$PAPAIA_CONFIG_DIR/security/paperless-export-release"
+   sudo install -d -m 0755 "$DIR"
+   sudo tee "$DIR/$HASH.json" >/dev/null <<EOF
    {"format": "papaia.paperless-export-release/1", "subject_sha256": "$HASH",
-    "document_ids": [12, 31], "reviewed_by": "<reviewer>",
+    "request_id": "$REQUEST", "document_ids": [12, 31], "reviewed_by": "<reviewer>",
     "reviewed_at": "$(date -Iseconds)", "expires_at": "$(date -Iseconds -d '+2 days')"}
    EOF
+   sudo chmod 0644 "$DIR/$HASH.json"
    ```
 
-   Then run the export request again (`papaia-ctl person export ...`). Only the listed
-   documents that are linked to her (in her `needs_review`) come with title, content,
-   custom field values, original (up to 64 MiB inline, named by `__exported_file_name__`;
-   the rest under `originals_by_path` by path below `MEDIA_DIRECTORY` with SHA-256) and
-   her note texts on them; nothing else changes. The answer says `review.content:
-   released` and records the release under `review.release` (ids, reviewer, times); the
-   audit row of the export names the ids and the reviewer too.
-3. **The release is used once.** After the successful export the add-on records its use
-   in Paperless' data volume (`papaia-bridge/export-releases-used/`); the same file is
-   ignored from then on (the mount is read-only, so the file stays: delete it). A
-   release that has expired (at most 30 days after `reviewed_at`), was used, names
-   another person or is malformed is ignored: the export is the default one, with a
+   Then run that request (`papaia-ctl person run <request>`). Only the listed documents
+   that are linked to her (in her `needs_review`) come with title, content, custom field
+   values, original (up to 64 MiB inline, named by `__exported_file_name__`; the rest
+   under `originals_by_path` by path below `MEDIA_DIRECTORY` with SHA-256) and her note
+   texts on them; nothing else changes. The answer says `review.content: released` and
+   records the release under `review.release` (request id, ids, reviewer, times); it is
+   part of the request's archive. The add-on's own audit row of the export (standard
+   error of the action, in the container log) names them too; the core's audit row of
+   the call records only the size of the answer (core 1.12.0).
+3. **Delete the release file right after the export** (`sudo rm "$DIR/$HASH.json"`).
+   The release is used once: the
+   export claims it before it reads anything (an exclusive record in Paperless' data
+   volume, `papaia-bridge/export-releases-used/`; of two exports at the same time only
+   one gets it), gives the claim back if it fails before its answer is written, and
+   marks it used once the answer is written. Whether the core then wrote the archive the
+   add-on does not learn: if the request ends `partial`, file a new request and a new
+   release. A restore of the data volume removes the records, but the release still
+   names its request, which the core runs only once. A release that is not for this
+   request or person, has expired (at most 7 days after `reviewed_at`), was used, is a
+   symbolic link or is malformed is ignored: the export is the default one, with a
    warning on standard error and `review.release: {state: ignored, reason}`.
 4. Anything else decided for handing out (an original over the size limit) is
    downloaded from Paperless and added to the answer by hand.

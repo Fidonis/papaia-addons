@@ -32,10 +32,11 @@
               "oneOf": [
                 {
                   "type": "object",
-                  "required": ["state", "document_ids", "not_linked", "reviewed_by", "reviewed_at", "expires_at"],
+                  "required": ["state", "request_id", "document_ids", "not_linked", "reviewed_by", "reviewed_at", "expires_at"],
                   "additionalProperties": false,
                   "properties": {
                     "state": {"const": "used"},
+                    "request_id": {"description": "The core's request the release names (its correlation id).", "type": "string"},
                     "document_ids": {"type": "array", "items": {"type": "integer"}},
                     "not_linked": {"description": "Released ids that are not linked to the person; never included.", "type": "integer", "minimum": 0},
                     "reviewed_by": {"type": "string"},
@@ -49,7 +50,7 @@
                   "additionalProperties": false,
                   "properties": {
                     "state": {"const": "ignored"},
-                    "reason": {"enum": ["malformed", "expired", "used", "other_subject", "unreadable"]}
+                    "reason": {"enum": ["malformed", "expired", "used", "other_subject", "other_request", "symlink", "unreadable"]}
                   }
                 }
               ]

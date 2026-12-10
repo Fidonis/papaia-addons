@@ -461,53 +461,107 @@ class PostRestore(unittest.TestCase):
         self.assertNotIn("accepted", done)
 
 
+REQUEST = "0b9e2c55-6a8f-4d3e-9c1a-2f7b8e4d6a10"
+
+
+def _claim_once(args) -> str:
+    """One export's claim in its own process (test of the exclusive record)."""
+    folder, data, now = args
+    try:
+        found = release.find("sub-a", REQUEST, Path(data), Path(folder), now)
+        release.claim(found, Path(data), now)
+    except release.Ignored as exc:
+        return exc.reason
+    return "claimed"
+
+
 class Release(unittest.TestCase):
     NOW = _dt.datetime(2026, 12, 10, 12, 0, tzinfo=_dt.UTC)
 
     def raw(self, sub="sub-a", **changes) -> bytes:
         data = {"format": release.FORMAT, "subject_sha256": release.subject_hash(sub),
-                "document_ids": [3, 1, 3], "reviewed_by": "Rita Review",
-                "reviewed_at": "2026-12-10T09:00:00+01:00",
+                "request_id": REQUEST, "document_ids": [3, 1, 3],
+                "reviewed_by": "Rita Review", "reviewed_at": "2026-12-10T09:00:00+01:00",
                 "expires_at": "2026-12-11T09:00:00+01:00"}
         data.update(changes)
         return json.dumps(data).encode()
 
     def test_a_valid_release(self) -> None:
-        found = release.parse(self.raw(), "sub-a", self.NOW)
+        found = release.parse(self.raw(), "sub-a", REQUEST, self.NOW)
         self.assertEqual((found.document_ids, found.reviewed_by), ((1, 3), "Rita Review"))
+        # The core's id with or without hyphens (log.correlation_id() keeps either form).
+        release.parse(self.raw(), "sub-a", REQUEST.replace("-", ""), self.NOW)
 
     def test_ignored_with_a_reason(self) -> None:
         cases = {
-            "other_subject": (self.raw(sub="sub-b"), "sub-a"),
-            "expired": (self.raw(expires_at="2026-12-10T12:00:00+00:00"), "sub-a"),
-            "malformed": (self.raw(document_ids=[]), "sub-a"),
+            "other_subject": (self.raw(sub="sub-b"), REQUEST),
+            "other_request": (self.raw(), "1b9e2c55-6a8f-4d3e-9c1a-2f7b8e4d6a10"),
+            "expired": (self.raw(expires_at="2026-12-10T12:00:00+00:00"), REQUEST),
+            "malformed": (self.raw(document_ids=[]), REQUEST),
         }
-        for reason, (raw, sub) in cases.items():
+        for reason, (raw, request) in cases.items():
             with self.subTest(reason=reason), self.assertRaises(release.Ignored) as caught:
-                release.parse(raw, sub, self.NOW)
+                release.parse(raw, "sub-a", request, self.NOW)
             self.assertEqual(caught.exception.reason, reason)
-        for bad in ({"expires_at": "2027-02-10T09:00:00+01:00"},  # longer than MAX_DAYS
+        with self.assertRaises(release.Ignored) as caught:
+            release.parse(self.raw(), "sub-a", None, self.NOW)
+        self.assertEqual(caught.exception.reason, "other_request")
+        for bad in ({"expires_at": "2026-12-17T09:00:01+01:00"},  # longer than 7 days
                     {"reviewed_at": "2026-12-10T09:00:00"},  # no time zone
-                    {"reviewed_by": " "}, {"extra": 1}, {"document_ids": [True]}):
+                    {"reviewed_by": " "}, {"extra": 1}, {"document_ids": [True]},
+                    {"request_id": "not-a-request"}):
             with self.subTest(bad=bad), self.assertRaises(release.Ignored):
-                release.parse(self.raw(**bad), "sub-a", self.NOW)
+                release.parse(self.raw(**bad), "sub-a", REQUEST, self.NOW)
         with self.assertRaises(release.Ignored):
-            release.parse(b"not json", "sub-a", self.NOW)
+            release.parse(b"not json", "sub-a", REQUEST, self.NOW)
 
-    def test_used_once(self) -> None:
+    def folders(self, folder: str) -> tuple[Path, Path]:
+        releases, data = Path(folder, "r"), Path(folder, "d")
+        releases.mkdir()
+        return releases, data
+
+    def test_never_through_a_symbolic_link(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            releases, data = Path(folder, "r"), Path(folder, "d")
-            releases.mkdir()
-            self.assertIsNone(release.find("sub-a", data, releases, self.NOW))
-            (releases / f"{release.subject_hash('sub-a')}.json").write_bytes(self.raw())
-            found = release.find("sub-a", data, releases, self.NOW)
-            release.consume(found, data, [1], self.NOW)
+            releases, data = self.folders(folder)
+            target = Path(folder, "elsewhere.json")
+            target.write_bytes(self.raw())
+            (releases / f"{release.subject_hash('sub-a')}.json").symlink_to(target)
             with self.assertRaises(release.Ignored) as caught:
-                release.find("sub-a", data, releases, self.NOW)
+                release.find("sub-a", REQUEST, data, releases, self.NOW)
+            self.assertEqual(caught.exception.reason, "symlink")
+
+    def test_claimed_once_given_back_on_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            releases, data = self.folders(folder)
+            self.assertIsNone(release.find("sub-a", REQUEST, data, releases, self.NOW))
+            (releases / f"{release.subject_hash('sub-a')}.json").write_bytes(self.raw())
+            found = release.find("sub-a", REQUEST, data, releases, self.NOW)
+            claimed = release.claim(found, data, self.NOW)
+            with self.assertRaises(release.Ignored) as caught:
+                release.claim(found, data, self.NOW)
             self.assertEqual(caught.exception.reason, "used")
-            record = json.loads(next(release.used_dir(data).glob("*.json")).read_text())
-            self.assertEqual((record["document_ids"], record["reviewed_by"]),
-                             ([1], "Rita Review"))
+            release.unclaim(claimed)  # the export failed before its answer
+            claimed = release.claim(found, data, self.NOW)
+            release.mark_used(found, claimed, [1], self.NOW)
+            with self.assertRaises(release.Ignored) as caught:
+                release.find("sub-a", REQUEST, data, releases, self.NOW)
+            self.assertEqual(caught.exception.reason, "used")
+            record = json.loads(claimed.read_text())
+            self.assertEqual((record["state"], record["document_ids"], record["reviewed_by"],
+                              record["request_id"]), ("used", [1], "Rita Review", REQUEST))
+            self.assertEqual(claimed.stat().st_mode & 0o777, 0o600)
+
+    def test_two_exports_at_once_one_claim(self) -> None:
+        import multiprocessing
+
+        with tempfile.TemporaryDirectory() as folder:
+            releases, data = self.folders(folder)
+            (releases / f"{release.subject_hash('sub-a')}.json").write_bytes(self.raw())
+            context = multiprocessing.get_context("spawn")
+            with context.Pool(8) as pool:
+                results = pool.map(_claim_once, [(str(releases), str(data), self.NOW)] * 8)
+            self.assertEqual(results.count("claimed"), 1, results)
+            self.assertEqual(set(results) - {"claimed"}, {"used"})
 
 
 if __name__ == "__main__":

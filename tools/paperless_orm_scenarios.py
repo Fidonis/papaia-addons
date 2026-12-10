@@ -253,10 +253,12 @@ def scenario_export_transfer_erase() -> None:
     releases.mkdir(exist_ok=True)
     release_file = releases / f"{release.subject_hash('sub-erin')}.json"
     now = _dt.datetime.now(_dt.UTC)
+    request = "5d0c7a3e-2b41-4f6a-8e9d-7c1b2a3f4e50"  # the core's request id
 
     def write_release(sub="sub-erin", ids=(own.pk, other.pk, candidate.pk), **change):
         body = {"format": release.FORMAT, "subject_sha256": release.subject_hash(sub),
-                "document_ids": list(ids), "reviewed_by": "Rita Review",
+                "request_id": request, "document_ids": list(ids),
+                "reviewed_by": "Rita Review",
                 "reviewed_at": (now - _dt.timedelta(hours=1)).isoformat(),
                 "expires_at": (now + _dt.timedelta(days=1)).isoformat(), **change}
         release_file.write_text(json.dumps(body))
@@ -269,7 +271,7 @@ def scenario_export_transfer_erase() -> None:
             from contextlib import redirect_stderr
 
             with redirect_stderr(err):
-                _status, out = run_action(person.export_main, "sub-erin", "corr",
+                _status, out = run_action(person.export_main, "sub-erin", request,
                                           data_dir=DATA)
         finally:
             release.RELEASE_DIR = old
@@ -285,6 +287,11 @@ def scenario_export_transfer_erase() -> None:
     check(foreign["review"]["release"] == {"state": "ignored", "reason": "other_subject"}
           and foreign["review"]["content"] == "excluded",
           "release: one for another person is ignored")
+    write_release(request_id="6d0c7a3e-2b41-4f6a-8e9d-7c1b2a3f4e50")
+    other_request, _warning = export_with_release()
+    check(other_request["review"]["release"] == {"state": "ignored",
+                                                 "reason": "other_request"},
+          "release: one for another request is ignored")
     write_release()
     full, _warning = export_with_release()
     full_text = json.dumps(full)
@@ -316,6 +323,53 @@ def scenario_export_transfer_erase() -> None:
     check(again["review"]["release"] == {"state": "ignored", "reason": "used"}
           and "Erin's own text" not in json.dumps(again),
           "release: used once, a second export is the default one")
+
+    # A failed export gives its claim back; of two exports at once only one gets it.
+    write_release(reviewed_by="Rita Review (second)")
+
+    class Broken(io.StringIO):
+        def write(self, _text):
+            raise OSError("the pipe to the core broke")
+
+    release.RELEASE_DIR, kept_dir = releases, release.RELEASE_DIR
+    try:
+        try:
+            person.export_main("sub-erin", request, out=Broken(), data_dir=DATA)
+            failed = False
+        except OSError:
+            failed = True
+        digest = hashlib.sha256(release_file.read_bytes()).hexdigest()
+        check(failed and not (release.used_dir(DATA) / f"{digest}.json").exists(),
+              "release: an export that fails before its answer gives the claim back")
+        import threading
+
+        from django.db import connection
+
+        outs, barrier = [], threading.Barrier(2)
+
+        def one_export() -> None:
+            buffer = io.StringIO()
+            barrier.wait()
+            try:
+                person.export_main("sub-erin", request, out=buffer, data_dir=DATA)
+            finally:
+                connection.close()
+            outs.append(buffer.getvalue())
+
+        from contextlib import redirect_stderr
+
+        with redirect_stderr(io.StringIO()):
+            threads = [threading.Thread(target=one_export) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+    finally:
+        release.RELEASE_DIR = kept_dir
+    check(len(outs) == 2 and sum("Erin's own text" in out for out in outs) == 1,
+          "release: two exports at once, exactly one gets the content")
+    check(json.loads((release.used_dir(DATA) / f"{digest}.json").read_text())["state"]
+          == "used", "release: the record says used after the answer is written")
     release_file.unlink()
     none, _warning = export_with_release()
     check("release" not in none["review"] and none["review"]["content"] == "excluded",

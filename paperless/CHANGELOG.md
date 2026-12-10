@@ -31,8 +31,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Requests of a person** (contract generation 15): `person-export` (what
   Paperless keeps about the person, and every document linked to her as a
   reference without title, content or original, for a second person's
-  review; single documents in full only with a release file for that
-  request, used once and expiring; interface settings by an allow-list),
+  review; single documents in full only with a release file for one
+  request of the core, claimed once, valid for at most 7 days; interface
+  settings by an allow-list),
   `transfer-ownership` and `person-erase` with an erasure journal and
   receipt.
 - **Restore** (contract generation 14): `erasure-replay` applies the erasure

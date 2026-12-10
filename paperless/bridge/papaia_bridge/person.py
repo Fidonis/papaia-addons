@@ -406,7 +406,8 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     if granted is not None:
         result["review"]["content"] = "released" if released else "excluded"
         result["review"]["release"] = {
-            "state": "used", "document_ids": sorted(released),
+            "state": "used", "request_id": granted.request_id,
+            "document_ids": sorted(released),
             "not_linked": len(set(granted.document_ids) - set(released)),
             "reviewed_by": granted.reviewed_by, "reviewed_at": granted.reviewed_at,
             "expires_at": granted.expires_at}
@@ -468,32 +469,42 @@ def render_export(data: dict, limit: int = MAX_OUTPUT) -> str:
 
 
 def export_main(sub: str, correlation: str, out=None, data_dir: Path | None = None) -> int:
+    """person-export: the release for this request (release.py) is claimed before
+    anything is read and given back when the answer cannot be written."""
     from . import release
 
     if data_dir is None:
         from django.conf import settings
 
         data_dir = Path(settings.DATA_DIR)
-    granted, state = None, None
+    granted, state, claimed = None, None, None
     try:
-        granted = release.find(sub, data_dir)
+        granted = release.find(sub, correlation, data_dir)
+        if granted is not None:
+            claimed = release.claim(granted, data_dir)
     except release.Ignored as exc:
-        state = {"state": "ignored", "reason": exc.reason}
+        granted, state = None, {"state": "ignored", "reason": exc.reason}
         log.emit(WRITER, "release_ignored", reason=exc.reason, message=str(exc))
         print(f"person-export: WARNING: the release for this person is ignored ({exc}); "
               "the export holds no document content", file=sys.stderr, flush=True)
-    data = export(sub, granted=granted, release_state=state)
-    text = render_export(data)
-    (out or sys.stdout).write(text + "\n")
-    (out or sys.stdout).flush()
+    try:
+        data = export(sub, granted=granted, release_state=state)
+        text = render_export(data)
+        (out or sys.stdout).write(text + "\n")
+        (out or sys.stdout).flush()
+    except BaseException:
+        if claimed is not None:
+            release.unclaim(claimed)
+        raise
     used = data["review"].get("release", {})
-    if granted is not None:
-        release.consume(granted, data_dir, used.get("document_ids", []))
+    if claimed is not None:
+        release.mark_used(granted, claimed, used.get("document_ids", []))
     log.audit(WRITER, "person.export", effect="read", event="person_exported",
               object_ref={"type": "person", "id": "subject"}, correlation=correlation,
               detail={"found": data["subject"]["found"], "bytes": len(text.encode()),
-                      "release": {k: used[k] for k in ("state", "reason", "document_ids",
-                                                       "reviewed_by") if k in used},
+                      "release": {k: used[k] for k in ("state", "reason", "request_id",
+                                                       "document_ids", "reviewed_by")
+                                  if k in used},
                       **data.get("counts", {})})
     return 0
 

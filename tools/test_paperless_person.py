@@ -11,7 +11,9 @@ add-on's writer stays in the format the core checks.
 
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
+import io
 import json
 import os
 import sys
@@ -161,12 +163,34 @@ class Receipt(unittest.TestCase):
                 declared += [c["id"] for c in storage.get("categories", [])]
         self.assertEqual(tuple(declared), person.CATEGORIES)
 
-    def test_subjects_and_journaled_new_owners(self) -> None:
-        a, b, c = "a" * 64, "b" * 64, "c" * 64
-        rows = [journal.Entry("x", 1, "erase_subject", "accounts", a, "t", "r"),
-                journal.Entry("x", 2, "erase_subject", person.TRANSFER_PREFIX + c, b, "t", "r"),
-                journal.Entry("x", 3, "erase_subject", "notes", b, "t", "r")]
-        self.assertEqual(person.subjects_of(rows), {a: None, b: c})
+    def replay_state(self, users: dict, rows: list):
+        with mock.patch.object(person, "users_by_subject", return_value=dict(users)):
+            return person._Replay(KEY, rows)
+
+    def test_the_new_owner_is_followed_through_later_transfers(self) -> None:
+        """A→B, then B→C: when B's account is gone at the replay, A's objects go to C;
+        a target with no account and no later transfer goes to the fallback owner."""
+        a, b, c, d = "a" * 64, "b" * 64, "c" * 64, "d" * 64
+        rows = [journal.Entry("x", 1, "erase_subject", person.TRANSFER_PREFIX + b, a, "t", "r"),
+                journal.Entry("x", 2, "erase_subject", "accounts", a, "t", "r"),
+                journal.Entry("x", 3, "erase_subject", person.TRANSFER_PREFIX + c, b, "t", "r"),
+                journal.Entry("x", 4, "erase_subject", "accounts", b, "t", "r")]
+        carl = mock.Mock(pk=3, is_active=True)
+        admin = mock.Mock(pk=9, is_active=True)
+        state = self.replay_state({c: carl}, rows)
+        self.assertIs(state.resolve(b, 1), carl)
+        with mock.patch.object(person, "fallback_owner", return_value=admin):
+            self.assertIs(state.resolve(d, 1), admin)
+            # A transfer of B journaled before A's is not followed (seq order).
+            self.assertIs(self.replay_state({c: carl}, rows).resolve(b, 3), admin)
+        self.assertEqual(state.to_fallback, 1)
+
+    def test_an_inactive_new_owner_is_skipped(self) -> None:
+        b = "b" * 64
+        admin = mock.Mock(pk=9, is_active=True)
+        state = self.replay_state({b: mock.Mock(pk=2, is_active=False)}, [])
+        with mock.patch.object(person, "fallback_owner", return_value=admin):
+            self.assertIs(state.resolve(b, 0), admin)
 
 
 class Export(unittest.TestCase):
@@ -212,28 +236,33 @@ class Export(unittest.TestCase):
 class Privileges(unittest.TestCase):
     def test_opens_both_files_then_switches_to_the_paperless_user(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            key, log_ = Path(folder, "key"), Path(folder, "paperless.jsonl")
+            key, bound = Path(folder, "key"), Path(folder, "journal")
+            bound.mkdir()
             key.write_text(KEY.hex() + "\n")
-            log_.touch()
+            Path(bound, "paperless-b.jsonl").touch()
             calls = []
             with mock.patch.object(journal, "KEY_PATH", key), \
-                    mock.patch.object(journal, "JOURNAL_PATH", log_), \
                     mock.patch.object(privileges.os, "geteuid", return_value=0):
                 opened = privileges.open_then_drop(
                     {"USERMAP_UID": "1001", "USERMAP_GID": "1002"},
-                    setter=lambda uid, gid: calls.append((uid, gid)))
+                    setter=lambda uid, gid: calls.append((uid, gid)), folder=bound)
             self.assertEqual(opened.key, KEY)
             self.assertIsNotNone(opened.journal_fd)
+            # The module is the name of the file the core bound (`<add-on name>.jsonl`).
+            self.assertEqual((opened.journal_state, opened.module), ("open", "paperless-b"))
             os.close(opened.journal_fd)
         self.assertEqual(calls, [(1001, 1002)])
 
     def test_missing_files_are_none_and_root_targets_refused(self) -> None:
         missing = Path("/nonexistent/papaia")
         with mock.patch.object(journal, "KEY_PATH", missing / "k"), \
-                mock.patch.object(journal, "JOURNAL_PATH", missing / "j"), \
                 mock.patch.object(privileges.os, "geteuid", return_value=1000):
-            opened = privileges.open_then_drop({})
-            self.assertEqual((opened.key, opened.journal_fd), (None, None))
+            opened = privileges.open_then_drop({}, folder=missing / "j")
+            self.assertEqual((opened.key, opened.journal_fd, opened.journal_state),
+                             (None, None, "no_folder"))
+            with tempfile.TemporaryDirectory() as empty:
+                opened = privileges.open_then_drop({}, folder=Path(empty))
+                self.assertEqual(opened.journal_state, "no_file")
             with self.assertRaises(PermissionError):
                 privileges.open_then_drop({"USERMAP_UID": "0"})
 
@@ -248,14 +277,29 @@ class Restore(unittest.TestCase):
         self.assertEqual(row["detail"]["by_kind"], {"erase_subject": 4})
         self.assertEqual(row["detail"]["trigger"], "rollback")
 
-    def test_no_journal_is_nothing_to_replay(self) -> None:
+    def test_no_journal_kept_is_nothing_to_replay(self) -> None:
         out = __import__("io").StringIO()
-        with mock.patch.dict(os.environ, {"PAPAIA_ERASURE_TRIGGER": "restore"}), \
+        with tempfile.TemporaryDirectory() as data, \
+                mock.patch.dict(os.environ, {"PAPAIA_ERASURE_TRIGGER": "restore"}), \
                 mock.patch.object(restore.log, "emit"):
-            self.assertEqual(restore.replay_main(None, None, "run-2", out=out), 0)
+            self.assertEqual(restore.replay_main(None, None, "run-2", out=out,
+                                                 state="no_folder", data_dir=data), 0)
         row = json.loads(out.getvalue())
         self.assertEqual((row["detail"]["by_kind"], row["detail"]["count"]), ({}, 0))
         self.assertNotIn("seq", row["detail"])
+
+    def test_a_missing_journal_is_never_a_silent_success(self) -> None:
+        """Written before but not bound now, or a folder without the file: exit 5."""
+        with tempfile.TemporaryDirectory() as data, \
+                mock.patch.object(restore.log, "emit"), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(restore.replay_main(None, None, "c", state="no_file",
+                                                 data_dir=data), 5)
+            journal.write_marker(Path(data), "paperless", 4)
+            out = io.StringIO()
+            self.assertEqual(restore.replay_main(None, None, "c", out=out, state="no_folder",
+                                                 data_dir=data), 5)
+            self.assertEqual(out.getvalue(), "")
 
     def test_entries_without_the_key_fail(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -265,7 +309,8 @@ class Restore(unittest.TestCase):
             try:
                 journal.Journal(fd).append([("erase_subject", "accounts",
                                              journal.subject_ref(KEY, SUB), "person_erase")])
-                with mock.patch.object(restore.log, "emit"):
+                with mock.patch.object(restore.log, "emit"), \
+                        contextlib.redirect_stderr(io.StringIO()):
                     self.assertEqual(restore.replay_main(None, fd, "run-3"), 5)
             finally:
                 os.close(fd)
@@ -317,9 +362,15 @@ class Wiring(unittest.TestCase):
                 self.assertNotIn("PAPAIA_BACKUP_DIR", source)
                 self.assertNotIn("erasure-journal", source)
 
-    def test_the_journal_path_is_where_the_core_binds_it(self) -> None:
-        self.assertEqual(str(journal.JOURNAL_PATH),
-                         "/var/lib/papaia-backup/erasure-journal/paperless.jsonl")
+    def test_the_journal_folder_is_where_the_core_binds_it(self) -> None:
+        self.assertEqual(str(journal.FOLDER), "/var/lib/papaia-backup/erasure-journal")
+
+    def test_the_module_name_comes_from_the_one_journal_file(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "docs.jsonl").touch()
+            self.assertEqual(journal.locate(Path(folder)).module, "docs")
+            Path(folder, "other.jsonl").touch()
+            self.assertEqual(journal.locate(Path(folder)).state, "no_file")
 
 
 if __name__ == "__main__":

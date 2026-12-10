@@ -2,14 +2,25 @@
 
 `papaia-ctl restore`, `rollback` and `recover-snapshot` run both before the add-on
 starts, with PAPAIA_ERASURE_TRIGGER (restore|rollback|recover-snapshot) and
-PAPAIA_CORRELATION_ID; never `addon run`. A failure keeps the add-on stopped, and the
-next start runs the step again; both are safe to repeat.
+PAPAIA_CORRELATION_ID; never `addon run`. A failure (exit status other than 0) keeps the
+add-on stopped, and the next start runs the step again; both are safe to repeat.
 
-erasure-replay applies the add-on's erasure journal again (person.replay): every person
-erased since the restored point is erased again, after a journaled transfer is repeated.
-It prints one `erasure_replayed` row (papaia.audit/1) on standard output, whose
-`detail.by_kind` the core reads. Without a journal file (lifecycle profile off) there is
-nothing to replay; a journal with entries but no key is a failure (exit 5).
+erasure-replay applies the add-on's erasure journal again (person.replay), entry by entry
+in `seq` order: a journaled transfer hands the restored account's objects to the new
+owner again (to the owner a later transfer of that new owner named, or to the add-on's
+administrator, when the new owner is gone), the erase follows. It never stops for
+ownership: whatever an erased person owned has an owner afterwards. It prints one
+`erasure_replayed` row (papaia.audit/1) on standard output, whose `detail.by_kind` the
+core reads. Where the journal stands (journal.locate):
+
+- the core bound it in: it is applied; an empty journal is nothing to replay;
+- no journal folder, and the add-on never wrote a journal (no marker in the data
+  volume): the installation keeps no erasure journal (lifecycle profile or backup target
+  off) and person-erase refuses there, so nothing can be replayed; exit 0 with the
+  reason `no_journal_kept`;
+- no journal folder although the add-on wrote one before, or a folder without the file:
+  exit 5, the journal is not where the core binds it; nothing is changed;
+- entries but no key: exit 5.
 
 post-restore runs Paperless' sanity check once (read-only, counts only, kept for the
 health of paperless-bridge-jobs): a restore whose originals and database do not match
@@ -30,7 +41,8 @@ TRIGGERS = ("restore", "rollback", "recover-snapshot")
 WRITER = "paperless-bridge-lifecycle"
 
 
-def replayed_row(result: dict, trigger: str, correlation: str) -> dict:
+def replayed_row(result: dict, trigger: str, correlation: str,
+                 module: str = journal.MODULE) -> dict:
     """The `erasure_replayed` row: counts and positions, no entry."""
     return {
         "format": "papaia.audit/1",
@@ -40,7 +52,7 @@ def replayed_row(result: dict, trigger: str, correlation: str) -> dict:
         "role": "server",
         "identity_kind": "service",
         "service_account": "papaia-ctl",
-        "object_ref": {"type": "erasure_journal", "id": journal.MODULE},
+        "object_ref": {"type": "erasure_journal", "id": module},
         "result": "allowed",
         "error_code": None,
         "event": "erasure_replayed",
@@ -59,26 +71,51 @@ def replayed_row(result: dict, trigger: str, correlation: str) -> dict:
     }
 
 
-def replay_main(key, journal_fd, correlation: str, out=None) -> int:
+EMPTY = {"by_kind": {}, "subjects": 0, "handed_over": 0, "to_fallback": 0, "journal_end": 0}
+
+
+def _refuse(reason: str, message: str) -> int:
+    log.emit(WRITER, "refused", action="erasure-replay", code=5, reason=reason,
+             message=message)
+    print(f"erasure-replay: {message}", file=sys.stderr, flush=True)
+    return 5
+
+
+def replay_main(key, journal_fd, correlation: str, out=None, *,
+                state: str = "open", module: str = journal.MODULE,
+                data_dir=None) -> int:
+    from pathlib import Path
+
     from . import person
 
     trigger = os.environ.get("PAPAIA_ERASURE_TRIGGER", "")
     if trigger not in TRIGGERS:
         trigger = "restore"
     if journal_fd is None:
-        result = {"by_kind": {}, "subjects": 0, "handed_over": 0, "journal_end": 0}
-        log.emit(WRITER, "replay_without_journal", trigger=trigger)
+        if data_dir is None:
+            from django.conf import settings
+
+            data_dir = Path(settings.DATA_DIR)
+        used = journal.read_marker(Path(data_dir))
+        if state == "no_file":
+            return _refuse("journal_missing", "the journal folder holds no journal; the "
+                           "core's binding is broken, nothing was replayed")
+        if used:
+            return _refuse("journal_missing", "this add-on wrote an erasure journal, but "
+                           "none is bound in (lifecycle profile or backup target off?); "
+                           "nothing was replayed")
+        log.emit(WRITER, "erasure_replay", reason="no_journal_kept", trigger=trigger)
+        result = dict(EMPTY)
     else:
-        if key is None and journal.Journal(journal_fd).entries():
-            log.emit(WRITER, "refused", action="erasure-replay", code=5,
-                     reason="the journal has entries but the erasure key is not mounted")
-            return 5
-        result = (person.replay(key, journal_fd) if key is not None else
-                  {"by_kind": {}, "subjects": 0, "handed_over": 0, "journal_end": 0})
-    if journal_fd is not None:
+        entries = journal.Journal(journal_fd, module).entries()
+        if entries and key is None:
+            return _refuse("key_missing", "the journal has entries but the erasure key is "
+                           "not mounted; nothing was replayed")
+        result = person.replay(key, journal_fd, module) if entries else dict(EMPTY)
         log.emit(WRITER, "erasure_replay", subjects=result["subjects"],
-                 handed_over=result["handed_over"])
-    row = replayed_row(result, trigger, correlation)
+                 handed_over=result["handed_over"], to_fallback=result["to_fallback"],
+                 journal_end=result["journal_end"])
+    row = replayed_row(result, trigger, correlation, module)
     print(json.dumps(row, ensure_ascii=True, separators=(",", ":")), file=out or sys.stdout,
           flush=True)
     return 0

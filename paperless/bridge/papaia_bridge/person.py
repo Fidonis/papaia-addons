@@ -46,7 +46,7 @@ account goes. One `erase_subject` journal entry per category with changes, plus 
 `transfer_to:<reference>` entry when a transfer preceded it, all written and synced
 before the database commits. A second run finds no account and deletes nothing.
 
-erasure-replay (replay()): after a restore, applies the journal again.
+erasure-replay (replay()): after a restore, applies the journal again in `seq` order.
 """
 
 from __future__ import annotations
@@ -73,6 +73,7 @@ USERNAME_ENV = "PAPAIA_PERSON_USERNAME"
 CATEGORIES = ("accounts", "documents", "notes", "settings", "history")
 WRITER = "paperless-bridge-lifecycle"
 TRANSFER_PREFIX = "transfer_to:"
+ADMIN_ENV = "PAPERLESS_ADMIN_USER"
 _REF = re.compile(r"\A[0-9a-f]{64}\Z")
 
 
@@ -545,7 +546,8 @@ def receipt(counts: dict[str, int], plan: dict, entries: list) -> dict:
 
 
 def erase(sub: str, key: bytes | None, journal_fd: int | None,
-          today: _dt.date | None = None) -> dict:
+          today: _dt.date | None = None, module: str = journal.MODULE) -> dict:
+    from django.conf import settings
     from django.db import transaction
 
     user, _how = find_user(sub)
@@ -570,15 +572,18 @@ def erase(sub: str, key: bytes | None, journal_fd: int | None,
                              "person_erase"))
         # Written and synced before the commit: a commit that fails leaves an entry the
         # next replay applies, never a deletion without an entry.
-        written = journal.Journal(journal_fd).append(items)
+        written = journal.Journal(journal_fd, module).append(items)
+    if written:
+        journal.write_marker(Path(settings.DATA_DIR), module, written[-1].seq)
     if target:
         (transfers_dir() / f"{subject}.json").unlink(missing_ok=True)
     reindex(plan["documents"])
     return receipt(counts, plan, written)
 
 
-def erase_main(sub: str, key, journal_fd, correlation: str) -> int:
-    result = erase(sub, key, journal_fd)
+def erase_main(sub: str, key, journal_fd, correlation: str,
+               module: str = journal.MODULE) -> int:
+    result = erase(sub, key, journal_fd, module=module)
     deleted = sum(row.get("deleted", 0) for row in result["categories"])
     log.audit(WRITER, "person.erase", effect="delete", event="data_erased",
               object_ref={"type": "person", "id": "subject"}, correlation=correlation,
@@ -603,53 +608,117 @@ def users_by_subject(key: bytes) -> dict[str, object]:
     return found
 
 
-def subjects_of(entries) -> dict[str, str | None]:
-    """subject_ref -> the journaled new owner's reference (or None), of every
-    `erase_subject` entry."""
-    subjects: dict[str, str | None] = {}
-    for entry in entries:
-        if entry.kind != "erase_subject":
-            continue
-        subjects.setdefault(entry.subject_ref, None)
-        if entry.object_ref.startswith(TRANSFER_PREFIX):
-            subjects[entry.subject_ref] = entry.object_ref[len(TRANSFER_PREFIX):]
-    return subjects
+def fallback_owner(environ: dict | None = None):
+    """Who takes objects whose journaled new owner no longer exists: the add-on's
+    break-glass administrator (PAPERLESS_ADMIN_USER), else the oldest active superuser."""
+    from django.contrib.auth.models import User
+
+    name = (os.environ if environ is None else environ).get(ADMIN_ENV, "") or "paperless-admin"
+    found = User.objects.filter(username=name, is_superuser=True, is_active=True).first()
+    if found is None:
+        found = User.objects.filter(is_superuser=True, is_active=True).order_by("pk").first()
+    if found is None:
+        raise Refused("objects of an erased person need a new owner, and no active "
+                      "administrator account exists; create one and run the restore again")
+    return found
 
 
-def replay(key: bytes, journal_fd: int) -> dict:
-    """Apply every journal entry again. A restored account that owns objects is handed to
-    the owner its journaled transfer named; without one, or with that owner gone, the
-    replay refuses (exit 3) and changes nothing, since an erase would leave the objects
-    without an owner. Returns counts by kind and what was done again."""
+class _Replay:
+    """The state of one replay: the accounts by subject as they are now, and the
+    transfers of the journal by subject, in `seq` order."""
+
+    def __init__(self, key: bytes, entries: list, environ: dict | None = None) -> None:
+        self.users = users_by_subject(key)
+        self.environ = environ
+        self.transfers: dict[str, list[tuple[int, str]]] = {}
+        for entry in entries:
+            if entry.kind == "erase_subject" and entry.object_ref.startswith(TRANSFER_PREFIX):
+                target = entry.object_ref[len(TRANSFER_PREFIX):]
+                if _REF.match(target):
+                    self.transfers.setdefault(entry.subject_ref, []).append((entry.seq, target))
+        self.fallback = None
+        self.handed = self.to_fallback = self.erased = 0
+        self.documents: list[int] = []
+
+    def resolve(self, target: str | None, after: int):
+        """The account that takes over at `seq` > `after`: the journaled new owner if it
+        exists and is active; else the owner its own later transfer named (A to B, then B
+        to C: A's objects end at C), followed as far as the journal goes; else the
+        fallback owner."""
+        seen: set[str] = set()
+        while target and target not in seen:
+            seen.add(target)
+            user = self.users.get(target)
+            if user is not None and user.is_active:
+                return user
+            later = [(seq, nxt) for seq, nxt in self.transfers.get(target, []) if seq > after]
+            if not later:
+                break
+            after, target = later[0]
+        if self.fallback is None:
+            self.fallback = fallback_owner(self.environ)
+        self.to_fallback += 1
+        return self.fallback
+
+    def transfer(self, subject: str, target: str, seq: int) -> None:
+        user = self.users.get(subject)
+        if user is None:
+            return
+        new_owner = self.resolve(target, seq)
+        if new_owner.pk == user.pk:
+            return
+        moved, _halted, doc_ids = hand_over(user, new_owner)
+        self.handed += moved
+        self.documents += doc_ids
+
+    def erase(self, subject: str, seq: int) -> None:
+        user = self.users.get(subject)
+        if user is None:
+            return
+        if blocking(user):
+            # Objects the person owned at the restored point and gave away before the
+            # erase without a journaled transfer: the last journaled new owner, or the
+            # fallback owner.
+            earlier = [t for s, t in self.transfers.get(subject, []) if s < seq]
+            new_owner = self.resolve(earlier[-1] if earlier else None, seq)
+            moved, _halted, doc_ids = hand_over(user, new_owner)
+            self.handed += moved
+            self.documents += doc_ids
+        plan = plan_erase(user)
+        apply_erase(user, plan)
+        self.documents += plan["documents"]
+        self.users.pop(subject, None)
+        self.erased += 1
+
+
+def replay(key: bytes, journal_fd: int, module: str = journal.MODULE,
+           environ: dict | None = None) -> dict:
+    """Apply the journal again, entry by entry in `seq` order (see _Replay): a journaled
+    transfer hands the restored account's objects over again, the `accounts` entry erases
+    it (the other categories of the same erase are covered by it). Everything runs in one
+    transaction; a second run finds nothing left to do. Returns counts by kind and what
+    was done again."""
     from auditlog.context import disable_auditlog
     from django.db import transaction
 
-    entries = journal.Journal(journal_fd).entries()
-    subjects = subjects_of(entries)
-    by_subject = users_by_subject(key) if subjects else {}
-    erased = handed = 0
-    reindexed: list[int] = []
-    with transaction.atomic():
-        for subject in sorted(subjects):
-            user = by_subject.get(subject)
-            if user is None:
+    entries = journal.Journal(journal_fd, module).entries()
+    state = _Replay(key, entries, environ) if entries else None
+    with transaction.atomic(), disable_auditlog():
+        for entry in entries:
+            if entry.kind != "erase_subject":
                 continue
-            if blocking(user):
-                target = by_subject.get(subjects[subject] or "")
-                if target is None or not target.is_active:
-                    raise Refused(
-                        "a restored account erased earlier owns objects and no active new "
-                        "owner is journaled; hand them over (transfer-ownership) and run "
-                        "the replay again")
-                with disable_auditlog():
-                    moved, _halted, doc_ids = hand_over(user, target)
-                handed += moved
-                reindexed += doc_ids
-            plan = plan_erase(user)
-            apply_erase(user, plan)
-            reindexed += plan["documents"]
-            erased += 1
-    reindex(reindexed)
-    return {"by_kind": {"erase_subject": sum(1 for e in entries if e.kind == "erase_subject")},
-            "subjects": erased, "handed_over": handed,
+            if entry.object_ref.startswith(TRANSFER_PREFIX):
+                state.transfer(entry.subject_ref, entry.object_ref[len(TRANSFER_PREFIX):],
+                               entry.seq)
+            elif entry.object_ref == "accounts":
+                state.erase(entry.subject_ref, entry.seq)
+    by_kind: dict[str, int] = {}
+    for entry in entries:
+        by_kind[entry.kind] = by_kind.get(entry.kind, 0) + 1
+    if state is not None:
+        reindex(state.documents)
+    return {"by_kind": by_kind,
+            "subjects": state.erased if state else 0,
+            "handed_over": state.handed if state else 0,
+            "to_fallback": state.to_fallback if state else 0,
             "journal_end": entries[-1].seq if entries else 0}

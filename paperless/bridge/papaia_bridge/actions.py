@@ -42,7 +42,8 @@ def _person(name: str) -> int:
         if name == "transfer-ownership":
             return person.transfer_main(sub, os.environ.get("PAPAIA_NEW_OWNER_SUB", ""),
                                         opened.key, correlation)
-        return person.erase_main(sub, opened.key, opened.journal_fd, correlation)
+        return person.erase_main(sub, opened.key, opened.journal_fd, correlation,
+                                 module=opened.module)
     except person.Refused as exc:
         log.emit(person.WRITER, "refused", action=name, code=exc.code, reason=str(exc))
         return exc.code
@@ -61,7 +62,8 @@ def _restore(name: str) -> int:
     correlation = log.correlation_id()
     try:
         if name == "erasure-replay":
-            return restore.replay_main(opened.key, opened.journal_fd, correlation)
+            return restore.replay_main(opened.key, opened.journal_fd, correlation,
+                                       state=opened.journal_state, module=opened.module)
         return restore.post_restore_main(correlation)
     except person.Refused as exc:
         log.emit(restore.WRITER, "refused", action=name, code=exc.code, reason=str(exc))

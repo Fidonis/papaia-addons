@@ -637,8 +637,11 @@ own (see [Known limitations](#known-limitations)).
 **Erasure journal.** Each entry names the person only by `HMAC-SHA256(erasure-hmac, sub)`
 and the category (`accounts`, `notes`, `settings`, `history`); a transfer before the erase adds an
 entry `transfer_to:<reference of the new owner>`. The entries are written and synced
-before the database commits. The core binds the journal file into the service; without
-the key or the journal, `person-erase` refuses (exit 5).
+before the database commits. The core binds the journal file `<add-on name>.jsonl` into
+the service; the add-on takes its module name from that file, so it works under another
+add-on name too. Without the key or the journal, `person-erase` refuses (exit 5). After a
+first erase the add-on notes in its data volume that it keeps a journal (no reference, no
+name), so a later replay can tell a missing journal from none kept.
 
 Exit codes: 0 done, 2 the call is incomplete (no `PAPAIA_PERSON_SUB`, no or the same new
 owner), 3 refused (objects still owned), 4 the new owner has no active account, 5 key or
@@ -653,14 +656,19 @@ runs again at the next start; both steps are safe to repeat.
 
 | Action | What it does |
 |---|---|
-| `erasure-replay` | Applies the add-on's erasure journal again: every person erased after the restored point is erased again, as by `person-erase`. An account that owns objects again is first handed to the new owner its journaled transfer names. It prints one `erasure_replayed` row with the counts by kind on standard output. |
+| `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser). Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
 | `post-restore` | Runs Paperless' sanity check once (read-only) and keeps its counts for the health of `paperless-bridge-jobs`; errors are reported, not fatal. |
 
-`erasure-replay` refuses (exit 3, nothing changed) when a restored account that was
-erased owns objects and no active new owner is journaled for it: hand the objects over
-with `transfer-ownership` and start the add-on again. Without a journal file (lifecycle
-profile off) there is nothing to replay; a journal with entries but without the key
-fails (exit 5).
+**The journal's state.** With the journal bound in, it is applied; an empty journal is
+nothing to replay. Without a journal folder, and when the add-on never wrote a journal,
+the installation keeps none (lifecycle profile or backup target off; `person-erase`
+refuses there), so there is nothing to replay: exit 0, the log says `no_journal_kept`.
+A journal folder without the file, or no folder although the add-on wrote a journal
+before, fails with exit 5 and changes nothing: bind the backup target again. A journal
+with entries but without the key fails as well (exit 5).
+
+**Operators cannot run reserved actions.** `addon run` refuses them, and it passes no
+person. The administrator fallback above is why replay needs no hand-over by an operator.
 
 ## Bridge jobs
 

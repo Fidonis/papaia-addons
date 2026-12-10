@@ -310,7 +310,10 @@ services:
   #    path to the database, Valkey or Tika, even if a flag failed;
   #  - the image's unprivileged user `gotenberg` (1001), no capabilities,
   #    read-only root file system; Chromium, LibreOffice and the request files
-  #    write only to the tmpfs /tmp.
+  #    write only to the tmpfs /tmp, and Chromium's crash handler to its home
+  #    /home/gotenberg (tmpfs, the user's own, 0700): without a writable home
+  #    Chromium does not start ("chrome_crashpad_handler: --database is
+  #    required") and every HTML and mail conversion fails with 500.
   #  Limits from a measured run of every conversion Paperless uses (README).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-gotenberg:
@@ -331,6 +334,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=512m
+      - /home/gotenberg:uid=1001,gid=1001,mode=0700,size=64m
     cap_drop:
       - ALL
     security_opt:

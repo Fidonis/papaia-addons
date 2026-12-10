@@ -367,7 +367,7 @@ name; no port is published. `docker compose up` creates the two networks.
 | User | `1001:1001` (`gotenberg`, the image's own) | `35002:35002` (the image's own) |
 | Capabilities | `cap_drop: [ALL]` | `cap_drop: [ALL]` |
 | `security_opt` | `no-new-privileges:true` | `no-new-privileges:true` |
-| Root file system | `read_only: true`, tmpfs `/tmp` (512 MiB) | `read_only: true`, tmpfs `/tmp` (256 MiB) |
+| Root file system | `read_only: true`, tmpfs `/tmp` (512 MiB) and `/home/gotenberg` (64 MiB, `1001:1001`, `0700`, Chromium's crash handler needs a writable home) | `read_only: true`, tmpfs `/tmp` (256 MiB) |
 | `pids_limit` | `512` | `256` |
 | `mem_limit` | `2g` (the tmpfs counts against it) | `1536m` |
 | Health | `GET /health` on `127.0.0.1:3000` | none (the image has no HTTP client) |
@@ -378,7 +378,7 @@ Gotenberg 450 MiB and 202 processes, Tika 308 MiB and 50 processes. They leave r
 for larger documents: Chromium and LibreOffice start a process per page and font
 worker, and Tika's Java heap is sized from the memory limit. If a large document is
 refused for memory, raise `mem_limit` in an override. No setting had to be left out:
-both converters run read-only with only `/tmp` writable.
+both converters run read-only with only memory file systems writable (`/tmp`, and Gotenberg's home for Chromium).
 
 **Live test.** `tools/test_paperless_conversion_live.py` starts the add-on's compose file
 with Paperless, Gotenberg and Tika and three probe servers: one in the add-on network,

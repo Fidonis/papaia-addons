@@ -1,11 +1,11 @@
 """Feed the real answers of the paperless add-on's reserved actions into the readers of
 the core and of the kit.
 
-The fixtures in tools/fixtures/paperless-actions/ are the unchanged standard output of
-`paperless-bridge-lifecycle` against a Paperless-ngx 3.5.1 test installation, with two
-edits: the journal keeps only the entries of the one person erased there, renumbered from
-1, and its `subject_ref` is the HMAC under the test key below (the installation's key is
-not part of the repository). The receipt and the replay row name the same positions.
+The fixtures in tools/fixtures/paperless-actions/ are the unchanged answers of the
+bridge's actions against Paperless-ngx 3.5.1, written by
+tools/test_paperless_bridge_orm_live.py (PAPERLESS_ORM_LIVE=1
+PAPERLESS_ORM_LIVE_FIXTURES=1): one person erased into a fresh journal, under the test key
+below. The receipt and the replay row name the same positions.
 
 Without a core checkout the answers are held to the add-on's export schema, to the kit's
 journal reader and to the kit's check of an audit row as submitted. With one, the core's own readers read

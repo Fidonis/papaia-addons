@@ -699,6 +699,10 @@ health check; its log lines name tasks, counts and reason codes, never content.
 | `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `0`, off: an upgrade starts nothing new); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; its findings are reported by the health check but never turn the service unhealthy |
 | `retention` | at start and daily, only while the retention table lists document types | the repair pass: fills the retention date of documents of the listed types that have none (see [Retention dates](#retention-dates)) |
 
+The jobs get only the settings they need (database, broker, time zone, OCR language,
+retention, their own intervals), never the administrator's password or a client
+secret; the same holds for `paperless-bridge-actions` and `paperless-bridge-lifecycle`.
+
 ### Retention dates
 
 Each document can carry a retention date in the date custom field **Retain until**

@@ -70,9 +70,8 @@ class Table(unittest.TestCase):
                 self.assertEqual(table["source"],
                                  "${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}")
                 self.assertIs(table["read_only"], True)
-                if name == "paperless":
-                    self.assertEqual(services[name]["environment"][retention.TABLE_ENV],
-                                     retention.TABLE_PATH)
+                self.assertEqual(services[name]["environment"][retention.TABLE_ENV],
+                                 retention.TABLE_PATH)
         mcp = services["paperless-mcp"]
         self.assertEqual(mcp["environment"][retention.TABLE_ENV], retention.TABLE_PATH)
         self.assertEqual(mcp["environment"][retention.FIELD_ENV],

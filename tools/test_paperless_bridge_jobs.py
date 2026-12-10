@@ -156,8 +156,39 @@ class Service(unittest.TestCase):
         for key in ("PAPERLESS_SECRET_KEY", "PAPERLESS_REDIS", "PAPERLESS_DBENGINE",
                     "PAPERLESS_DBHOST", "PAPERLESS_URL", "PAPERLESS_TIME_ZONE", "PAPERLESS_APPS"):
             self.assertEqual(environment[key], web[key], key)
-        self.assertEqual(self.jobs["env_file"], self.services["paperless"]["env_file"])
         self.assertEqual(environment["PYTHONPATH"], "/opt/papaia-bridge")
+
+    def test_the_bridge_services_get_named_settings_only(self) -> None:
+        """No env_file: never the administrator's password or a client secret; the
+        database settings the way the database service is set up."""
+        common = {"PAPERLESS_SECRET_KEY", "PAPERLESS_REDIS", "PAPERLESS_DBENGINE",
+                  "PAPERLESS_DBHOST", "PAPERLESS_DBNAME", "PAPERLESS_DBUSER",
+                  "PAPERLESS_DBPASS", "PAPERLESS_URL", "PAPERLESS_TIME_ZONE",
+                  "PAPERLESS_APPS", "PAPERLESS_OCR_LANGUAGE", "PAPERLESS_RETENTION_FIELD",
+                  "PAPERLESS_RETENTION_TABLE", "PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "HOME"}
+        own = {
+            "paperless-bridge-jobs": {"PAPERLESS_BOOTSTRAP_GROUPS",
+                                      "PAPERLESS_EXPORT_INTERVAL_HOURS",
+                                      "PAPERLESS_EXPORT_PASSPHRASE",
+                                      "PAPERLESS_SANITY_INTERVAL_HOURS"},
+            "paperless-bridge-actions": {"PAPERLESS_EVENTS_TOKEN"},
+            "paperless-bridge-lifecycle": {"USERMAP_UID", "USERMAP_GID",
+                                           "PAPERLESS_ADMIN_USER",
+                                           "PAPERLESS_PERSON_EXPORT_MATCH_NAMES",
+                                           "PAPERLESS_POST_RESTORE_SANITY"},
+        }
+        db = self.services["paperless-db"]["environment"]
+        for name, extra in own.items():
+            with self.subTest(service=name):
+                service = self.services[name]
+                self.assertNotIn("env_file", service)
+                self.assertEqual(set(service["environment"]), common | extra)
+                env = service["environment"]
+                self.assertEqual(env["PAPERLESS_DBNAME"], db["POSTGRES_DB"])
+                self.assertEqual(env["PAPERLESS_DBUSER"], db["POSTGRES_USER"])
+                text = yaml.safe_dump(service)
+                for secret in ("ADMIN_PASSWORD", "CLIENT_SECRET", "EVENTS_SECRET"):
+                    self.assertNotIn(secret, text)
 
     def test_least_privilege(self) -> None:
         self.assertIs(self.jobs["read_only"], True)

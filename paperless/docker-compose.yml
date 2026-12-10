@@ -290,23 +290,30 @@ services:
   paperless-bridge-jobs:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
     restart: unless-stopped
-    env_file:
-      - path: ./.env
-        required: false
-    # Paperless' settings for its models: the .env above and these values of
-    # the web server (tools/test_paperless_bridge_jobs.py keeps them equal).
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
     environment:
       PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
       PAPERLESS_REDIS:                         redis://paperless-broker:6379
       PAPERLESS_DBENGINE:                      postgresql
       PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
       PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PYTHONPATH: /opt/papaia-bridge
       PYTHONDONTWRITEBYTECODE: "1"
       HOME: /tmp
-      PAPERLESS_BOOTSTRAP_GROUPS: ${PAPERLESS_BOOTSTRAP_GROUPS:-}
+      PAPERLESS_BOOTSTRAP_GROUPS:              ${PAPERLESS_BOOTSTRAP_GROUPS:-}
+      PAPERLESS_EXPORT_INTERVAL_HOURS:         ${PAPERLESS_EXPORT_INTERVAL_HOURS:-}
+      PAPERLESS_EXPORT_PASSPHRASE:             ${PAPERLESS_EXPORT_PASSPHRASE:-}
+      PAPERLESS_SANITY_INTERVAL_HOURS:         ${PAPERLESS_SANITY_INTERVAL_HOURS:-}
     entrypoint: ["python3", "-m", "papaia_bridge.jobs"]
     working_dir: /usr/src/paperless/src
     user: "${USERMAP_UID:-1000}:${USERMAP_GID:-1000}"
@@ -361,20 +368,27 @@ services:
   paperless-bridge-actions:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
     profiles: [actions]
-    env_file:
-      - path: ./.env
-        required: false
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
     environment:
       PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
       PAPERLESS_REDIS:                         redis://paperless-broker:6379
       PAPERLESS_DBENGINE:                      postgresql
       PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
       PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PYTHONPATH: /opt/papaia-bridge
       PYTHONDONTWRITEBYTECODE: "1"
       HOME: /tmp
+      PAPERLESS_EVENTS_TOKEN:                  ${PAPERLESS_EVENTS_TOKEN:-}
     entrypoint: ["python3", "-m", "papaia_bridge.actions"]
     working_dir: /usr/src/paperless/src
     user: "${USERMAP_UID:-1000}:${USERMAP_GID:-1000}"
@@ -423,19 +437,30 @@ services:
   paperless-bridge-lifecycle:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
     profiles: [actions]
-    env_file:
-      - path: ./.env
-        required: false
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
     environment:
       PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
       PAPERLESS_REDIS:                         redis://paperless-broker:6379
       PAPERLESS_DBENGINE:                      postgresql
       PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
       PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
       PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
       PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       USERMAP_UID: ${USERMAP_UID:-1000}
       USERMAP_GID: ${USERMAP_GID:-1000}
+      # Who takes over what an erased person owned when the journaled new
+      # owner is gone (person.py, erasure-replay); the name only.
+      PAPERLESS_ADMIN_USER:                    ${PAPERLESS_ADMIN_USER:-paperless-admin}
+      PAPERLESS_PERSON_EXPORT_MATCH_NAMES:     ${PAPERLESS_PERSON_EXPORT_MATCH_NAMES:-false}
+      PAPERLESS_POST_RESTORE_SANITY:           ${PAPERLESS_POST_RESTORE_SANITY:-fail}
       PYTHONPATH: /opt/papaia-bridge
       PYTHONDONTWRITEBYTECODE: "1"
       HOME: /tmp

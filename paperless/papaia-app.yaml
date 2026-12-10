@@ -180,8 +180,25 @@ env_prompts:
   # ── Paperless-ngx — OCR ───────────────────────────────────────────────────
   PAPERLESS_OCR_LANGUAGE:
     label: "Tesseract OCR primary language"
-    hint: "ISO 639-2/T code (e.g. deu, eng). Container ships with deu + eng."
+    hint: "ISO 639-2/T codes joined by + (e.g. deu+eng for a German archive with English documents). The image ships deu and eng; others need PAPERLESS_OCR_LANGUAGES. Changing it later affects only documents consumed afterwards"
     type: text
+    # Offered when the installation asks for the value; an existing .env keeps its own.
+    default: "deu+eng"
+
+  # ── Paperless-ngx — file names in the media folder (opt-in) ───────────────
+  # Not set: Paperless stores files under numeric names. Setting a format later
+  # changes where every stored file lives; run document_renamer afterwards
+  # (README, section Language and file names). Never set by the add-on.
+  PAPERLESS_FILENAME_FORMAT:
+    label: "File name format of stored documents (optional)"
+    hint: "Empty keeps numeric names. Example: {{ document_type }}/{{ created_year }}/{{ created }} {{ title }}. After a change run document_renamer (README)"
+    type: text
+
+  PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:
+    label: "Leave out empty parts of the file name format (optional)"
+    hint: "true drops a part whose value is missing (e.g. no document type) instead of writing none; only with PAPERLESS_FILENAME_FORMAT"
+    type: text
+    pattern: "^$|^(true|false)$"
 
   # ── Paperless-ngx — HTTP protocol ────────────────────────────────────────
   PAPERLESS_HTTP_PROTOCOL:

@@ -337,6 +337,34 @@ list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends
 
 ---
 
+## Language and file names
+
+Two settings suit a German-speaking archive. Neither is changed on an existing
+installation: an upgrade keeps every value of the add-on's `.env`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PAPERLESS_OCR_LANGUAGE` | offered as `deu+eng` when the installation asks for it | Tesseract languages, joined by `+`. The image ships `deu` and `eng`. A change applies to documents consumed afterwards; `document_archiver --overwrite` redoes older ones. |
+| `PAPERLESS_FILENAME_FORMAT` | unset: numeric file names | Where Paperless stores each file below `MEDIA_DIRECTORY`, e.g. `{{ document_type }}/{{ created_year }}/{{ created }} {{ title }}` (Paperless' file name templates). |
+| `PAPERLESS_FILENAME_FORMAT_REMOVE_NONE` | `false` | `true` leaves out a part whose value is missing instead of writing `none`. |
+
+**Why the file name format is opt-in.** Setting it on an archive that already holds
+documents changes the path of every stored file. Paperless moves a file only when its
+document is saved again, so the media folder mixes old and new names until the operator
+runs the renamer once:
+
+```bash
+docker compose -f addons/paperless/docker-compose.yml exec -T paperless document_renamer
+```
+
+Take a backup first. The renamer touches every file, which a host backup then sees as
+changed. The setup cannot offer the format as an optional question: the core asks only
+for values marked `CHANGE_ME`, and such a value that nobody answers would become the
+format itself. `.env.example` and the manifest's prompt list it, commented, with an
+example.
+
+---
+
 ## Mail
 
 Paperless sends mail for workflow mail actions and password reset. The add-on sets no

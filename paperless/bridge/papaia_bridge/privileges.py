@@ -54,6 +54,12 @@ def open_then_drop(environ: dict | None = None, *, setter=None, folder=None) -> 
     return Opened(key, fd, where.state, where.module or journal.MODULE)
 
 
+def refuse_root(what: str) -> None:
+    """Stop an action that must never run as root (it is not one of the lifecycle steps)."""
+    if os.geteuid() == 0:
+        raise PermissionError(f"{what} does not run as root; use paperless-bridge-actions")
+
+
 def _drop(uid: int, gid: int) -> None:
     os.setgroups([])
     os.setresgid(gid, gid, gid)

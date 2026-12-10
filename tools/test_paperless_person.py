@@ -362,6 +362,19 @@ class Wiring(unittest.TestCase):
                 self.assertNotIn("PAPAIA_BACKUP_DIR", source)
                 self.assertNotIn("erasure-journal", source)
 
+    def test_operator_actions_refuse_to_run_as_root(self) -> None:
+        from papaia_bridge import actions
+
+        for name in ("events-setup", "sanity-check"):
+            with self.subTest(action=name), \
+                    mock.patch.object(privileges.os, "geteuid", return_value=0), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(actions.main([name]), 2)
+            self.assertIn("does not run as root", err.getvalue())
+        self.assertEqual(self.manifest["actions"]["sanity-check"]["service"],
+                         "paperless-bridge-actions")
+        self.assertNotEqual(self.services["paperless-bridge-actions"]["user"], "0:0")
+
     def test_the_journal_folder_is_where_the_core_binds_it(self) -> None:
         self.assertEqual(str(journal.FOLDER), "/var/lib/papaia-backup/erasure-journal")
 
@@ -371,6 +384,46 @@ class Wiring(unittest.TestCase):
             self.assertEqual(journal.locate(Path(folder)).module, "docs")
             Path(folder, "other.jsonl").touch()
             self.assertEqual(journal.locate(Path(folder)).state, "no_file")
+
+
+class PostRestore(unittest.TestCase):
+    def run_it(self, manage, sanity, environ=None):
+        return restore.post_restore(manage=manage, sanity=sanity, environ=environ or {})
+
+    def test_reindex_classifier_then_sanity_in_this_order(self) -> None:
+        calls = []
+        status, done = self.run_it(lambda *a: calls.append(a) or 0,
+                                   lambda: {"documents": 3, "has_error": False})
+        self.assertEqual(status, 0)
+        self.assertEqual([c[0] for c in calls], ["document_index", "document_create_classifier"])
+        self.assertEqual(calls[0][1], "reindex")
+        self.assertEqual((done["reindex"], done["classifier"], done["sanity"]),
+                         ("done", "done", "clean"))
+
+    def test_a_failing_step_fails_the_restore(self) -> None:
+        status, done = self.run_it(lambda *a: 1, dict)
+        self.assertEqual((status, done["reindex"]), (1, "exit_1"))
+
+        def broken(*args):
+            if args[0] == "document_create_classifier":
+                raise ValueError("training")
+            return 0
+
+        status, done = self.run_it(broken, dict)
+        self.assertEqual((status, done["classifier"]), (1, "ValueError"))
+
+    def test_sanity_errors_fail_unless_the_operator_accepts_them(self) -> None:
+        from papaia_bridge import export
+
+        def errors():
+            raise export.JobError("sanity_errors", "2", {"documents_with_errors": 2})
+
+        status, done = self.run_it(lambda *a: 0, errors)
+        self.assertEqual((status, done["sanity"], done["documents_with_errors"]),
+                         (1, "sanity_errors", 2))
+        status, done = self.run_it(lambda *a: 0, errors,
+                                   {restore.SANITY_MODE_ENV: "report"})
+        self.assertEqual((status, done["accepted"]), (0, True))
 
 
 if __name__ == "__main__":

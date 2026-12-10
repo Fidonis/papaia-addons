@@ -657,7 +657,15 @@ runs again at the next start; both steps are safe to repeat.
 | Action | What it does |
 |---|---|
 | `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser). Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
-| `post-restore` | Runs Paperless' sanity check once (read-only) and keeps its counts for the health of `paperless-bridge-jobs`; errors are reported, not fatal. |
+| `post-restore` | Makes the restored archive usable and checks it: `document_index reindex` (the search index in the data volume may not match the restored database), `document_create_classifier` (automatic matching retrained on the restored documents; nothing to do without automatic matching), then Paperless' sanity check (every original, archive file and thumbnail exists and matches its checksum). A failed step or a sanity check with errors ends with exit 1 and the reason (counts and codes, never file names) on standard error. |
+
+**When post-restore fails**, the add-on stays stopped. `papaia-ctl addon run paperless
+sanity-check` lists the documents with problems by id and code (`original_missing`,
+`original_changed`, `archive_missing`, `archive_changed`, `thumbnail_missing`,
+`orphaned_file`, ...): restore the missing files from the same backup, or rebuild what
+Paperless can rebuild (`document_thumbnails`, `document_archiver --overwrite`). To start
+with the archive as it is, set `PAPERLESS_POST_RESTORE_SANITY=report` in the add-on's
+`.env` and start the add-on again: errors are then reported, not fatal.
 
 **The journal's state.** With the journal bound in, it is applied; an empty journal is
 nothing to replay. Without a journal folder, and when the add-on never wrote a journal,
@@ -747,8 +755,10 @@ run it on that schedule, the first time right after start, and lay out
 - **Lock.** The exporter takes Paperless' media lock, so the jobs mount `MEDIA_DIRECTORY`
   writable; they write no document.
 
-The sanity check keeps only counts (in Paperless' data volume, so a failure stays visible
-after a restart). For the messages, which name titles and files, run
+The sanity check keeps counts and, per document with problems, its id and problem codes
+(in Paperless' data volume, so a finding stays visible after a restart);
+`papaia-ctl addon run paperless sanity-check` runs it now and prints them. For the
+messages, which name titles and files, run
 `docker compose -f addons/paperless/docker-compose.yml exec -T paperless document_sanity_checker`.
 Paperless' own weekly sanity task (`PAPERLESS_SANITY_TASK_CRON`) runs as before.
 

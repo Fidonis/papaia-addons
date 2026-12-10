@@ -824,6 +824,14 @@ actions:
       Deletes the Paperless workflow events-setup created; no other workflow
       is touched.
     destructive: false
+  sanity-check:
+    service: paperless-bridge-actions
+    args: [sanity-check]
+    description: >-
+      Runs Paperless' sanity check now (read-only) and prints its counts and,
+      per document with problems, the id and problem codes, never a title or
+      file name; exit 1 when it found errors (README, Restore).
+    destructive: false
   # Reserved (generation 15): run by `papaia-ctl person export|erase` for a
   # person, never by `addon run` (README, Requests of a person).
   person-export:

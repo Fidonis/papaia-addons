@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import time
 from pathlib import Path
 
@@ -50,11 +51,50 @@ SPARE_BYTES = 512 * 1024 * 1024
 
 
 class JobError(RuntimeError):
-    """A run that did not succeed; `reason` is a short code for the health check."""
+    """A run that did not succeed; `reason` is a short code for the health check,
+    `numbers` the counts it found (a sanity check with errors)."""
 
-    def __init__(self, reason: str, message: str = "") -> None:
+    def __init__(self, reason: str, message: str = "", numbers: dict | None = None) -> None:
         super().__init__(message or reason)
         self.reason = reason
+        self.numbers = numbers or {}
+
+
+# The problems of Paperless' sanity check, by the start of its message (3.5.1,
+# documents/sanity_checker.py). A message not listed here is `other`.
+PROBLEMS = (
+    ("Original of document does not exist", "original_missing"),
+    ("Cannot read original file", "original_unreadable"),
+    ("Checksum mismatch. Stored", "original_changed"),
+    ("Archived version of document does not exist", "archive_missing"),
+    ("Cannot read archive file", "archive_unreadable"),
+    ("Checksum mismatch of archived document", "archive_changed"),
+    ("Document has an archive file checksum, but no archive filename", "archive_inconsistent"),
+    ("Document has an archive file, but its checksum is missing", "archive_inconsistent"),
+    ("Thumbnail of document does not exist", "thumbnail_missing"),
+    ("Cannot read thumbnail file", "thumbnail_unreadable"),
+    ("Orphaned file in media dir", "orphaned_file"),
+    ("Document contains no OCR data", "no_text"),
+)
+
+
+def problem_code(message: str) -> str:
+    for start, code in PROBLEMS:
+        if message.startswith(start):
+            return code
+    return "other"
+
+
+def problems(messages) -> list[dict]:
+    """Per document with an error or warning: its id and the sorted codes of them; the
+    global warnings (orphaned files) as document None. Infos are left out."""
+    rows = []
+    for doc, entries in messages.iter_messages():
+        codes = sorted({problem_code(e["message"]) for e in entries if e["level"] >= 30})
+        if codes:
+            rows.append({"document": doc, "problems": codes})
+    rows.sort(key=lambda row: (row["document"] is None, row["document"] or 0))
+    return rows
 
 
 def interval_hours(name: str, default: int, environ: dict | None = None) -> int:
@@ -246,12 +286,29 @@ def run_sanity(*, data_dir: Path | None = None, checker=None, clock=time.time) -
         checker = check_sanity
     # Only counts: Paperless' messages name titles and files. The operator reads them
     # with `document_sanity_checker` (README).
-    numbers = summarise(checker())
-    record = {**numbers, "at": iso(clock())}
+    messages = checker()
+    numbers = summarise(messages)
+    record = {**numbers, "at": iso(clock()), "problems": problems(messages)}
     path = sanity_file(data_dir)
     path.parent.mkdir(parents=True, exist_ok=True)
     _write_json(path, record)
     if numbers["has_error"]:
         raise JobError("sanity_errors",
-                       f"{numbers['documents_with_errors']} documents with errors")
+                       f"{numbers['documents_with_errors']} documents with errors", numbers)
     return numbers
+
+
+def sanity_check_main(out=None) -> int:
+    """The action `sanity-check`: run the check now (read-only) and print one JSON
+    object: counts and, per document with problems, its id and problem codes. Exit 1
+    when Paperless found errors, 0 otherwise."""
+    try:
+        run_sanity()
+        status = 0
+    except JobError as exc:
+        if exc.reason != "sanity_errors":
+            raise
+        status = 1
+    record = last_sanity()
+    (out or sys.stdout).write(json.dumps(record, separators=(",", ":")) + "\n")
+    return status

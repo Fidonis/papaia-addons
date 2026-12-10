@@ -22,11 +22,22 @@ core reads. Where the journal stands (journal.locate):
   exit 5, the journal is not where the core binds it; nothing is changed;
 - entries but no key: exit 5.
 
-post-restore runs Paperless' sanity check once (read-only, counts only, kept for the
-health of paperless-bridge-jobs): a restore whose originals and database do not match
-shows up before anyone works with it. Errors it finds are reported, not fatal: the
-jobs' health stays unhealthy until a clean check, and the operator reads the details
-with `document_sanity_checker` (README, Bridge jobs).
+post-restore makes the restored archive usable and checks it, in this order:
+
+1. `document_index reindex`: the search index lives in the data volume and may be older
+   or newer than the database it was restored with;
+2. `document_create_classifier`: the automatic matching is retrained on the restored
+   documents (it does nothing when no tag, correspondent, type or path matches
+   automatically);
+3. Paperless' sanity check (`documents.sanity_checker.check_sanity`): every original,
+   archive file and thumbnail exists and matches its checksum.
+
+A step that fails, or a sanity check with errors, ends with exit 1 and the reason on
+standard error (counts and codes, never file names or content); the add-on stays
+stopped until the archive is repaired or the operator accepts it
+(PAPERLESS_POST_RESTORE_SANITY=report: errors are reported, not fatal; README,
+Restore). The ids and codes of the documents with errors are written to the data volume
+and listed by the action `sanity-check`.
 """
 
 from __future__ import annotations
@@ -39,6 +50,7 @@ from . import journal, log
 
 TRIGGERS = ("restore", "rollback", "recover-snapshot")
 WRITER = "paperless-bridge-lifecycle"
+SANITY_MODE_ENV = "PAPERLESS_POST_RESTORE_SANITY"
 
 
 def replayed_row(result: dict, trigger: str, correlation: str,
@@ -121,14 +133,50 @@ def replay_main(key, journal_fd, correlation: str, out=None, *,
     return 0
 
 
-def post_restore_main(correlation: str) -> int:
+def post_restore(manage=None, sanity=None, environ: dict | None = None) -> tuple[int, dict]:
+    """(exit status, what was done) of post-restore; see the module's description."""
     from . import export
 
+    env = os.environ if environ is None else environ
+    if manage is None:
+        from . import paperless
+
+        manage = paperless.manage
+    sanity = sanity or export.run_sanity
+    done: dict = {}
+    for step, args in (("reindex", ("document_index", "reindex", "--no-progress-bar")),
+                       ("classifier", ("document_create_classifier",))):
+        try:
+            status = manage(*args)
+        except Exception as exc:  # noqa: BLE001 - the step's failure is the answer
+            done[step] = type(exc).__name__
+            return 1, done
+        done[step] = "done" if not status else f"exit_{status}"
+        if status:
+            return 1, done
     try:
-        numbers = export.run_sanity()
-        log.emit(WRITER, "post_restore", sanity="clean", **numbers)
+        numbers = sanity()
+        done["sanity"] = "clean"
+        done.update(numbers)
     except export.JobError as exc:
-        log.emit(WRITER, "post_restore", sanity=exc.reason, message=str(exc))
-    log.audit(WRITER, "restore.post_restore", event="post_restore_done",
-              object_ref={"type": "module", "id": journal.MODULE}, correlation=correlation)
-    return 0
+        done["sanity"] = exc.reason
+        done.update(exc.numbers)
+        if env.get(SANITY_MODE_ENV, "").strip().lower() == "report":
+            done["accepted"] = True
+            return 0, done
+        return 1, done
+    return 0, done
+
+
+def post_restore_main(correlation: str) -> int:
+    status, done = post_restore()
+    log.emit(WRITER, "post_restore", **done)
+    log.audit(WRITER, "restore.post_restore",
+              event="post_restore_done" if status == 0 else "post_restore_failed",
+              object_ref={"type": "module", "id": journal.MODULE}, correlation=correlation,
+              detail=done)
+    if status:
+        print("post-restore: the restored archive is not usable as it is "
+              f"({json.dumps(done, separators=(',', ':'))}); the action sanity-check lists "
+              "the documents, README Restore says what to do", file=sys.stderr, flush=True)
+    return status

@@ -373,6 +373,11 @@ services:
         target: /opt/papaia-bridge
         read_only: true
       - paperless-data:/usr/src/paperless/data
+      # Read by the action sanity-check; nothing is written.
+      - type: bind
+        source: ${MEDIA_DIRECTORY:-./data/media}
+        target: /usr/src/paperless/media
+        read_only: true
     networks:
       - papaia-paperless-net
     labels:

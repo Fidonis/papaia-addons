@@ -162,6 +162,9 @@ class Intervals(unittest.TestCase):
 
 
 class Messages:
+    """Stands in for Paperless' SanityCheckMessages (3.5.1): counts and, per document,
+    its messages with their level."""
+
     def __init__(self, errors: int = 0, warnings: int = 0) -> None:
         self.document_count = 5
         self.document_error_count = errors
@@ -169,6 +172,18 @@ class Messages:
         self.global_warning_count = 0
         self.has_error = bool(errors)
         self.has_warning = bool(warnings)
+        self.messages = {
+            doc: [{"level": 40, "message": "Checksum mismatch. Stored: a, actual: b."}]
+            for doc in range(1, errors + 1)}
+        if errors:
+            self.messages[1].append({"level": 40, "message":
+                                     "Thumbnail of document does not exist."})
+            self.messages[None] = [{"level": 30, "message":
+                                    "Orphaned file in media dir: /x/secret-name.pdf"}]
+            self.messages[9] = [{"level": 20, "message": "Document contains no OCR data"}]
+
+    def iter_messages(self):
+        return iter(self.messages.items())
 
 
 class Sanity(Base):
@@ -186,7 +201,33 @@ class Sanity(Base):
         self.assertEqual(kept["documents_with_errors"], 2)
         self.assertEqual(set(kept), {"documents", "documents_with_errors",
                                      "documents_with_warnings", "global_warnings",
-                                     "has_error", "has_warning", "at"})
+                                     "has_error", "has_warning", "at", "problems"})
+        self.assertEqual(caught.exception.numbers["documents_with_errors"], 2)
+
+    def test_problems_are_ids_and_codes_never_texts(self) -> None:
+        with contextlib.suppress(export.JobError):
+            export.run_sanity(data_dir=self.data, checker=lambda: Messages(errors=2))
+        problems = export.last_sanity(self.data)["problems"]
+        self.assertEqual(problems, [
+            {"document": 1, "problems": ["original_changed", "thumbnail_missing"]},
+            {"document": 2, "problems": ["original_changed"]},
+            {"document": None, "problems": ["orphaned_file"]},
+        ])
+        self.assertNotIn("secret-name", json.dumps(export.last_sanity(self.data)))
+
+    def test_every_message_of_paperless_has_a_code(self) -> None:
+        for text, code in [
+            ("Original of document does not exist.", "original_missing"),
+            ("Cannot read original file of document: [Errno 13]", "original_unreadable"),
+            ("Checksum mismatch. Stored: a, actual: b.", "original_changed"),
+            ("Archived version of document does not exist.", "archive_missing"),
+            ("Checksum mismatch of archived document. Stored: a, actual: b.",
+             "archive_changed"),
+            ("Document has an archive file, but its checksum is missing.",
+             "archive_inconsistent"),
+            ("Something new", "other"),
+        ]:
+            self.assertEqual(export.problem_code(text), code)
 
 
 class Scheduling(Base):

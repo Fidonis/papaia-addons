@@ -10,6 +10,9 @@ paperless-bridge-lifecycle, which starts as root
 with DAC_OVERRIDE, SETUID and SETGID only: the erasure key and journal are opened first,
 then the process becomes Paperless' user (privileges.py) before any Paperless code is
 loaded. A refusal exits with its own code and changes nothing.
+
+The operator actions `events-setup` and `sanity-check` run in paperless-bridge-actions as
+Paperless' user and refuse to run as root.
 """
 
 from __future__ import annotations
@@ -80,7 +83,19 @@ def main(argv: list[str] | None = None) -> int:
         return _person(name)
     if name in RESTORE:
         return _restore(name)
-    if name == "events-setup":
+    if name in ("events-setup", "sanity-check"):
+        from . import privileges
+
+        try:
+            privileges.refuse_root(name)
+        except PermissionError as exc:
+            print(f"{name}: {exc}", file=sys.stderr)
+            return 2
+        if name == "sanity-check":
+            from . import export, paperless
+
+            paperless.setup()
+            return export.sanity_check_main()
         from . import events
 
         return events.main(rest)

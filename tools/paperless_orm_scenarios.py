@@ -538,6 +538,19 @@ def scenario_replay_fallback_never_an_erased_admin() -> None:
               "fallback: refuses without an administrator the journal keeps")
     check(Document.objects.get(pk=o_doc.pk).owner_id == olga.pk,
           "fallback: a refused replay changes nothing")
+    # The README's remedy: create an administrator the way the image's createsuperuser
+    # command does (manage.py createsuperuser), then the replay succeeds.
+    from django.core.management import call_command
+
+    os.environ["DJANGO_SUPERUSER_PASSWORD"] = "a-new-admin-password-42"
+    try:
+        call_command("createsuperuser", interactive=False, username="rescue-admin",
+                     email="rescue@example.test", verbosity=0)
+    finally:
+        del os.environ["DJANGO_SUPERUSER_PASSWORD"]
+    person.replay(KEY, fd)
+    check(Document.objects.get(pk=o_doc.pk).owner.username == "rescue-admin",
+          "fallback: after createsuperuser the replay hands over to the new administrator")
     os.close(fd)
 
 

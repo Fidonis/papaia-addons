@@ -17,7 +17,9 @@
 # README.md).
 #
 # env_file reads from .env in the same directory as this file, materialized
-# from the config bundle by `papaia-ctl addon start paperless`.
+# from the config bundle by `papaia-ctl addon start paperless`. It is optional
+# for Compose (`addon install` lists the images before it exists); the
+# required PAPERLESS_SECRET_KEY makes `up` fail loudly without it.
 # ═══════════════════════════════════════════════════════════════════════════
 services:
 
@@ -34,9 +36,15 @@ services:
   paperless:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
     restart: unless-stopped
+    # Optional for Compose, so `addon install` can list the images before
+    # `addon start` has materialized the bundle .env here. The secret key
+    # below is required instead: without the .env, `up` stops with its
+    # message rather than start Paperless half configured.
     env_file:
-      - ./.env
+      - path: ./.env
+        required: false
     environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
       PAPERLESS_REDIS:                         redis://paperless-broker:6379
       # Required since Paperless-ngx 3.0 — the engine is no longer inferred
       # from PAPERLESS_DBHOST, and the fallback is SQLite.

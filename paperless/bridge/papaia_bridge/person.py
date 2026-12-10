@@ -5,24 +5,36 @@ PAPAIA_PERSON_SUB, PAPAIA_PERSON_OPERATION, PAPAIA_CORRELATION_ID and, for a tra
 PAPAIA_NEW_OWNER_SUB. The person is the Paperless account linked to the sign-in service
 under that `sub` (allauth social account, provider PROVIDER). Only when no account is
 linked to the `sub`, and PAPAIA_PERSON_USERNAME names one, the account of that user name
-is taken, provided it is linked to no other `sub` (`find_user`); never by mail address.
+is taken, provided it is linked to no other `sub` and was made by a sign-in service (a
+sign-in link, or no local password: `federated`); never a local-only account, never by
+mail address.
 Standard output carries the answer only; standard error carries counts and reason codes,
 never content.
 
-person-export (Art. 15 and 20 GDPR): one JSON object of at most 100 MiB. It holds what
-Paperless keeps of the person herself, as rows of Paperless' own exporter (`{model, pk,
-fields}`, the item shape of the exit export, schemas/paperless-export-1.json) under
-`manifest`: her account and groups, settings, saved views, share links (without their
-secret address), mail accounts (without credentials), mail rules and processed mails,
-her tasks, the documents she owns with their full metadata and content, her own notes,
-and the history she caused (which fields, not their values). Originals of her documents
-are included as base64 up to ORIGINALS_BUDGET; the rest are named by path below the media
-directory and SHA-256. A document she does not own but has a reference to (she changed
-it, she wrote a note on it, or, only with PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true, its
-correspondent carries her name) is listed under `needs_review` with its id, title, date
-and why it matched: no content, no original, no note of anyone else. Whoever reviews the
-request decides whether more of such a document is handed out (Art. 15(4) GDPR: rights of
-others). The answer is marked `review.state: draft`.
+person-export (Art. 15 and 20 GDPR): one JSON object of at most 100 MiB. In Paperless a
+document's owner is whoever filed it (a clerk, the owner of a mail rule), not the person
+it is about; so by default the answer holds no title, no content and no original of any
+document. Under `manifest`, as rows of Paperless' own exporter (`{model, pk, fields}`,
+the item shape of the exit export, schemas/paperless-export-1.json), it holds what
+Paperless keeps about the person herself: her account and groups, settings, saved views,
+share links (without their secret address), mail accounts (without credentials), mail
+rules and processed mails (without subjects), her tasks (without inputs), her notes
+(without text) and the history she caused (which fields, not their values). Under
+`needs_review` it lists every document linked to her: filed under her account (`owner`),
+changed by her (`changed`), annotated by her (`note`), or, only with
+PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true, with a correspondent carrying her name
+(`candidate`); each with id, date, document type, the correspondent only when it is her,
+the names (not values) of the custom fields of a document filed under her, and why it
+matched. A second person reviews them (Art. 15(4) GDPR) and assembles the copy (Art.
+15(3)) as the README describes.
+
+For one reviewed request the operator sets
+PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed (and removes it afterwards): the
+documents filed under her account are then
+included in full with custom field values and originals (base64 up to ORIGINALS_BUDGET,
+the rest by path below the media directory and SHA-256), as are her note texts, mail
+subjects and task inputs. Documents of others stay references. The answer is always
+marked `review.state: draft`.
 
 transfer-ownership: hands what the person owns and others work with (documents, tags,
 correspondents, document types, storage paths, and workflows that assign new documents
@@ -108,7 +120,20 @@ def find_user(sub: str, environ: dict | None = None) -> tuple[object | None, str
     # An account another sub signs in to is someone else's.
     if SocialAccount.objects.filter(user=user, provider=PROVIDER).exclude(uid=sub).exists():
         return None, None
+    if not federated(user):
+        return None, None
     return user, "username"
+
+
+def federated(user) -> bool:
+    """The account was made by a sign-in service, not by hand: it has a sign-in link
+    (allauth) or no local password (made from the gate's remote-user header). A
+    local-only account with a password is never taken by its user name."""
+    from allauth.socialaccount.models import SocialAccount
+
+    if SocialAccount.objects.filter(user=user).exists():
+        return True
+    return not user.password or not user.has_usable_password()
 
 
 def iso(value) -> str | None:
@@ -133,10 +158,11 @@ def reindex(document_ids) -> None:
 # ── export ──────────────────────────────────────────────────────────────────
 
 
-# The fields of each model the export carries: what Paperless keeps about the person or
-# her documents. Never a credential or a secret address (password hashes, mail passwords
-# and tokens, share link slugs are left out), never the values of a change in the history
-# (they may name others), never a task's result (it may quote another document).
+# The fields of each model the export carries by default: what Paperless keeps about the
+# person herself. Never a credential or a secret address (password hashes, mail passwords
+# and tokens, share link slugs), never the values of a change in the history, never text
+# that may quote documents or name others (titles, contents, note texts, mail subjects,
+# task inputs): those come only with a reviewed request (REVIEWED_FIELDS).
 EXPORT_FIELDS = {
     "auth.user": ("username", "first_name", "last_name", "email", "date_joined",
                   "last_login", "is_active", "groups"),
@@ -148,25 +174,47 @@ EXPORT_FIELDS = {
     "paperless_mail.mailaccount": ("owner", "name", "imap_server", "imap_port",
                                    "imap_security", "username", "account_type"),
     "paperless_mail.mailrule": ("owner", "name", "account", "enabled", "folder"),
-    "paperless_mail.processedmail": ("owner", "rule", "folder", "subject", "received",
-                                     "processed", "status"),
+    "paperless_mail.processedmail": ("owner", "rule", "folder", "received", "processed",
+                                     "status"),
     "documents.paperlesstask": ("owner", "task_type", "trigger_source", "status",
-                                "date_created", "date_done", "input_data"),
+                                "date_created", "date_done"),
+    "documents.note": ("document", "user", "created"),
+    "auditlog.logentry": ("content_type", "object_pk", "action", "timestamp", "actor"),
+}
+# Added for a reviewed request (INCLUDE_ENV=reviewed): the documents filed under the
+# person's account in full, with their custom field values and originals, her note texts,
+# her mail subjects and task inputs.
+REVIEWED_FIELDS = {
+    "paperless_mail.processedmail": ("subject",),
+    "documents.paperlesstask": ("input_data",),
+    "documents.note": ("note",),
     "documents.document": ("owner", "title", "content", "created", "modified", "added",
                            "correspondent", "document_type", "storage_path", "tags",
                            "archive_serial_number", "mime_type", "checksum",
                            "original_filename", "filename"),
-    "documents.note": ("document", "user", "note", "created"),
-    "auditlog.logentry": ("content_type", "object_pk", "action", "timestamp", "actor"),
+    "documents.customfieldinstance": None,  # every field: the value columns vary by type
 }
+INCLUDE_ENV = "PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT"
 
 
-def entries(queryset, label: str) -> list[dict]:
+def include_content(environ: dict | None = None) -> bool:
+    """True only for the deliberate value `reviewed` (README, Requests of a person)."""
+    value = (os.environ if environ is None else environ).get(INCLUDE_ENV, "")
+    return value.strip().lower() == "reviewed"
+
+
+def entries(queryset, label: str, reviewed: bool = False) -> list[dict]:
     """Paperless' exporter rows `{model, pk, fields}` of `queryset`, restricted to the
-    fields of EXPORT_FIELDS (the shape of the exit export, schemas/paperless-export-1.json)."""
+    fields of EXPORT_FIELDS, plus REVIEWED_FIELDS for a reviewed request (the shape of
+    the exit export, schemas/paperless-export-1.json)."""
     from django.core import serializers
 
-    wanted = EXPORT_FIELDS[label]
+    if label in EXPORT_FIELDS:
+        wanted = list(EXPORT_FIELDS[label])
+        if reviewed:
+            wanted += list(REVIEWED_FIELDS.get(label) or ())
+    else:
+        wanted = REVIEWED_FIELDS[label]
     rows = serializers.serialize("python", queryset, fields=wanted)
     return [{"model": row["model"], "pk": row["pk"],
              "fields": {k: _plain(v) for k, v in row["fields"].items()}} for row in rows]
@@ -197,12 +245,18 @@ def match_names(environ: dict | None = None) -> bool:
 
 
 REVIEW_NOTE = (
-    "Draft. It holds what Paperless keeps of the person: her account, settings, mail "
-    "settings without credentials, her tasks, the documents she owns with content and "
-    "originals, her own notes and the history she caused. Documents of others she has a "
-    "reference to are listed under needs_review with id, title and date only. A second "
-    "person decides on them (Art. 15(4) GDPR) and adds the originals listed under "
-    "originals_by_path before anything is handed out."
+    "Draft. It holds what Paperless keeps about the person (account, settings, mail "
+    "settings without credentials, tasks, her notes and the history she caused, without "
+    "texts that may name others) and references to the documents linked to her (filed "
+    "under her account, changed or annotated by her): id, date, type, the reasons, no "
+    "title, no content, no original. Filed under her account does not mean about her. A "
+    "second person reviews every reference (Art. 15(4) GDPR) and assembles the copy "
+    "(README, Requests of a person)."
+)
+REVIEWED_NOTE = (
+    "Reviewed request: the documents filed under the person's account are included in "
+    "full, with custom field values and originals, and her note texts. References to "
+    "documents of others stay references. Check the whole answer before it is handed out."
 )
 
 
@@ -212,6 +266,7 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     from django.conf import settings
     from django.db.models import Q
     from documents.models import (
+        CustomFieldInstance,
         Document,
         Note,
         PaperlessTask,
@@ -222,10 +277,13 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     )
     from paperless_mail.models import MailAccount, MailRule, ProcessedMail
 
+    reviewed = include_content(environ)
     user, matched_by = find_user(sub, environ)
     result: dict = {
         "format": EXPORT_FORMAT,
-        "review": {"state": "draft", "required": "four_eyes", "note": REVIEW_NOTE},
+        "review": {"state": "draft", "required": "four_eyes",
+                   "content": "included_reviewed" if reviewed else "excluded",
+                   "note": REVIEWED_NOTE if reviewed else REVIEW_NOTE},
         "subject": {"found": user is not None, "matched_by": matched_by},
         "created_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
         "manifest": [],
@@ -236,26 +294,32 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     }
     if user is None:
         return result
-    # Documents in the trash are hers too: they come back from it.
+    # Documents in the trash are filed under her too: they come back from it.
     owned = Document.global_objects.filter(owner=user).order_by("pk")
     owned_ids = set(owned.values_list("pk", flat=True))
     notes = Note.global_objects.filter(user=user).order_by("pk")
     history = LogEntry.objects.filter(actor=user).order_by("timestamp", "pk")
-    others: dict[int, set[str]] = {}
+    linked: dict[int, set[str]] = {pk: {"owner"} for pk in owned_ids}
     for doc_id in notes.values_list("document_id", flat=True):
-        if doc_id not in owned_ids:
-            others.setdefault(doc_id, set()).add("note")
+        linked.setdefault(doc_id, set()).add("note")
     for model, obj in history.values_list("content_type__model", "object_id"):
-        if model == "document" and obj and int(obj) not in owned_ids:
-            others.setdefault(int(obj), set()).add("changed")
-    names = name_variants(user.first_name, user.last_name) if match_names(environ) else []
-    if names:
-        query = Q()
-        for name in names:
-            query |= Q(correspondent__name__iexact=name)
-        for doc_id in Document.global_objects.filter(query).exclude(owner=user).values_list(
+        if model == "document" and obj:
+            linked.setdefault(int(obj), set()).add("changed")
+    names = name_variants(user.first_name, user.last_name)
+    is_her = Q()
+    for name in names:
+        is_her |= Q(name__iexact=name)
+    if names and match_names(environ):
+        for doc_id in Document.global_objects.filter(
+                correspondent__in=_correspondents(is_her)).exclude(owner=user).values_list(
                 "pk", flat=True):
-            others.setdefault(doc_id, set()).add("candidate")
+            linked.setdefault(doc_id, set()).add("candidate")
+    her_correspondents = set(_correspondents(is_her).values_list("pk", flat=True)) \
+        if names else set()
+    fields_of: dict[int, list[str]] = {}
+    for doc_id, field in CustomFieldInstance.global_objects.filter(
+            document_id__in=owned_ids).values_list("document_id", "field__name"):
+        fields_of.setdefault(doc_id, []).append(field)
     manifest = (
         entries(type(user).objects.filter(pk=user.pk), "auth.user")
         + entries(UiSettings.objects.filter(user=user), "documents.uisettings")
@@ -268,24 +332,32 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
                   "paperless_mail.mailaccount")
         + entries(MailRule.objects.filter(owner=user).order_by("pk"), "paperless_mail.mailrule")
         + entries(ProcessedMail.objects.filter(owner=user).order_by("pk"),
-                  "paperless_mail.processedmail")
+                  "paperless_mail.processedmail", reviewed)
         + entries(PaperlessTask.objects.filter(owner=user).order_by("pk"),
-                  "documents.paperlesstask")
-        + entries(owned, "documents.document")
-        + entries(notes, "documents.note")
+                  "documents.paperlesstask", reviewed)
+        + entries(notes, "documents.note", reviewed)
         + entries(history, "auditlog.logentry")
     )
-    docs = list(owned)
-    inline, by_path = originals(docs, Path(settings.ORIGINALS_DIR), budget)
-    files = {row["document"]: row["path"] for row in inline + by_path if row.get("path")}
-    for row in manifest:
-        if row["model"] == "documents.document" and row["pk"] in files:
-            row["__exported_file_name__"] = files[row["pk"]]
+    inline, by_path = [], []
+    if reviewed:
+        manifest += entries(owned, "documents.document", reviewed) + entries(
+            CustomFieldInstance.global_objects.filter(document_id__in=owned_ids).order_by(
+                "pk"), "documents.customfieldinstance", reviewed)
+        inline, by_path = originals(list(owned), Path(settings.ORIGINALS_DIR), budget)
+        files = {row["document"]: row["path"] for row in inline + by_path if row.get("path")}
+        for row in manifest:
+            if row["model"] == "documents.document" and row["pk"] in files:
+                row["__exported_file_name__"] = files[row["pk"]]
     review = []
-    for doc in Document.global_objects.filter(pk__in=others).order_by("pk"):
-        reasons = sorted(others[doc.pk])
-        item = {"document": doc.pk, "title": doc.title, "created": iso(doc.created),
-                "reasons": reasons}
+    for doc in Document.global_objects.filter(pk__in=linked).order_by("pk"):
+        reasons = sorted(linked[doc.pk])
+        item = {"document": doc.pk, "created": iso(doc.created),
+                "document_type": doc.document_type_id, "reasons": reasons,
+                "included": reviewed and doc.pk in owned_ids}
+        if doc.correspondent_id in her_correspondents:
+            item["correspondent"] = doc.correspondent_id
+        if doc.pk in owned_ids:
+            item["custom_fields"] = sorted(fields_of.get(doc.pk, []))
         if "candidate" in reasons:
             item["matched"] = "correspondent_name"
         review.append(item)
@@ -293,10 +365,17 @@ def export(sub: str, *, budget: int = ORIGINALS_BUDGET, environ: dict | None = N
     result["needs_review"] = review
     result["originals"] = inline
     result["originals_by_path"] = by_path
-    result["counts"] = {"documents": len(docs), "notes": notes.count(),
+    result["counts"] = {"documents_filed": len(owned_ids), "notes": notes.count(),
                         "history": history.count(), "needs_review": len(review),
+                        "documents_included": len(owned_ids) if reviewed else 0,
                         "originals_inline": len(inline), "originals_by_path": len(by_path)}
     return result
+
+
+def _correspondents(query):
+    from documents.models import Correspondent
+
+    return Correspondent.objects.filter(query)
 
 
 def originals(documents, folder: Path, budget: int) -> tuple[list, list]:

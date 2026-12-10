@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Paperless-ngx exports: exit export manifest.json and person export",
-  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the person's own rows in the same shape (her documents with content and originals), and `needs_review` the documents of others she has a reference to, without content; marked as a draft for a second person's review.",
+  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the rows about the person in the same shape, and `needs_review` references to every document linked to her, without title, content or original; documents filed under her account are included in full only for a reviewed request. Marked as a draft for a second person's review.",
   "oneOf": [
     {
       "description": "Exit export: manifest.json of `document_exporter`.",
@@ -18,11 +18,15 @@
         "review": {
           "description": "The answer is a draft: a second person reviews it (Art. 15(4) GDPR) before it reaches the person.",
           "type": "object",
-          "required": ["state", "required", "note"],
+          "required": ["state", "required", "content", "note"],
           "additionalProperties": false,
           "properties": {
             "state": {"const": "draft"},
             "required": {"const": "four_eyes"},
+            "content": {
+              "description": "excluded (default): no title, content or original of any document; included_reviewed: the operator set PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed for this reviewed request.",
+              "enum": ["excluded", "included_reviewed"]
+            },
             "note": {"type": "string"}
           }
         },
@@ -38,22 +42,25 @@
         "created_at": {"type": "string"},
         "manifest": {"type": "array", "items": {"$ref": "#/$defs/row"}},
         "needs_review": {
-          "description": "Documents the person does not own but has a reference to: she changed them, wrote a note on them, or (opt-in) their correspondent carries her name. References only: no content, no original, no note of anyone else. A second person decides whether more is handed out.",
+          "description": "References to every document linked to the person: filed under her account (owner), changed by her, annotated by her, or (opt-in) with a correspondent carrying her name (candidate). No title, no content, no original, no note of anyone else; a second person reviews each and decides what is handed out.",
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["document", "title", "created", "reasons"],
+            "required": ["document", "created", "document_type", "reasons", "included"],
             "additionalProperties": false,
             "properties": {
               "document": {"type": "integer"},
-              "title": {"type": "string"},
               "created": {"type": ["string", "null"]},
+              "document_type": {"description": "Id of the document type.", "type": ["integer", "null"]},
+              "correspondent": {"description": "Id of the correspondent, only when it carries the person's name.", "type": "integer"},
               "reasons": {
                 "type": "array",
                 "minItems": 1,
                 "uniqueItems": true,
-                "items": {"enum": ["changed", "note", "candidate"]}
+                "items": {"enum": ["owner", "changed", "note", "candidate"]}
               },
+              "included": {"description": "True when the document is in the manifest in full (reviewed request, filed under her account).", "type": "boolean"},
+              "custom_fields": {"description": "Names of the custom fields of a document filed under her account; their values only in a reviewed request.", "type": "array", "items": {"type": "string"}},
               "matched": {"const": "correspondent_name"}
             }
           }

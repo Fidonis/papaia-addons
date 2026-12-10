@@ -227,6 +227,19 @@ class Export(unittest.TestCase):
         self.assertFalse(person.match_names({person.MATCH_NAMES_ENV: "false"}))
         self.assertTrue(person.match_names({person.MATCH_NAMES_ENV: "true"}))
 
+    def test_content_only_for_the_deliberate_value_reviewed(self) -> None:
+        for value in ("", "true", "1", "yes", "review", "reviewed please"):
+            self.assertFalse(person.include_content({person.INCLUDE_ENV: value}), value)
+        self.assertFalse(person.include_content({}))
+        self.assertTrue(person.include_content({person.INCLUDE_ENV: "reviewed"}))
+
+    def test_default_fields_carry_no_text_that_may_name_others(self) -> None:
+        default = {f for fields in person.EXPORT_FIELDS.values() for f in fields}
+        for field in ("title", "content", "note", "subject", "input_data", "slug",
+                      "password", "refresh_token"):
+            self.assertNotIn(field, default)
+        self.assertNotIn("documents.document", person.EXPORT_FIELDS)
+
     def test_name_variants(self) -> None:
         self.assertEqual(person.name_variants("Erika", "Muster"), ["Erika Muster",
                                                                    "Muster, Erika"])

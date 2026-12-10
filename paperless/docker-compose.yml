@@ -460,6 +460,8 @@ services:
       # owner is gone (person.py, erasure-replay); the name only.
       PAPERLESS_ADMIN_USER:                    ${PAPERLESS_ADMIN_USER:-paperless-admin}
       PAPERLESS_PERSON_EXPORT_MATCH_NAMES:     ${PAPERLESS_PERSON_EXPORT_MATCH_NAMES:-false}
+      # `reviewed` for one reviewed request only (README, Requests of a person).
+      PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT: ${PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT:-}
       PAPERLESS_POST_RESTORE_SANITY:           ${PAPERLESS_POST_RESTORE_SANITY:-fail}
       PYTHONPATH: /opt/papaia-bridge
       PYTHONDONTWRITEBYTECODE: "1"

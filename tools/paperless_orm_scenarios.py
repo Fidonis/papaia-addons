@@ -204,37 +204,73 @@ def scenario_export_transfer_erase() -> None:
     finn_rule = MailRule.objects.create(name="finn uses erin's account",
                                         account=shared_account, owner=finn, enabled=True)
 
-    # Export: her own document in full, the others as references only.
+    # Export by default: references only, no title, content or original of any document.
+    ref_field = CustomField.objects.create(name="Reference", data_type="string")
+    CustomFieldInstance.objects.create(field=ref_field, document=own, value_text="REF-4711")
+    Document.objects.filter(pk=own.pk).update(correspondent=named)
     data = person.export("sub-erin")
     text = person.render_export(data)
     FIXTURES["person-export.json"] = text
     rows = data["manifest"]
-    docs = {row["pk"]: row for row in rows if row["model"] == "documents.document"}
-    check(set(docs) == {own.pk}, "export: only her own document is a document row")
-    check(docs[own.pk]["fields"]["content"] == "Erin's own text", "export: own content")
-    check([r["document"] for r in data["originals"]] == [own.pk],
-          "export: only her own original")
-    check(docs[own.pk].get("__exported_file_name__") == f"documents/originals/{own.filename}",
-          "export: the row names its original")
-    review = {r["document"]: r for r in data["needs_review"]}
-    check(set(review) == {other.pk, kept.pk}, "export: noted and changed documents under "
-                                              "needs_review, no name match by default")
-    check(review[other.pk]["reasons"] == ["changed", "note"], "export: reasons")
-    check(all(set(r) <= {"document", "title", "created", "reasons", "matched"}
-              for r in data["needs_review"]), "export: references carry no content")
-    check("Finn's confidential text" not in text and "Finn's own note" not in text
-          and "Third party text" not in text, "export: nothing of others' content")
-    notes = [row["fields"]["note"] for row in rows if row["model"] == "documents.note"]
-    check(sorted(notes) == ["Erin's note on Finn's contract", "Erin's note on a kept record"],
-          "export: her own notes only")
-    check("secret-password" not in text, "export: no mail password")
     models = {row["model"] for row in rows}
+    check("documents.document" not in models and not data["originals"]
+          and not data["originals_by_path"], "export: by default no document row, no original")
+    check(data["review"]["content"] == "excluded", "export: marked as without content")
+    check(all(s not in text for s in ("Erin's own letter", "Erin's own text",
+                                      "Finn's contract", "Finn's confidential text",
+                                      "Booking record", "Third party text")),
+          "export: no title and no content of any document, also of her own")
+    check("REF-4711" not in text and "Invoice" not in text and "Erin's note" not in text,
+          "export: no custom field value, mail subject or note text by default")
+    review = {r["document"]: r for r in data["needs_review"]}
+    check(set(review) == {own.pk, other.pk, kept.pk},
+          "export: every linked document as a reference, no name match by default")
+    check(review[own.pk]["reasons"] == ["owner"] and review[own.pk]["included"] is False
+          and review[own.pk]["custom_fields"] == ["Reference"]
+          and review[own.pk].get("correspondent") == named.pk,
+          "export: her filed document: reason owner, field names, correspondent that is her")
+    check(review[other.pk]["reasons"] == ["changed", "note"]
+          and "correspondent" not in review[other.pk]
+          and "custom_fields" not in review[other.pk], "export: reasons of others' documents")
+    check(all(set(r) <= {"document", "created", "document_type", "correspondent",
+                         "reasons", "included", "custom_fields", "matched"}
+              for r in data["needs_review"]), "export: references carry no title or content")
+    notes = [row["fields"] for row in rows if row["model"] == "documents.note"]
+    check(len(notes) == 2 and all("note" not in f for f in notes),
+          "export: her notes as rows without their text")
+    check("secret-password" not in text, "export: no mail password")
     check({"paperless_mail.mailaccount", "paperless_mail.mailrule",
            "paperless_mail.processedmail", "documents.paperlesstask",
            "documents.sharelink", "documents.savedview", "documents.uisettings",
            "auditlog.logentry"} <= models, "export: mail, tasks, links, settings, history")
     check(not any("slug" in row["fields"] for row in rows), "export: no share link address")
     check(data["subject"] == {"found": True, "matched_by": "sub"}, "export: found by sub")
+
+    # A reviewed request: her filed documents in full; others' stay references.
+    os.environ[person.INCLUDE_ENV] = "reviewed"
+    try:
+        full = person.export("sub-erin")
+    finally:
+        del os.environ[person.INCLUDE_ENV]
+    full_text = person.render_export(full)
+    FIXTURES["person-export-reviewed.json"] = full_text
+    docs = {row["pk"]: row for row in full["manifest"] if row["model"] == "documents.document"}
+    check(set(docs) == {own.pk} and docs[own.pk]["fields"]["content"] == "Erin's own text",
+          "reviewed: only her filed document in full")
+    check([r["document"] for r in full["originals"]] == [own.pk]
+          and docs[own.pk].get("__exported_file_name__")
+          == f"documents/originals/{own.filename}", "reviewed: her original, named")
+    values = [row["fields"] for row in full["manifest"]
+              if row["model"] == "documents.customfieldinstance"]
+    check(any(v.get("value_text") == "REF-4711" for v in values),
+          "reviewed: custom field values of her document")
+    check("Erin's note on Finn's contract" in full_text and "Finn's own note" not in full_text
+          and "Finn's confidential text" not in full_text
+          and "Finn's contract (edited)" not in full_text,
+          "reviewed: her note texts, nothing of others' documents")
+    check(full["review"]["content"] == "included_reviewed"
+          and {r["document"]: r["included"] for r in full["needs_review"]}
+          == {own.pk: True, other.pk: False, kept.pk: False}, "reviewed: marked")
     os.environ[person.MATCH_NAMES_ENV] = "true"
     try:
         matched = person.export("sub-erin")
@@ -244,19 +280,30 @@ def scenario_export_transfer_erase() -> None:
     check(found.get(candidate.pk, {}).get("reasons") == ["candidate"]
           and found[candidate.pk].get("matched") == "correspondent_name",
           "export: name match only when switched on, as a reference")
-    check(candidate.pk not in {r["pk"] for r in matched["manifest"]
-                               if r["model"] == "documents.document"},
-          "export: a candidate never in the manifest")
+    check("Third party text" not in person.render_export(matched),
+          "export: a candidate never with content")
     os.environ[person.USERNAME_ENV] = "gina"
     try:
         by_name = person.export("sub-unlinked")
-        taken = person.export("sub-other-than-gina-x")
     finally:
         del os.environ[person.USERNAME_ENV]
     check(by_name["subject"] == {"found": False, "matched_by": None},
           "export: a user name linked to another sub is not taken")
-    check(taken["subject"]["found"] is False, "export: user name fallback refuses a linked "
-                                              "account")
+    from django.contrib.auth.models import User as _User
+
+    local = _User.objects.create_user("lena", password="a-local-password")
+    remote = _User.objects.create(username="rémy")  # made from the gate's header: no password
+    for name, expected in (("lena", None), ("rémy", "username")):
+        os.environ[person.USERNAME_ENV] = name
+        try:
+            found = person.export("sub-not-linked-yet")
+        finally:
+            del os.environ[person.USERNAME_ENV]
+        what = "refuses a local-only" if expected is None else "takes a sign-in made"
+        check(found["subject"]["matched_by"] == expected,
+              f"export: user name fallback {what} account")
+    local.delete()
+    remote.delete()
     nobody = person.export("sub-nobody")
     FIXTURES["person-export-not-found.json"] = person.render_export(nobody)
 

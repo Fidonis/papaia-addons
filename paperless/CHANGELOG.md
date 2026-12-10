@@ -28,10 +28,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Event `document.added`** on the catalog entry `paperless.documents`,
   delivered signed to papaia Flow by the relay `paperless-bridge` (profile
   `events`, off by default) after the action `events-setup`.
-- **Requests of a person** (contract generation 15): `person-export` (the
-  person's own data in full, documents of others as references for a
-  second person's review), `transfer-ownership` and `person-erase` with an
-  erasure journal and receipt.
+- **Requests of a person** (contract generation 15): `person-export` (what
+  Paperless keeps about the person, and every document linked to her as a
+  reference without title, content or original, for a second person's
+  review; the documents filed under her account in full only with
+  `PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed`, set for one reviewed
+  request), `transfer-ownership` and `person-erase` with an erasure journal
+  and receipt.
 - **Restore** (contract generation 14): `erasure-replay` applies the erasure
   journal again in order; `post-restore` rebuilds the search index,
   retrains the classifier and runs the sanity check, and fails on errors.
@@ -83,6 +86,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   restores.
 - **Restore.** `post-restore` now fails when the sanity check finds errors;
   `PAPERLESS_POST_RESTORE_SANITY=report` accepts an archive as it is.
+- **Person export.** By default no title, content or original of any
+  document is exported (a document's owner in Paperless is whoever filed
+  it); see README, Requests of a person, for assembling the copy after
+  review.
 
 ## [3.0.0] - 2026-12-06
 

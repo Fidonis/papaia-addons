@@ -618,25 +618,43 @@ not offered by `addon run`. The person is the Paperless account linked to the si
 service under the person's `sub` (accounts made by the first SSO login); only when no
 account is linked to the `sub` and the core passes a user name in `PAPAIA_PERSON_USERNAME`
 (the core of release 1.12 does not), the account of that user name is taken, provided it
-is linked to no other `sub`; never by mail address. The actions run
+is linked to no other `sub` and was made by a sign-in (a sign-in link, or no local
+password: made from the gate's header); never a local-only account, never by mail
+address. The actions run
 in `paperless-bridge-lifecycle`, which opens the installation key `security/erasure-hmac`
 and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
 `SETGID`, then becomes `USERMAP_UID:USERMAP_GID` before Paperless is loaded.
 
 | Action | What it does |
 |---|---|
-| `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. Its `manifest` holds what Paperless keeps of the person herself, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, settings, saved views, share links (without their address), mail accounts (without password and tokens), mail rules and processed mails, tasks, **the documents she owns** with full metadata and content, her own notes, and the history she caused (fields, not values). Originals of her documents are included up to 64 MiB and named on their row by `__exported_file_name__`; the rest are listed under `originals_by_path` by path below `MEDIA_DIRECTORY` with their SHA-256. **Documents of others** she has a reference to are listed under `needs_review` only: id, title, date and why (`changed`, `note`, and with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name), never content, an original or a note of someone else. `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
+| `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. In Paperless the owner of a document is whoever filed it (a clerk, the owner of a mail rule), not the person it is about, so **by default the answer holds no title, no content and no original of any document**. Its `manifest` holds what Paperless keeps about the person, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, settings, saved views, share links (without their address), mail accounts (without password and tokens), mail rules, processed mails (without subjects), tasks (without inputs), her notes (without text) and the history she caused (fields, not values). `needs_review` lists **every document linked to her** as a reference: id, date, document type id, the correspondent id only when it carries her name, the names (not values) of the custom fields of a document filed under her, and why (`owner`: filed under her account; `changed`; `note`; with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name). With `PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed` (below) the documents filed under her account come in full. `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
 | `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
 | `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects others work with, a workflow assigns documents to her or a rule of another owner uses her mail account. Otherwise deletes the account with sign-in links, tokens and multi-factor devices; her settings, saved views, share links (for good: Paperless' share links are only marked deleted by default), mail accounts, mail rules and processed mails; her tasks; her notes with their history; pseudonymises the change history she caused; writes one journal entry per category, and prints the receipt. Notes on a document whose retention date lies ahead stay until that date (`kept`, `legal_obligation`). A second run changes nothing. |
 
-**The export is a draft.** It is marked `review.state: draft` and `review.required:
-four_eyes`. What the person owns is complete; documents of others appear only as
-references under `needs_review`, so the answer can be handed out without disclosing
-others' content (Art. 15(4) GDPR). A second person decides whether more of such a
-document is handed out, takes it from Paperless for the answer, and adds the originals
-listed under `originals_by_path`. Nothing in the add-on records that review: the core
-packs the answer into the encrypted archive of the request without a review step of its
-own (see [Known limitations](#known-limitations)).
+**The export is a draft.** It is marked `review.state: draft`, `review.required:
+four_eyes` and `review.content: excluded`. It can be handed out as it is: it discloses
+nothing of a document (Art. 15(4) GDPR). The copy of the data (Art. 15(3) GDPR) is put
+together by a second person after review:
+
+1. Go through `needs_review`. Open each document in Paperless by its id (`/documents/<id>`)
+   and decide what of it is data about the person and what would disclose others: a
+   document about her is handed out (possibly redacted); one merely filed or touched by
+   her usually is not, the reference says that it exists.
+2. For documents filed under her account that are hers as a whole (her own uploads), the
+   reviewed request may take them in full: set `PAPERLESS_PERSON_EXPORT_INCLUDE_CONTENT=reviewed`
+   in the add-on's `.env`, run the export request again (`papaia-ctl person export ...`),
+   and **remove the setting right afterwards**: it applies to every export while set. The
+   answer is then marked `review.content: included_reviewed`; the documents filed under her
+   account are included with title, content, custom field values and originals (up to
+   64 MiB inline, named by `__exported_file_name__`; the rest under `originals_by_path` by
+   path below `MEDIA_DIRECTORY` with SHA-256), as are her note texts, mail subjects and task
+   inputs. Documents of others stay references in every mode.
+3. Anything else decided for handing out (a document of others about her, an original
+   over the size limit) is downloaded from Paperless and added to the answer by hand.
+
+Nothing in the add-on records that review: the core packs the answer into the encrypted
+archive of the request without a review step of its own (see
+[Known limitations](#known-limitations)).
 
 **Erasure journal.** Each entry names the person only by `HMAC-SHA256(erasure-hmac, sub)`
 and the category (`accounts`, `notes`, `settings`, `history`); a transfer before the erase adds an

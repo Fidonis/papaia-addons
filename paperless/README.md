@@ -573,10 +573,12 @@ Paperless ──(token, doc_id)──▶ paperless-bridge ──(CloudEvent, HMA
 
 | Part | What it does |
 |---|---|
-| Paperless workflow `papaia: document.added` | trigger "document added", action "webhook" to `http://paperless-bridge:8080/paperless/document-added` with the header `X-Papaia-Bridge-Token` and the parameter `doc_id` only. Created and repaired by the action `events-setup`, removed by `events-remove`; no other workflow is touched |
-| `paperless-bridge` (profile `events`) | checks the token, answers `202`, queues the id and posts a structured CloudEvent (`id` `<doc>:added`, `source` `urn:papaia:addon:<link>`, `type` `document.added`, `subject` `<doc>`) to `PAPERLESS_EVENTS_TARGET_URL`, signed with `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256>` over `<id>.<timestamp>.<link>/<event>\n<body>` (Flow's link receiver). Link and event are read from the path of the address. Redirects are not followed |
-| Retries | `429`, `5xx` and network errors are tried again (5 s, 15 s, 1 min, 5 min, then every 15 min; `Retry-After` is honoured) for up to 24 hours with the same `webhook-id`; any other answer drops the event and counts it as `refused`. The queue is in memory: events queued while the relay stops are lost. The receiver drops repeats by the CloudEvent id |
-| Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its three settings only, not the add-on's `.env` |
+| Paperless workflow `papaia: document.added` | trigger "document added", action "webhook" to `http://paperless-bridge:8080/paperless/document-added` with the header `X-Papaia-Bridge-Token` and the parameters `doc_id` and `added` (when Paperless added the document). Created and repaired by the action `events-setup`, removed by `events-remove`; no other workflow is touched |
+| `paperless-bridge` (profile `events`) | checks the token, answers `202`, queues the id and posts a structured CloudEvent (`id` `<doc>:added:<first 16 hex characters of SHA-256 over added>`, `source` `urn:papaia:addon:<link>`, `type` `document.added`, `subject` `<doc>`) to `PAPERLESS_EVENTS_TARGET_URL`, signed with `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256>` over `<id>.<timestamp>.<link>/<event>\n<body>` (Flow's link receiver). Link and event are read from the path of the address. Redirects are not followed |
+| Retries | `429`, `5xx` and network errors are tried again (5 s, 15 s, 1 min, 5 min, then every 15 min; `Retry-After` is honoured) for up to 24 hours with the same `webhook-id`; any other answer drops the event and counts it as `refused`. The queue is in memory: events queued while the relay stops are lost. The receiver drops repeats by the CloudEvent id; `added` in the id keeps a document id that Paperless hands out again after a restore from being taken for a repeat. A workflow set up by an older release sends no `added` and gets the id `<doc>:added`: run `events-setup` again after the upgrade |
+| Health | `503` with `"status": "failing"` once no event was delivered for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds (default `900`) while events were refused, expired or waited for a retry; the next delivery makes it healthy again |
+| Private CA | `PAPERLESS_EVENTS_CA_FILE` names a CA bundle for an https receiver; the core's certificate folder is mounted read-only at `/certs`, so `/certs/local-ca.crt` is the core's local CA |
+| Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its own settings only, not the add-on's `.env` |
 
 **Turn it on.**
 
@@ -584,8 +586,10 @@ Paperless ──(token, doc_id)──▶ paperless-bridge ──(CloudEvent, HMA
    paperless-documents`, then `flow link approve paperless-documents --digest <digest>
    --reason ...`) and give it the add-on's secret:
    `flow link secret paperless-documents --from-file <file>`, the file holding the value
-   of `PAPERLESS_EVENTS_SECRET` from the add-on's `.env` (generated on install; Flow
-   reads it as base64, which a generated value is).
+   of `PAPERLESS_EVENTS_SECRET` from the add-on's `.env`. Relay and Flow both read the
+   value as base64 and use the decoded bytes as the key (at least 32). The core
+   generates 48 hexadecimal characters, which are valid base64 and decode to 36 bytes;
+   a value of your own is any base64 of at least 32 bytes, e.g. `openssl rand -base64 32`.
 2. In the add-on's `.env`: `PAPERLESS_EVENTS_TARGET_URL` (the receiver, ending in
    `/links/paperless-documents/events/document.added`) and `COMPOSE_PROFILES=events`;
    then `papaia-ctl addon start paperless`.
@@ -801,7 +805,7 @@ not Docker health checks.
 | `paperless-db` | `pg_isready` with the container's user and database | |
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
-| `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`) |
+| `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`); unhealthy (`"status": "failing"`) once deliveries failed for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds without one succeeding |
 | `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, a malformed setting or retention table); the reason, e.g. `export: insufficient_space`, is the check's output (`docker inspect`). Findings of the sanity check are printed as `reported: sanity: sanity_errors` and keep it healthy |
 
 ---

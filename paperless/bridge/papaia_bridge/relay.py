@@ -7,21 +7,34 @@ signed the way papaia Flow's link receiver checks it, to one configured address:
     Paperless --(token, doc_id)--> paperless-bridge --(CloudEvent, HMAC)--> receiver
 
 Inbound: `POST /paperless/document-added` with the header `X-Papaia-Bridge-Token` (the
-token of PAPERLESS_EVENTS_TOKEN) and the JSON body `{"doc_id": "<id>"}`, at most 4 KiB.
-The answer is 202 as soon as the event is queued; anything else is refused without
-reading further. `GET /health` answers the queue's counts.
+token of PAPERLESS_EVENTS_TOKEN) and the JSON body `{"doc_id": "<id>", "added":
+"<when Paperless added it>"}`, at most 4 KiB. The answer is 202 as soon as the event is
+queued; anything else is refused without reading further.
+
+`GET /health` answers the queue's counts: 200 while deliveries succeed, 503 with
+`"status": "failing"` once no event was delivered for PAPERLESS_EVENTS_UNHEALTHY_AFTER
+seconds (default 900) while events were refused, expired or waiting for a retry; the
+first delivery afterwards makes it healthy again.
 
 Outbound: `POST <PAPERLESS_EVENTS_TARGET_URL>`, whose path ends in
 `/links/<link>/events/<event>`, with a structured CloudEvent (ids only):
 
-    {"specversion": "1.0", "id": "<doc>:added", "source": "urn:papaia:addon:<link>",
+    {"specversion": "1.0", "id": "<doc>:added:<h>", "source": "urn:papaia:addon:<link>",
      "type": "<event>", "subject": "<doc>", "time": ..., "datacontenttype":
      "application/json", "data": {"document_id": <doc>}}
 
-and the headers `webhook-id` (one per event, kept on retries), `webhook-timestamp` and
+`<h>` is the first 16 hex characters of SHA-256 over `added`: the receiver removes
+repeats by the id, and a document id that a restore hands out a second time comes with
+another `added`, so it is never taken for a repeat. A call without `added` (a workflow
+set up by an older release; run events-setup again) gets the id `<doc>:added`.
+
+The headers are `webhook-id` (one per event, kept on retries), `webhook-timestamp` and
 `webhook-signature: v1,<base64 HMAC-SHA256>` over
 `<webhook-id>.<timestamp>.<link>/<event>\\n<body>`, keyed with the base64-decoded
-PAPERLESS_EVENTS_SECRET (at least 32 bytes). Redirects are not followed.
+PAPERLESS_EVENTS_SECRET (at least 32 bytes after decoding; the core's generated
+48 hex characters are valid base64 and decode to 36 bytes). Redirects are not
+followed. PAPERLESS_EVENTS_CA_FILE names a CA bundle inside the container for an https
+receiver with a private CA.
 
 Delivery: 2xx is done. 429, 5xx and network errors are tried again with backoff (and
 `Retry-After`) for up to MAX_AGE; any other answer drops the event and is counted as
@@ -67,6 +80,8 @@ _TARGET_PATH = re.compile(
     r"/links/(?P<link>[a-z][a-z0-9-]{0,62})/events/(?P<event>[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)\Z"
 )
 _DOC_ID = re.compile(r"\A[1-9][0-9]{0,17}\Z")
+_ADDED = re.compile(r"\A[0-9][0-9T:.+\- ]{9,39}\Z")
+UNHEALTHY_AFTER = 900
 
 
 class ConfigError(ValueError):
@@ -82,6 +97,7 @@ class Config:
     token: str
     ca_file: str | None = None
     listen_port: int = 8080
+    unhealthy_after: int = UNHEALTHY_AFTER
 
     @property
     def source(self) -> str:
@@ -121,8 +137,12 @@ def load_config(environ: dict | None = None) -> Config:
     if len(token) < 32 or token.startswith("GENERATE_"):
         raise ConfigError("PAPERLESS_EVENTS_TOKEN must be set, at least 32 characters")
     ca_file = env.get("PAPERLESS_EVENTS_CA_FILE") or None
+    raw = env.get("PAPERLESS_EVENTS_UNHEALTHY_AFTER", "").strip()
+    if raw and (not raw.isdigit() or not 60 <= int(raw) <= 7 * 24 * 3600):
+        raise ConfigError("PAPERLESS_EVENTS_UNHEALTHY_AFTER: whole seconds from 60 to 604800")
     return Config(target=target, link=found["link"], event=found["event"],
-                  key=_secret(secret), token=token, ca_file=ca_file)
+                  key=_secret(secret), token=token, ca_file=ca_file,
+                  unhealthy_after=int(raw) if raw else UNHEALTHY_AFTER)
 
 
 def iso_now(moment: float | None = None) -> str:
@@ -130,11 +150,18 @@ def iso_now(moment: float | None = None) -> str:
     return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
 
 
-def cloud_event(config: Config, doc_id: int, moment: float | None = None) -> bytes:
+def event_id(doc_id: int, added: str | None) -> str:
+    if not added:
+        return f"{doc_id}:added"
+    return f"{doc_id}:added:{hashlib.sha256(added.encode()).hexdigest()[:16]}"
+
+
+def cloud_event(config: Config, doc_id: int, moment: float | None = None,
+                added: str | None = None) -> bytes:
     """The body: a structured CloudEvent with the document's id only."""
     event = {
         "specversion": "1.0",
-        "id": f"{doc_id}:added",
+        "id": event_id(doc_id, added),
         "source": config.source,
         "type": config.event,
         "subject": str(doc_id),
@@ -173,6 +200,7 @@ class Item:
     created: float
     attempts: int = 0
     not_before: float = 0.0
+    added: str | None = None
 
 
 @dataclass
@@ -184,11 +212,17 @@ class Counters:
     expired: int = 0
     dropped_full: int = 0
     last_status: int | None = None
+    # Since when deliveries fail without one succeeding; None while they succeed.
+    failing_since: float | None = None
 
     def snapshot(self, queued: int) -> dict:
         return {"queued": queued, "received": self.received, "delivered": self.delivered,
                 "retried": self.retried, "refused": self.refused, "expired": self.expired,
                 "dropped_full": self.dropped_full, "last_status": self.last_status}
+
+    def failing(self, now: float) -> None:
+        if self.failing_since is None:
+            self.failing_since = now
 
 
 def post(config: Config, body: bytes, head: dict[str, str]) -> tuple[int | None, float | None]:
@@ -225,13 +259,13 @@ class Relay:
         self.lock = threading.Condition()
         self.counters = Counters()
 
-    def accept(self, doc_id: int) -> bool:
+    def accept(self, doc_id: int, added: str | None = None) -> bool:
         with self.lock:
             if len(self.queue) >= MAX_QUEUE:
                 self.counters.dropped_full += 1
                 emit("queue_full", document_id=doc_id)
                 return False
-            self.queue.append(Item(doc_id, uuid.uuid4().hex, self.clock()))
+            self.queue.append(Item(doc_id, uuid.uuid4().hex, self.clock(), added=added))
             self.counters.received += 1
             self.lock.notify()
         return True
@@ -247,15 +281,17 @@ class Relay:
 
     def deliver(self, item: Item) -> None:
         now = self.clock()
-        body = cloud_event(self.config, item.doc_id, item.created)
+        body = cloud_event(self.config, item.doc_id, item.created, item.added)
         status, retry_after = self.send(self.config, body,
                                         headers(self.config, item.msg_id, body, int(now)))
         item.attempts += 1
         self.counters.last_status = status
         if status is not None and 200 <= status < 300:
             self.counters.delivered += 1
+            self.counters.failing_since = None
             emit("delivered", document_id=item.doc_id, status=status, attempts=item.attempts)
             return
+        self.counters.failing(now)
         if status is None or status == 429 or status >= 500:
             if now - item.created >= MAX_AGE:
                 self.counters.expired += 1
@@ -285,17 +321,24 @@ class Relay:
 
     def health(self) -> dict:
         with self.lock:
-            return self.counters.snapshot(len(self.queue))
+            found = self.counters.snapshot(len(self.queue))
+            since = self.counters.failing_since
+        failing = since is not None and self.clock() - since >= self.config.unhealthy_after
+        return {"status": "failing" if failing else "ok", **found,
+                **({"failing_seconds": int(self.clock() - since)} if since is not None else {})}
 
 
-def parse_inbound(raw: bytes) -> int:
-    """The document id of Paperless' call; ValueError for anything else."""
+def parse_inbound(raw: bytes) -> tuple[int, str | None]:
+    """(document id, added or None) of Paperless' call; ValueError for anything else."""
     data = json.loads(raw.decode("utf-8"))
     value = data.get("doc_id") if isinstance(data, dict) else None
     text = str(value) if isinstance(value, (int, str)) and not isinstance(value, bool) else ""
     if not _DOC_ID.match(text):
         raise ValueError("doc_id")
-    return int(text)
+    added = data.get("added")
+    if added is not None and (not isinstance(added, str) or not _ADDED.match(added)):
+        raise ValueError("added")
+    return int(text), added
 
 
 def handler_for(relay: Relay):
@@ -318,7 +361,8 @@ def handler_for(relay: Relay):
 
         def do_GET(self) -> None:
             if self.path == "/health":
-                self.answer(200, {"status": "ok", **relay.health()})
+                found = relay.health()
+                self.answer(200 if found["status"] == "ok" else 503, found)
             else:
                 self.answer(404, {"error": "not_found"})
 
@@ -338,11 +382,11 @@ def handler_for(relay: Relay):
                 self.answer(413, {"error": "size"})
                 return
             try:
-                doc_id = parse_inbound(self.rfile.read(length))
+                doc_id, added = parse_inbound(self.rfile.read(length))
             except (ValueError, UnicodeDecodeError):
                 self.answer(400, {"error": "body"})
                 return
-            if not relay.accept(doc_id):
+            if not relay.accept(doc_id, added):
                 self.answer(503, {"error": "queue_full"})
                 return
             self.answer(202, {"status": "queued"})
@@ -353,7 +397,7 @@ def handler_for(relay: Relay):
 
 
 def health_main(port: int = 8080) -> int:
-    """The Docker health check: the relay answers on its port."""
+    """The Docker health check: the relay answers on its port with 200 (not failing)."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=3)
     try:
         conn.request("GET", "/health")

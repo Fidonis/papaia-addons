@@ -85,10 +85,13 @@ class Pins(unittest.TestCase):
         self.assertEqual(service["cap_drop"], ["ALL"])
         self.assertIn("no-new-privileges:true", service["security_opt"])
         self.assertEqual(service["user"], "10001:10001")
-        for key in ("ports", "env_file", "volumes", "privileged", "cap_add"):
+        for key in ("ports", "env_file", "privileged", "cap_add"):
             self.assertNotIn(key, service)
+        # The core's local CA only, read-only, for PAPERLESS_EVENTS_CA_FILE.
+        self.assertEqual(service["volumes"], ["${PAPAIA_CONFIG_DIR}/certs:/certs:ro"])
         self.assertEqual(set(service["environment"]), {
-            "PAPERLESS_EVENTS_TARGET_URL", "PAPERLESS_EVENTS_SECRET", "PAPERLESS_EVENTS_TOKEN"})
+            "PAPERLESS_EVENTS_TARGET_URL", "PAPERLESS_EVENTS_SECRET", "PAPERLESS_EVENTS_TOKEN",
+            "PAPERLESS_EVENTS_UNHEALTHY_AFTER", "PAPERLESS_EVENTS_CA_FILE"})
 
     def test_networks(self) -> None:
         compose = yaml.safe_load((REPO_ROOT / "paperless" / "docker-compose.yml").read_text())

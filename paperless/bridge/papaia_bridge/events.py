@@ -2,7 +2,7 @@
 
 `papaia-ctl addon run paperless events-setup` creates or updates one Paperless
 workflow, named WORKFLOW_NAME: trigger "document added", action "webhook" to the relay
-(paperless-bridge) with the token of PAPERLESS_EVENTS_TOKEN and the document's id only.
+(paperless-bridge) with the token of PAPERLESS_EVENTS_TOKEN, the document's id and when it was added.
 Running it again repairs the workflow to exactly this state; any other workflow is left
 alone. `events-setup remove` deletes it (and its trigger and action).
 """
@@ -15,7 +15,8 @@ import sys
 WORKFLOW_NAME = "papaia: document.added"
 RELAY_URL = "http://paperless-bridge:8080/paperless/document-added"
 TOKEN_HEADER = "X-Papaia-Bridge-Token"
-PARAMS = {"doc_id": "{{ doc_id }}"}
+# `added` makes the event id unique across restores (relay.py).
+PARAMS = {"doc_id": "{{ doc_id }}", "added": "{{ added }}"}
 # Paperless' choices (documents/models.py of Paperless-ngx 3.5.1).
 TRIGGER_DOCUMENT_ADDED = 2
 ACTION_WEBHOOK = 4

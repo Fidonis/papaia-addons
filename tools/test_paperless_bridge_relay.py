@@ -103,6 +103,17 @@ class Envelope(unittest.TestCase):
         self.assertEqual(body["data"], {"document_id": 42})
         self.assertTrue(body["time"].endswith("Z"))
 
+    def test_the_id_changes_with_added_so_a_reused_document_id_is_no_repeat(self) -> None:
+        """Flow drops repeats by the CloudEvent id; after a restore Paperless may hand out
+        a document id again, with another `added`."""
+        first = json.loads(relay.cloud_event(self.config, 42, added="2026-12-01T10:00:00+01:00"))
+        again = json.loads(relay.cloud_event(self.config, 42, added="2026-12-01T10:00:00+01:00"))
+        later = json.loads(relay.cloud_event(self.config, 42, added="2026-12-09T08:00:00+01:00"))
+        self.assertEqual(first["id"], again["id"])
+        self.assertNotEqual(first["id"], later["id"])
+        self.assertRegex(first["id"], r"^42:added:[0-9a-f]{16}$")
+        self.assertEqual(json.loads(relay.cloud_event(self.config, 42))["id"], "42:added")
+
     def test_signature_matches_flows_check_and_binds_link_and_event(self) -> None:
         body = relay.cloud_event(self.config, 7)
         head = relay.headers(self.config, "m-1", body, int(time.time()))
@@ -114,10 +125,14 @@ class Envelope(unittest.TestCase):
                                        head, body + b" "))
 
     def test_inbound_body(self) -> None:
-        self.assertEqual(relay.parse_inbound(b'{"doc_id": "12"}'), 12)
-        self.assertEqual(relay.parse_inbound(b'{"doc_id": 12}'), 12)
+        self.assertEqual(relay.parse_inbound(b'{"doc_id": "12"}'), (12, None))
+        self.assertEqual(relay.parse_inbound(b'{"doc_id": 12}'), (12, None))
+        added = "2026-12-10T15:04:05.123456+01:00"
+        self.assertEqual(relay.parse_inbound(
+            json.dumps({"doc_id": "12", "added": added}).encode()), (12, added))
         for raw in (b'{"doc_id": "0"}', b'{"doc_id": "1 OR 1"}', b'{"doc_id": true}',
-                    b"[]", b'{"id": 1}', b'{"doc_id": "' + b"9" * 19 + b'"}'):
+                    b"[]", b'{"id": 1}', b'{"doc_id": "' + b"9" * 19 + b'"}',
+                    b'{"doc_id": "1", "added": 5}', b'{"doc_id": "1", "added": "<x>"}'):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 relay.parse_inbound(raw)
 
@@ -184,6 +199,34 @@ class Delivery(unittest.TestCase):
         self.step()
         self.assertEqual(self.relay.health()["expired"], 1)
         self.assertEqual(self.relay.health()["queued"], 0)
+
+    def test_health_fails_after_failing_deliveries_for_the_set_period(self) -> None:
+        self.answers = [(400, None)]
+        self.relay.accept(5)
+        self.step()
+        self.assertEqual(self.relay.health()["status"], "ok")
+        self.now += relay.UNHEALTHY_AFTER
+        self.assertEqual(self.relay.health()["status"], "failing")
+        self.answers = [(202, None)]
+        self.relay.accept(6)
+        self.step()
+        found = self.relay.health()
+        self.assertEqual(found["status"], "ok")
+        self.assertNotIn("failing_seconds", found)
+
+    def test_retries_count_as_failing_too(self) -> None:
+        self.answers = [(503, None)]
+        self.relay.accept(5)
+        self.step()
+        self.now += relay.UNHEALTHY_AFTER + 1
+        self.assertEqual(self.relay.health()["status"], "failing")
+
+    def test_the_period_is_a_setting(self) -> None:
+        self.assertEqual(relay.load_config(env(PAPERLESS_EVENTS_UNHEALTHY_AFTER="120"))
+                         .unhealthy_after, 120)
+        for bad in ("10", "x", "700000"):
+            with self.assertRaises(relay.ConfigError):
+                relay.load_config(env(PAPERLESS_EVENTS_UNHEALTHY_AFTER=bad))
 
     def test_a_full_queue_refuses(self) -> None:
         original = relay.MAX_QUEUE
@@ -255,6 +298,7 @@ class EndToEnd(unittest.TestCase):
         ok, event = Receiver.received[0]
         self.assertTrue(ok)
         self.assertEqual(event["data"], {"document_id": 31})
+        self.assertEqual(event["id"], "31:added")
 
     def test_inbound_refusals(self) -> None:
         self.assertEqual(self.call(relay.INBOUND_PATH, b'{"doc_id": "1"}', token=None), 401)

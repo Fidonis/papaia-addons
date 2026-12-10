@@ -494,7 +494,7 @@ services:
   #  document id only) and posts one signed CloudEvent to
   #  PAPERLESS_EVENTS_TARGET_URL (papaia Flow's link receiver). Its own
   #  minimal image (paperless/bridge/Dockerfile): standard library, no
-  #  package, unprivileged, read-only. It gets only its three settings, not
+  #  package, unprivileged, read-only. It gets only its own settings, not
   #  the add-on's .env. Turn it on with COMPOSE_PROFILES=events in the
   #  add-on's .env, then run the action events-setup (README, Events).
   # ═══════════════════════════════════════════════════════════════════════════
@@ -506,6 +506,10 @@ services:
       PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}
       PAPERLESS_EVENTS_SECRET: ${PAPERLESS_EVENTS_SECRET:-}
       PAPERLESS_EVENTS_TOKEN: ${PAPERLESS_EVENTS_TOKEN:-}
+      PAPERLESS_EVENTS_UNHEALTHY_AFTER: ${PAPERLESS_EVENTS_UNHEALTHY_AFTER:-900}
+      # A CA bundle for an https receiver with a private CA: the core's local CA
+      # is mounted below; another bundle in the same folder works too.
+      PAPERLESS_EVENTS_CA_FILE: ${PAPERLESS_EVENTS_CA_FILE:-}
     user: "10001:10001"
     read_only: true
     cap_drop:
@@ -520,6 +524,9 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    volumes:
+      # The core's local CA (PAPERLESS_EVENTS_CA_FILE=/certs/local-ca.crt).
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
     networks:
       # Paperless calls it here; internal, nothing else joins.
       - paperless-bridge-net

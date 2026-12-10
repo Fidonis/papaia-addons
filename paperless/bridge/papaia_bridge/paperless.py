@@ -55,3 +55,21 @@ def manage(*args: str) -> int:
 def all_objects(model):
     """Every row of `model`, also those in Paperless' trash (soft delete)."""
     return getattr(model, "global_objects", model.objects)
+
+
+def reindex(document_ids, component: str) -> None:
+    """Rewrite the search index entries of these documents after a change made past
+    Paperless' own signals. A failure is logged with its count; the change stands, and
+    `document_index reindex` rebuilds the index."""
+    ids = sorted(set(document_ids))
+    if not ids:
+        return
+    from . import log
+
+    try:
+        from documents.search import get_backend
+
+        with get_backend().batch_update() as batch:
+            batch.add_or_update_ids(ids)
+    except Exception as exc:  # noqa: BLE001 - report the gap, keep the change
+        log.emit(component, "reindex_failed", documents=len(ids), error=type(exc).__name__)

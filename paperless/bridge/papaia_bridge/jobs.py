@@ -10,7 +10,8 @@ migrated the database.
   `retry_seconds`. Their last success is read back from what they wrote, so a restart
   does not run them again early.
 
-Tasks of this release: `groups` (start), `export` and `sanity` (periodic, export.py).
+Tasks of this release: `groups` (start), `export` and `sanity` (periodic, export.py),
+`retention` (daily while PAPERLESS_RETENTION_RULES is set, retention.py).
 
 Each run is recorded in the state file that the health check reads (state.py).
 """
@@ -24,12 +25,13 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from . import export, groups, log, state
+from . import export, groups, log, retention, state
 
 TICK = 30
 RETRY_SECONDS = 300
 PERIODIC_RETRY_SECONDS = 3600
 SANITY_RETRY_SECONDS = 24 * 3600
+RETENTION_HOURS = 24
 COMPONENT = "paperless-bridge-jobs"
 
 
@@ -101,6 +103,15 @@ def tasks(current: dict | None = None) -> list[Task]:
         if hours:
             found.append(Task(name, run, due=export.every(hours), last_success=last(),
                               retry_seconds=retry))
+    try:
+        if retention.parse_rules(os.environ.get(retention.RULES_ENV)):
+            # Once after start, then daily; each run only fills missing dates.
+            found.append(Task("retention", retention.apply,
+                              due=export.every(RETENTION_HOURS),
+                              retry_seconds=PERIODIC_RETRY_SECONDS))
+    except retention.RulesError as exc:
+        message = str(exc)
+        found.append(Task("retention", lambda message=message: _bad_rules(message)))
     checking = any(task.name == "sanity" and task.due for task in found)
     if checking and export.last_sanity().get("has_error"):
         # Still failing from before the restart, until the next check says otherwise.
@@ -110,6 +121,10 @@ def tasks(current: dict | None = None) -> list[Task]:
 
 def _raise(message: str) -> dict:
     raise export.JobError("bad_interval", message)
+
+
+def _bad_rules(message: str) -> dict:
+    raise export.JobError("bad_retention_rules", message)
 
 
 class Stop(Exception):

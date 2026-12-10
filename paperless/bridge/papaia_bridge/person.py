@@ -96,18 +96,10 @@ def sha256_of(path: Path) -> str:
 
 
 def reindex(document_ids) -> None:
-    """Rewrite the search index entries of these documents (it holds note texts and
-    authors). A failure is logged with its count; the database change stands."""
-    ids = sorted(set(document_ids))
-    if not ids:
-        return
-    try:
-        from documents.search import get_backend
+    """The search index holds note texts and authors: rewrite these documents' entries."""
+    from . import paperless
 
-        with get_backend().batch_update() as batch:
-            batch.add_or_update_ids(ids)
-    except Exception as exc:  # noqa: BLE001 - report the gap, keep the erase
-        log.emit(WRITER, "reindex_failed", documents=len(ids), error=type(exc).__name__)
+    paperless.reindex(document_ids, WRITER)
 
 
 # ── export ──────────────────────────────────────────────────────────────────

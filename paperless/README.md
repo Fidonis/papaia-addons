@@ -540,6 +540,36 @@ health check; its log lines name tasks, counts and reason codes, never content.
 | `groups` | at start (again every 5 minutes until it succeeded) | creates the missing groups of `PAPERLESS_BOOTSTRAP_GROUPS` without permissions; one `papaia.audit/1` row per created group. A malformed list creates nothing and turns the service unhealthy. |
 | `export` | every `PAPERLESS_EXPORT_INTERVAL_HOURS` (default `0`, off); a failed run again after an hour | Paperless' `document_exporter` into `EXPORT_DIRECTORY` (see [Scheduled export](#scheduled-export)) |
 | `sanity` | every `PAPERLESS_SANITY_INTERVAL_HOURS` (default `168`, weekly; `0` is off); after errors again daily | Paperless' sanity check (checksums, missing and orphaned files), read-only; errors turn the service unhealthy |
+| `retention` | at start and daily, only while `PAPERLESS_RETENTION_RULES` is set | fills the retention date of documents of the listed types that have none (see [Retention dates](#retention-dates)); a malformed table turns the service unhealthy |
+
+### Retention dates
+
+Each document can carry a retention date in the date custom field **Retain until**
+(another name with `PAPERLESS_RETENTION_FIELD`). People see, filter and change it in
+Paperless like any custom field. The person actions read it: notes and history of a
+document whose date lies ahead stay until that date when a person is erased (receipt
+`kept`, `legal_obligation`).
+
+The operator's table `PAPERLESS_RETENTION_RULES` in the add-on's `.env` fills the field:
+one rule per document type, `<document type>=<years>`, separated by `;`. A document of a
+listed type that has no date gets 31 December of the year of its creation date plus the
+years. The job never changes a date that is set, so a person's correction stays, and it
+deletes nothing when a date has passed: the field shows what may go, people decide.
+Without rules the job does nothing and no field is created; the field can also be created
+by hand in Paperless (type Date, the name above).
+
+```dotenv
+# Examples only, not legal advice: which documents a business must keep, and how long,
+# depends on its country, its legal form and the content of the document. Agree the
+# table with whoever advises you on tax and records (in Germany, for example, § 147 AO
+# and § 257 HGB name periods of 6, 8 and 10 years).
+PAPERLESS_RETENTION_RULES=Invoice=8;Business letter=6
+```
+
+Names are matched to Paperless' document types without regard to case; a rule naming a
+type that does not exist is counted (`unknown_types` in the job's health), not an error.
+Changing a rule later fills only documents without a date: to recompute existing dates,
+clear the field on those documents in Paperless.
 
 ### Scheduled export
 

@@ -1,7 +1,7 @@
 """Checks of the event relay's image and its service (paperless/bridge); run with
 `python -m unittest discover -s tools`.
 
-The image holds Python's standard library and two modules, nothing installed; it runs
+The image holds Python's standard library and two modules, nothing installed and no pip; it runs
 unprivileged on a read-only root file system and is tagged with paperless/bridge/VERSION,
 which the compose default, the manifest's component and the build workflow follow.
 """
@@ -35,7 +35,12 @@ class Image(unittest.TestCase):
             froms[0],
             r"^FROM docker\.io/library/python:[0-9.]+-alpine[0-9.]+@sha256:[0-9a-f]{64}$",
         )
-        self.assertFalse([line for line in instructions() if line.startswith(("RUN ", "ADD "))])
+        self.assertFalse([line for line in instructions() if line.startswith("ADD ")])
+        # The one RUN only removes the base image's pip (and what it vendors).
+        runs = [line for line in instructions() if line.startswith("RUN ")]
+        self.assertEqual(runs, ["RUN rm -rf /usr/local/lib/python3*/site-packages/pip \\"])
+        body = DOCKERFILE.read_text(encoding="utf-8")
+        self.assertNotRegex(body, r"\b(pip|apk|uv) (install|add)\b")
 
     def test_copies_only_the_relay(self) -> None:
         copies = [line for line in instructions() if line.startswith("COPY ")]

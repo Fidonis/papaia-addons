@@ -11,6 +11,11 @@ touching the existing Paperless installation. The add-on is not a module of the 
 Use the full [`paperless`](https://github.com/Fidonis/papaia-addon-paperless) add-on if you want
 papaia to manage the Paperless-ngx service, its database, and supporting containers.
 
+Despite the similar name, this add-on is unrelated to papaia Connect, the platform component
+that keeps the registry of connections and hands credentials over sealed: `paperless-connect`
+only brings the MCP server for a Paperless installation that runs elsewhere, and keeps no
+documents in the installation.
+
 **Requires papaia ≥ 1.10.0** (`addon_api` 12).
 
 > **Not part of the acceptance.** The existing Paperless and the reverse proxy in front of

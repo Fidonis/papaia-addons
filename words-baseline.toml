@@ -39,3 +39,28 @@ path = "tools/test_root_markdown.py"
 term = "AGENTS"
 fingerprint = "07a5b82c58bdcff66825af44c80b97482679284e70e1c6cf6f9619c733747c24"
 reason = "The test seeds the Markdown files allowed at the root; a file name, no tool."
+
+[[entry]]
+path = "paperless/docker-compose.yml"
+term = "openai"
+fingerprint = "d821224d6e749f0d545116f893fd7cfb10625d735dc91a21af0a15fb14cc3ddd"
+reason = "Paperless-ngx setting value: the backend name Paperless requires for its generic model endpoint (here the core's model gateway); a value in the product, no tool."
+
+[[entry]]
+path = "paperless/docker-compose.yml"
+term = "openai"
+fingerprint = "4207c708677246c9f0ecf37c745315aa19ba392e985c42f1bad52511b191f221"
+reason = "Paperless-ngx setting value: the backend name Paperless requires for its generic model endpoint (here the core's model gateway); a value in the product, no tool."
+
+[[entry]]
+path = "paperless/.env.example"
+term = "openai"
+fingerprint = "85b3b7805d61c0338fa6c4e76ccf5279ff61a51e7de3834d7461be047bd2a100"
+reason = "Paperless-ngx setting value: the backend name Paperless requires for its generic model endpoint (here the core's model gateway); a value in the product, no tool."
+
+[[entry]]
+path = "paperless/.env.example"
+term = "openai"
+fingerprint = "bbb5ff359bb7130a9d7f2846da6a38aa506d0bf2646b6cca2962834a11550a13"
+reason = "Paperless-ngx setting value: the backend name Paperless requires for its generic model endpoint (here the core's model gateway); a value in the product, no tool."
+

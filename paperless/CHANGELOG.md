@@ -5,6 +5,141 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [Unreleased]
+
+## [3.1.0] - 2026-12-12
+
+### Added
+- **Health checks for every service.** `paperless` (the sign-in page, without
+  following the redirect to the identity provider), `paperless-gate` (a
+  loopback-only route `/__gate/health`), `paperless-broker`, `paperless-db`,
+  `paperless-tika`, the relay and the bridge jobs; Paperless starts once its
+  database and broker are healthy (README, Health).
+- **Bridge jobs** (`paperless-bridge-jobs`, the add-on's package
+  `papaia_bridge` in the Paperless image): create the groups of
+  `PAPERLESS_BOOTSTRAP_GROUPS` that are missing; export the archive with
+  Paperless' own exporter on a schedule (`PAPERLESS_EXPORT_INTERVAL_HOURS`,
+  off by default) with checksums and a version file; run Paperless' sanity
+  check on a schedule (`PAPERLESS_SANITY_INTERVAL_HOURS`, off by default).
+- **Retention dates.** The date custom field "Retain until" is created at
+  start; the operator's table `retention.yaml` (document type id: years, the
+  format of paperless-mcp-rbac's `PAPERLESS_RETENTION_TABLE`) fills it when a
+  document is filed and in a daily repair pass. A date is never changed or
+  lowered, nothing is deleted. The same table and field are passed to the MCP
+  server for its deletion check; paperless-mcp-rbac reads them from a release
+  after 0.2.2 on, and 0.2.2, the release the add-on pins, ignores both.
+- **Event `document.added`** on the catalog entry `paperless.documents`,
+  delivered signed to papaia Flow by the relay `paperless-bridge` (profile
+  `events`, off by default) after the action `events-setup`. The relay runs
+  the add-on's own image `ghcr.io/fidonis/papaia-paperless-bridge:0.1.0`
+  (index `sha256:f8a729a6…`, linux/amd64 and linux/arm64), signed with the
+  release key and with a CycloneDX SBOM per platform as a signed
+  attestation.
+- **Requests of a person** (contract generation 15): `person-export` (what
+  Paperless keeps about the person, and every document linked to her as a
+  reference without title, content or original, for a second person's
+  review; single documents in full only with a release file for one
+  request of the core, claimed once, valid for at most 7 days; interface
+  settings by an allow-list),
+  `transfer-ownership` and `person-erase` with an erasure journal and
+  receipt.
+- **Restore** (contract generation 14): `erasure-replay` applies the erasure
+  journal again in order; `post-restore` rebuilds the search index,
+  retrains the classifier and runs the sanity check; errors it finds are
+  reported (`PAPERLESS_POST_RESTORE_SANITY=fail` keeps the add-on stopped
+  on them, opt-in).
+- Action `sanity-check`: the sanity check's counts and, per document, its id
+  and problem codes.
+- **Language-model features** of Paperless reach the core's model gateway
+  (`papaia-chat`, `papaia-embed`) on their own network, off by default.
+- Records of processing for accounts, documents, notes, settings and
+  history; OCR languages `deu+eng` for new installations; optional file name
+  format settings.
+- README: outgoing mail, outbound traffic and how to limit it, an external
+  reverse proxy and identity provider, backup scope, platform integration.
+
+### Changed
+- The bridge services get named settings only, never the administrator's
+  password or a client secret.
+- With `AUTH_PROVIDER=external_oidc` the gate stays healthy while no name
+  list exists.
+- Paperless runs the add-on's post-consume script
+  (`/opt/papaia-bridge/post-consume`) unless the `.env` sets
+  `PAPERLESS_POST_CONSUME_SCRIPT`; without a retention table that lists a
+  document type it does nothing.
+- The bridge services get the web service's settings for the search
+  index, classifier, file names and history from the same `.env`.
+
+### Fixed
+- The gate's nginx workers reach their temp files again (`/tmp` of
+  `paperless-gate` is `0711`, not `0700`): the PDF viewer loads, and
+  previews and downloads larger than the proxy buffers are no longer cut
+  off.
+- Gotenberg's Chromium gets a writable home, so HTML and mail conversion
+  work with a read-only root file system.
+- The Keycloak client `paperless` accepts the sign-out redirect to
+  Paperless (`post.logout.redirect.uris: +`).
+
+### Security
+- Valkey 9.2.0-alpine -> 9.2.1-alpine for `paperless-broker` (index
+  `sha256:89a978da…`, linux/amd64 and linux/arm64). Its libcrypto3, libssl3
+  and openssl 3.5.10-r0 fix CVE-2026-107494 and CVE-2026-124709 (HIGH).
+  CVE-2026-140044 in busybox, busybox-binsh and ssl_client 1.37.0-r31
+  remains, as no Valkey 9.2 Alpine build ships 1.37.0-r32 yet; its entries
+  in `security/exceptions.yaml` are countersigned by the security officer.
+- paperless-mcp-rbac 0.2.1 -> 0.2.2 (index `sha256:61895240…`), a security
+  release whose image raises `libc6` and `libc-bin` to exactly
+  2.41-12+deb13u6 (CVE-2026-136270, HIGH), the fixed glibc of Debian 13, and
+  `login.defs` and `passwd` to 1:4.17.4-2+deb13u1 (CVE-2026-135901, LOW).
+  The server, its dependencies and the configuration stay as in 0.2.1. The
+  add-on `paperless-connect` pins the same reference.
+- Known issue: paperless-mcp-rbac 0.2.2, like 0.2.1, ships python-jose 3.5.0
+  with CVE-2026-85394 (CRITICAL), for which Trivy names no fixed version.
+  Replacing python-jose is tracked in Fidonis/paperless-mcp-rbac#38.
+
+### Upgrade notes
+- **Needs papaia 1.12.0.** papaia 1.11.0 lists Valkey 9.2.0-alpine and
+  paperless-mcp-rbac 0.2.1 in its suite bill of materials and refuses another
+  tag of a listed repository at `addon install` and at `start`, so a host on
+  papaia 1.11.0 stays on 3.0.0. Upgrade the core first: on papaia 1.11.x,
+  `papaia-ctl addon upgrade paperless` switches the configuration to 3.1.0
+  before the image check refuses the new images, rolls nothing back and leaves
+  the 3.0.0 containers unhealthy; such a host returns through the restore
+  point that `addon upgrade` created. The contract generation stays 21.
+- **Sign-out (existing installations).** The client file is imported on
+  install only. Add `+` under *Clients → paperless → Settings → Logout
+  settings → Valid post logout redirect URIs*, or run
+  `kcadm.sh update clients/<id> -r papaia -s 'attributes."post.logout.redirect.uris"=+'`.
+  Without it, sign-out ends on Keycloak's error page as before.
+- **Nothing new runs by default.** The scheduled export, the scheduled
+  sanity check and the relay stay off until their settings are set; the
+  bridge jobs only create missing groups and the empty retention field, and
+  the post-consume script does nothing without a retention table.
+- **Own post-consume script.** If the `.env` sets
+  `PAPERLESS_POST_CONSUME_SCRIPT`, it keeps running instead of the add-on's;
+  call `/opt/papaia-bridge/post-consume` from it to fill retention dates on
+  filing.
+- **Retention table.** Keep it outside the add-on directory (an update
+  replaces the shipped `retention.yaml`) and set
+  `PAPERLESS_RETENTION_TABLE_FILE`.
+- **Events.** After `COMPOSE_PROFILES=events` and the settings, run
+  `papaia-ctl addon run paperless events-setup`; run it again after an
+  upgrade, so the workflow sends `added` and event ids stay unique across
+  restores.
+- **Restore.** `post-restore` reindexes and retrains after a restore and
+  reports the sanity check's errors without stopping the add-on (default
+  `report`); set `PAPERLESS_POST_RESTORE_SANITY=fail` to keep it stopped on
+  them. For a large archive raise `PAPERLESS_LIFECYCLE_MEM_LIMIT` (default
+  `2g`), the memory the index rebuild and the classifier get there.
+- **Person export.** By default no title, content or original of any
+  document is exported (a document's owner in Paperless is whoever filed
+  it); see README, Requests of a person, for assembling the copy after
+  review.
+- **Accounts made from the gate's header** (a person who uses Paperless only
+  through the MCP server) have no sign-in link; `person export|erase` does not
+  find them with the core of release 1.12. Delete such an account in
+  Paperless by hand (README, Known limitations).
+
 ## [3.0.0] - 2026-12-06
 
 ### Added

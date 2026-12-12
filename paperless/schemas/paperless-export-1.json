@@ -1,33 +1,161 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Paperless-ngx exit export, manifest.json",
-  "description": "Exit export of the paperless add-on: the directory written by `manage.py document_exporter` of Paperless-ngx. This schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version.",
-  "type": "array",
-  "items": {
-    "type": "object",
-    "required": ["model", "pk", "fields"],
-    "properties": {
-      "model": {
-        "description": "Application and model of the object, such as documents.document.",
-        "type": "string",
-        "pattern": "^[a-z_]+\\.[a-z_]+$"
-      },
-      "pk": {
-        "description": "Primary key of the object in the source installation.",
-        "type": ["integer", "string"]
-      },
-      "fields": {
-        "description": "Field values of the object; references to other objects are primary keys.",
-        "type": "object"
-      }
+  "title": "Paperless-ngx exports: exit export manifest.json and person export",
+  "description": "Exports of the paperless add-on, built from the rows of Paperless-ngx's own exporter. Exit export: the directory written by `manage.py document_exporter`; this schema describes its manifest.json, a list of the exported database objects. Files named by the __exported_*__ keys lie next to it; metadata.json names the Paperless-ngx version. Restore with `manage.py document_importer` of the same version. Person export (the reserved action person-export): one object whose `manifest` holds the rows about the person in the same shape, and `needs_review` references to every document linked to her, without title, content or original; single documents come in full only when a second person released them for this request after review. Marked as a draft for a second person's review.",
+  "oneOf": [
+    {
+      "description": "Exit export: manifest.json of `document_exporter`.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/row"}
     },
-    "patternProperties": {
-      "^__exported_[a-z_]+__$": {
-        "description": "Path of a file of the object (original, archive version, thumbnail), relative to the export directory.",
-        "type": "string",
-        "minLength": 1
+    {
+      "description": "Person export (format papaia.paperless-person-export/1).",
+      "type": "object",
+      "required": ["format", "review", "subject", "created_at", "manifest", "needs_review", "originals", "originals_by_path", "counts"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"const": "papaia.paperless-person-export/1"},
+        "review": {
+          "description": "The answer is a draft: a second person reviews it (Art. 15(4) GDPR) before it reaches the person.",
+          "type": "object",
+          "required": ["state", "required", "content", "note"],
+          "additionalProperties": false,
+          "properties": {
+            "state": {"const": "draft"},
+            "required": {"const": "four_eyes"},
+            "content": {
+              "description": "excluded (default): no title, content or original of any document; released: the documents of review.release.document_ids are included in full.",
+              "enum": ["excluded", "released"]
+            },
+            "release": {
+              "description": "The release file of this request: used (which documents, by whom), or ignored (why).",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["state", "request_id", "document_ids", "not_linked", "reviewed_by", "reviewed_at", "expires_at"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {"const": "used"},
+                    "request_id": {"description": "The core's request the release names (its correlation id).", "type": "string"},
+                    "document_ids": {"type": "array", "items": {"type": "integer"}},
+                    "not_linked": {"description": "Released ids that are not linked to the person; never included.", "type": "integer", "minimum": 0},
+                    "reviewed_by": {"type": "string"},
+                    "reviewed_at": {"type": "string"},
+                    "expires_at": {"type": "string"}
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": ["state", "reason"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "state": {"const": "ignored"},
+                    "reason": {"enum": ["malformed", "expired", "used", "other_subject", "other_request", "symlink", "unreadable"]}
+                  }
+                }
+              ]
+            },
+            "note": {"type": "string"}
+          }
+        },
+        "subject": {
+          "type": "object",
+          "required": ["found", "matched_by"],
+          "additionalProperties": false,
+          "properties": {
+            "found": {"type": "boolean"},
+            "matched_by": {"description": "How the account was found: by the sign-in subject, or by the user name the core passed (only when no account is linked to the subject).", "enum": ["sub", "username", null]}
+          }
+        },
+        "created_at": {"type": "string"},
+        "manifest": {"type": "array", "items": {"$ref": "#/$defs/row"}},
+        "needs_review": {
+          "description": "References to every document linked to the person: filed under her account (owner), changed by her, annotated by her, or (opt-in) with a correspondent carrying her name (candidate). No title, no content, no original, no note of anyone else; a second person reviews each and decides what is handed out.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "created", "document_type", "reasons", "included"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "created": {"type": ["string", "null"]},
+              "document_type": {"description": "Id of the document type.", "type": ["integer", "null"]},
+              "correspondent": {"description": "Id of the correspondent, only when it carries the person's name.", "type": "integer"},
+              "reasons": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {"enum": ["owner", "changed", "note", "candidate"]}
+              },
+              "included": {"description": "True when the document is in the manifest in full (released for this request).", "type": "boolean"},
+              "custom_fields": {"description": "Names of the custom fields of a document filed under her account; their values only when the document is released.", "type": "array", "items": {"type": "string"}},
+              "matched": {"const": "correspondent_name"}
+            }
+          }
+        },
+        "originals": {
+          "description": "Originals included as base64.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "path", "sha256", "bytes", "content_base64"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "path": {"type": "string"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "bytes": {"type": "integer", "minimum": 0},
+              "content_base64": {"type": "string"}
+            }
+          }
+        },
+        "originals_by_path": {
+          "description": "Originals left out (over the size budget, or missing), named by path below the media directory and SHA-256.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["document", "path", "sha256", "reason"],
+            "additionalProperties": false,
+            "properties": {
+              "document": {"type": "integer"},
+              "path": {"type": ["string", "null"]},
+              "sha256": {"type": ["string", "null"]},
+              "bytes": {"type": "integer", "minimum": 0},
+              "reason": {"enum": ["budget", "missing"]}
+            }
+          }
+        },
+        "counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}}
       }
-    },
-    "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": ["model", "pk", "fields"],
+      "properties": {
+        "model": {
+          "description": "Application and model of the object, such as documents.document.",
+          "type": "string",
+          "pattern": "^[a-z_]+\\.[a-z_]+$"
+        },
+        "pk": {
+          "description": "Primary key of the object in the source installation.",
+          "type": ["integer", "string"]
+        },
+        "fields": {
+          "description": "Field values of the object; references to other objects are primary keys.",
+          "type": "object"
+        }
+      },
+      "patternProperties": {
+        "^__exported_[a-z_]+__$": {
+          "description": "Path of a file of the object (original, archive version, thumbnail), relative to the export directory; in a person export, relative to the media directory.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
   }
 }

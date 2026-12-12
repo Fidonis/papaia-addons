@@ -24,6 +24,12 @@ CORE_ADDON_API = """\
 #      (ADR 0017, 0018)
 #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
 #   12  add-on ingress `integration.nginx` (ADR 0023)
+#   13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
+#   14  reserved `actions` `erasure-replay` and `post-restore`, run by `restore` before the
+#      add-on starts
+#   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
+#      `papaia-ctl person export|erase`
+#   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
 #   21  soft docking onto the chat: an add-on that attaches a service of the profile
 #      `librechat` stays compatible while the profile is off, without a warning; what
 #      it brings for the chat (its network, tool server entry, chat content and
@@ -339,7 +345,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 12, 21])
+        self.assertEqual(sorted(table), [6, 7, 8, 12, 13, 14, 15, 16, 21])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -390,7 +396,7 @@ class PaperlessTests(unittest.TestCase):
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 21])
+        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 14, 15, 16, 21])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()
@@ -488,20 +494,35 @@ class PaperlessTests(unittest.TestCase):
         self.assertIs(entry["storage"]["personal_data"], True)
         self.assertEqual(
             {c["id"]: c["erasure"] for c in entry["storage"]["categories"]},
-            {"accounts": "on_request", "documents": "on_request", "notes": "on_request"},
+            {"accounts": "person_erase", "documents": "on_request", "notes": "person_erase",
+             "settings": "person_erase", "history": "person_erase"},
         )
-        # No handler erases a Paperless account with the person; the
-        # administrator deletes it, so the declared way is the manual one.
-        accounts = next(c for c in entry["storage"]["categories"] if c["id"] == "accounts")
-        self.assertEqual(accounts["on_request"]["action"], "delete-account")
+        # Documents are not erased with the person: transfer-ownership hands them
+        # to a new owner, and the retention rule keeps them.
+        documents = next(c for c in entry["storage"]["categories"] if c["id"] == "documents")
+        self.assertEqual(documents["on_request"]["action"], "transfer-ownership")
+        self.assertIn("person-erase", self.manifest["actions"])
         schema = self.path / entry["export"]["exit"]["schema"]
         self.assertTrue(schema.is_file())
-        self.assertEqual(json.loads(schema.read_text(encoding="utf-8"))["type"], "array")
+        # The exit export (manifest.json of document_exporter) is a list of rows; the
+        # person export is one object whose `manifest` holds rows of the same shape.
+        shapes = json.loads(schema.read_text(encoding="utf-8"))["oneOf"]
+        self.assertEqual([s["type"] for s in shapes], ["array", "object"])
 
-    def test_declares_no_roles_events_or_service_accounts(self) -> None:
+    def test_declares_no_roles_or_service_accounts(self) -> None:
         entry = self.entry()
-        for key in ("roles", "events", "service_accounts", "delegation", "downstream"):
+        for key in ("roles", "service_accounts", "delegation", "downstream"):
             self.assertNotIn(key, entry)
+
+    def test_declares_document_added_with_ids_only(self) -> None:
+        (event,) = self.entry()["events"]
+        self.assertEqual((event["name"], event["version"]), ("document.added", 1))
+        self.assertEqual(event["data_class_max"], "internal")
+        schema = event["payload_schema"]
+        self.assertIs(schema["additionalProperties"], False)
+        self.assertEqual(set(schema["properties"]), {"document_id"})
+        self.assertEqual(schema["required"], ["document_id"])
+        self.assertNotIn("$id", schema)
 
     def test_marks_the_identity_taken_from_a_header(self) -> None:
         # Paperless signs a person in from `X-Papaia-Remote-User`; the core never

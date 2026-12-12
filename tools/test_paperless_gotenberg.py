@@ -144,9 +144,12 @@ class ConverterNetworks(unittest.TestCase):
                 self.assertEqual(members, {"paperless", service})
 
     def test_paperless_keeps_its_network_and_joins_both_converter_networks(self) -> None:
+        # The model network (networks.isolated; only litellm joins it) and the
+        # event relay's internal network follow.
         self.assertEqual(
             self.services["paperless"]["networks"],
-            ["papaia-paperless-net", *CONVERTER_NETWORKS],
+            ["papaia-paperless-net", *CONVERTER_NETWORKS, "paperless-model-net",
+             "paperless-bridge-net"],
         )
 
     def test_no_converter_publishes_a_port_or_borrows_a_namespace(self) -> None:
@@ -206,6 +209,19 @@ class ConverterContainers(unittest.TestCase):
                 self.assertIs(body.get("read_only"), True)
                 mounts = [entry.split(":", 1)[0] for entry in body.get("tmpfs") or []]
                 self.assertIn("/tmp", mounts)
+
+    def test_chromium_has_a_writable_home(self) -> None:
+        # Under a read-only root, Chromium's crash handler needs a writable $HOME
+        # (/home/gotenberg); without it no HTML or mail conversion starts.
+        tmpfs = self.services[GOTENBERG].get("tmpfs") or []
+        home = [entry for entry in tmpfs if entry.split(":", 1)[0] == "/home/gotenberg"]
+        self.assertEqual(len(home), 1, tmpfs)
+        options = dict(
+            item.split("=", 1) for item in home[0].split(":", 1)[1].split(",") if "=" in item
+        )
+        self.assertEqual((options.get("uid"), options.get("gid")), ("1001", "1001"))
+        self.assertEqual(options.get("mode"), "0700")
+        self.assertIn("size", options)
 
     def test_gotenberg_reports_its_health(self) -> None:
         check = self.services[GOTENBERG].get("healthcheck") or {}

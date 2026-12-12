@@ -31,12 +31,16 @@ GATE_DIR = ADDON / "gate"
 GATE_SCRIPT = GATE_DIR / "gate.sh"
 GATE_TEMPLATE = GATE_DIR / "nginx.conf"
 SECRET_RE = re.compile(r"\A[A-Za-z0-9._~+/=-]{32,512}\Z")
-# Paperless, its data services and the MCP server: nothing else joins its network.
+# Paperless, its data services, the MCP server and the bridge's jobs (Paperless' own
+# image and settings, for its database): nothing else joins its network.
 PAPERLESS_NET_MEMBERS = {
     "paperless",
     "paperless-mcp",
     "paperless-broker",
     "paperless-db",
+    "paperless-bridge-jobs",
+    "paperless-bridge-actions",
+    "paperless-bridge-lifecycle",
 }
 
 
@@ -95,7 +99,9 @@ class ComposeHardening(unittest.TestCase):
         )
         self.assertIn("no-new-privileges:true", gate.get("security_opt", []))
         self.assertNotIn("env_file", gate)
-        self.assertNotIn("environment", gate)
+        # The core's sign-in provider only (gate.sh, "Health").
+        self.assertEqual(gate.get("environment"),
+                         {"GATE_AUTH_PROVIDER": "${AUTH_PROVIDER:-keycloak}"})
 
     def test_gate_image_is_pinned_by_tag_and_digest(self) -> None:
         image = default_of(self.services["paperless-gate"]["image"])
@@ -217,6 +223,19 @@ class ManifestAndEnv(unittest.TestCase):
         self.assertIn({"kind": "file", "location": "paperless-gate-mcp"}, entry["storage"]["secrets"])
 
 
+class SignInClient(unittest.TestCase):
+    def test_sign_out_may_return_to_paperless(self) -> None:
+        # Paperless signs out with post_logout_redirect_uri=<public URL>; Keycloak refuses
+        # an address the client does not list (invalid_redirect_uri).
+        client = json.loads(
+            (ADDON / "integration" / "infra" / "keycloak" / "paperless.json").read_text()
+        )
+        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "+")
+        compose = load_compose()["services"]["paperless"]["environment"]
+        self.assertIn("post_logout_redirect_uri=${PAPERLESS_PUBLIC_URL}",
+                      compose["PAPERLESS_LOGOUT_REDIRECT_URL"])
+
+
 class ProxyReference(unittest.TestCase):
     def test_reference_routes_through_the_gate_with_the_proxy_secret(self) -> None:
         text = (ADDON / "integration" / "infra" / "nginx" / "paperless.conf").read_text()
@@ -313,6 +332,16 @@ class GateTemplate(unittest.TestCase):
         self.assertIsNotNone(block)
         lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
         self.assertEqual(lines, sorted(['default "";', '10 1;']))
+
+    def test_health_listens_on_the_loopback_only_and_never_reaches_paperless(self) -> None:
+        block = self.text[self.text.index("listen 127.0.0.1:8002;"):]
+        self.assertRegex(self.text, r"(?m)^\s*listen 127\.0\.0\.1:8002;$")
+        self.assertNotIn("proxy_pass", block)
+        self.assertEqual(self.text.count("# @health@"), 1)
+        self.assertIn("location = /__gate/health {\n            # @health@\n        }", block)
+        # The gate port keeps its rule: no route on it passes without a secret.
+        main = self.text[self.text.index("listen 8001;"):self.text.index("listen 127.0.0.1:8002;")]
+        self.assertNotIn("__gate/health", main)
 
     def test_correlation_id_is_checked_before_it_is_logged(self) -> None:
         # The block ends at the first closing brace on a line of its own.
@@ -564,6 +593,54 @@ class GateScript(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.listed(), [])
         self.assertIn("users.json is missing; no name is admitted", result.stderr)
+
+    def health(self) -> str:
+        found = re.search(r"location = /__gate/health \{\n(.*?)\n\s*\}", self.rendered(), re.DOTALL)
+        self.assertIsNotNone(found)
+        return found.group(1).strip()
+
+    def test_health_is_ok_with_the_number_of_names_when_the_list_is_loaded(self) -> None:
+        self.write_users(["anna", "ben"])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":2}\\n';""")
+        self.write_users([])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":0}\\n';""")
+
+    def test_health_fails_with_the_reason_when_the_list_is_not_loaded(self) -> None:
+        cases = {
+            "missing": lambda: (self.users / "users.json").unlink(),
+            "invalid": lambda: self.write_users(None, raw='["anna"]'),
+            "too_large": lambda: self.write_users(None, raw=" " * (1024 * 1024 + 1)),
+        }
+        for state, make in cases.items():
+            with self.subTest(state=state):
+                make()
+                self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+                self.assertEqual(
+                    self.health(), f"""return 503 '{{"status":"name_list_{state}"}}\\n';"""
+                )
+                self.write_users(["anna"])
+
+    def test_a_missing_list_is_healthy_only_with_an_external_identity_provider(self) -> None:
+        (self.users / "users.json").unlink()
+        env = {**self.env, "GATE_AUTH_PROVIDER": "external_oidc"}
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(),
+                         """return 200 '{"status":"ok","names":0,"name_list":"missing"}\\n';""")
+        self.assertEqual(self.listed(), [])
+        self.write_users(None, raw='["anna"]')
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(), """return 503 '{"status":"name_list_invalid"}\\n';""")
+        (self.users / "users.json").unlink()
+        env["GATE_AUTH_PROVIDER"] = "keycloak"
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.health(), """return 503 '{"status":"name_list_missing"}\\n';""")
+
+    def test_health_names_no_name(self) -> None:
+        self.write_users(["anna"])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertNotIn("anna", self.health())
 
     def test_a_malformed_list_admits_no_name(self) -> None:
         good = '{"format": "papaia.paperless-users/1", "users": ["anna"]}'

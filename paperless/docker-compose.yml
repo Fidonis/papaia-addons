@@ -206,7 +206,7 @@ services:
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
     # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.1@sha256:db9b1bb7f3966ceaddcdb0bea04a236503d9ad6d6d92fc49f7113fa4c59904cf}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}

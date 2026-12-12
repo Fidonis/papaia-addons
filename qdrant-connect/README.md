@@ -33,7 +33,7 @@ variable in `<papaia-config>/addons/qdrant-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.1` | primary | `QDRANT_MCP_IMAGE` |
+| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.2` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
 
 The add-on `qdrant` pins the same `qdrant-mcp-rbac` reference, so one scan and one upgrade

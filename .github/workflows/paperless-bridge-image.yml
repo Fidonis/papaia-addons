@@ -25,6 +25,7 @@ on:
     branches: [main, 'releases/**']
     paths:
       - 'paperless/bridge/**'
+      - 'paperless/docker-compose.yml'
       - 'tools/test_paperless_bridge_relay.py'
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'
@@ -35,6 +36,7 @@ on:
   pull_request:
     paths:
       - 'paperless/bridge/**'
+      - 'paperless/docker-compose.yml'
       - 'tools/test_paperless_bridge_relay.py'
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'

@@ -101,7 +101,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Needs papaia 1.12.0.** papaia 1.11.0 lists Valkey 9.2.0-alpine and
   paperless-mcp-rbac 0.2.1 in its suite bill of materials and refuses another
   tag of a listed repository at `addon install` and at `start`, so a host on
-  papaia 1.11.0 stays on 3.0.0. The contract generation stays 21.
+  papaia 1.11.0 stays on 3.0.0. Upgrade the core first: on papaia 1.11.x,
+  `papaia-ctl addon upgrade paperless` switches the configuration to 3.1.0
+  before the image check refuses the new images, rolls nothing back and leaves
+  the 3.0.0 containers unhealthy; such a host returns through the restore
+  point that `addon upgrade` created. The contract generation stays 21.
 - **Sign-out (existing installations).** The client file is imported on
   install only. Add `+` under *Clients → paperless → Settings → Logout
   settings → Valid post logout redirect URIs*, or run

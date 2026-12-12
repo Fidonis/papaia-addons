@@ -33,10 +33,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
   entry of `vendor/composer/installed.json` when it installs the
   `symfony/yaml` pin, so the image contents check saw every unpinned package
   as changed. Composer only runs in the build stage and is removed before the
-  image is finished. The image of this version is
-  `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.1`; until it is published,
-  the default of `MEDIAWIKI_IMAGE` stays the published `1.43.11-1.2.0`,
-  pinned by digest.
+  image is finished.
+- The image of this version is published as
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.1` (index
+  `sha256:cebb028fd1a584f8fc26977b29bf3fe34f895b4c6ec9a21f546fda78ddab97e6`,
+  linux/amd64 and linux/arm64), signed with the release key and with a
+  CycloneDX SBOM per platform as a signed attestation, and is the default
+  of `MEDIAWIKI_IMAGE`.
 
 ## [1.2.0] - 2026-12-06
 

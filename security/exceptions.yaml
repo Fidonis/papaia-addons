@@ -14722,3 +14722,383 @@ exceptions:
     added: 2026-12-12
     expires: 2026-12-26
     approved_by: ISB, Fidonis GmbH, 2026-12-12
+  - id: CVE-2026-141683
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141683
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141690
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141690
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141716
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141716
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141726
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141726
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141728
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141728
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141733
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141733
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141751
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141751
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141762
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141762
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141764
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141764
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141781
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141781
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141810
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141810
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141826
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141826
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141831
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141831
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141839
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141839
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141851
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141851
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141866
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141866
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141872
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141872
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.129-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141875
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-141875
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-12 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.5.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-132092
+    package: Django
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: CRITICAL
+    reason: >-
+      Django 5.2.18 (python-pkg Python) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 5.2.20, 6.0.11, 6.1.4, but neither 3.5.1 nor the newer 3.6.0 (sha256:1b19c2776eac9188d3ce2dde9795ef97260c190ba8ad5abf77a3f8a74e2125d0, built 2026-12-11, checked 2026-12-12) ships it yet: 3.6.0 and the development branch lock Django 5.2.19. The flaw allows SQL injection through the range and in lookups only in queries whose aliases or key transforms contain a percent sign, for range only with more than two right-hand values and for in only with a bilateral transform. Paperless-ngx 3.5.1 names its aliases and the annotations of custom_field_query itself, without a percent sign, accepts a range in custom_field_query only with exactly two values, uses range elsewhere only in a management command with two values, and registers no bilateral transform, so its queries do not take the affected path. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-124827
+    package: Django
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9
+    severity: HIGH
+    reason: >-
+      Django 5.2.18 (python-pkg Python) in ghcr.io/paperless-ngx/paperless-ngx:3.5.1; fixed in 5.2.20, 6.0.11, 6.1.4, but neither 3.5.1 nor the newer 3.6.0 (sha256:1b19c2776eac9188d3ce2dde9795ef97260c190ba8ad5abf77a3f8a74e2125d0, built 2026-12-11, checked 2026-12-12) ships it yet: 3.6.0 and the development branch lock Django 5.2.19. The flaw lets a user-controlled name in a raster assigned to a RasterField make GDAL write a file; RasterField exists only in GeoDjango on PostGIS, and Paperless-ngx 3.5.1 installs neither GeoDjango nor a RasterField, so the affected code is never reached. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-12
+    expires: 2026-12-26
+    approved_by: pending (ISB, Fidonis GmbH)

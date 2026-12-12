@@ -27,7 +27,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   server for its deletion check once its image is raised past 0.2.1.
 - **Event `document.added`** on the catalog entry `paperless.documents`,
   delivered signed to papaia Flow by the relay `paperless-bridge` (profile
-  `events`, off by default) after the action `events-setup`.
+  `events`, off by default) after the action `events-setup`. The relay runs
+  the add-on's own image `ghcr.io/fidonis/papaia-paperless-bridge:0.1.0`
+  (index `sha256:f8a729a6…`, linux/amd64 and linux/arm64), signed with the
+  release key and with a CycloneDX SBOM per platform as a signed
+  attestation.
 - **Requests of a person** (contract generation 15): `person-export` (what
   Paperless keeps about the person, and every document linked to her as a
   reference without title, content or original, for a second person's

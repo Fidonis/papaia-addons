@@ -45,6 +45,18 @@ based on merged pull requests; this file mirrors the published releases.
   check. The newer MariaDB 11.8.10 now points to a rebuilt index with the same
   findings, which the MariaDB reasons name. The security officer countersigned
   every entry.
+- **Scan exceptions for the findings of 2026-12-12.** The scan of 2026-12-12
+  finds new HIGH findings with a fix in the pinned third-party images: glibc
+  (CVE-2026-136270) in Apache Tika, Gotenberg, MariaDB, PostgreSQL, Qdrant and
+  Paperless-ngx; Chromium 156.0.8078.129 and 156.0.8078.149 and dbus
+  (CVE-2026-143951) in Gotenberg; FFmpeg (CVE-2026-145314) and libdbus in
+  Paperless-ngx; node-tar 8.0.0 (CVE-2026-140118, CVE-2026-140119) in Qdrant
+  and the MediaWiki MCP Server. No pinned tag is rebuilt with the fixes, and
+  no newer tag of the same line ships them; only the minor release
+  Paperless-ngx 3.6.0 ships the glibc fix. 239 new entries cover these
+  findings until 2026-12-26; the security officer countersigned every one of
+  them. The gate accepts an exception list of up to 3 MiB instead of 2 MiB,
+  which keeps room for one entry per finding.
 
 ## [1.5.0] - 2026-12-06
 

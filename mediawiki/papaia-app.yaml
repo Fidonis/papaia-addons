@@ -41,7 +41,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: MEDIAWIKI_DB_IMAGE
-    version: "11.8.9"
+    version: "11.8.10"
     source: https://mariadb.org
 
 networks:

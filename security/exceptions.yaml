@@ -12003,330 +12003,330 @@ exceptions:
   - id: CVE-2026-102276
     package: brace-expansion
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       brace-expansion 5.0.9 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.1.19, 2.1.5, 3.0.7, 5.0.10, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-102278
     package: brace-expansion
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       brace-expansion 5.0.9 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.1.20, 2.1.6, 3.0.8, 5.0.11, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-109383
     package: undici
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       undici 6.28.0 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 6.29.1, 7.30.1, 8.12.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-109869
     package: undici
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       undici 6.28.0 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 6.29.1, 7.30.1, 8.12.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140229
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-19534
     package: undici
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       undici 6.28.0 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 6.28.1, 7.29.1, 8.10.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-87018
     package: undici
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       undici 6.28.0 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 6.29.1, 7.30.1, 8.12.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-124709
     package: libcrypto3
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       libcrypto3 3.5.9-r0 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 3.5.9-r2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is a denial of service in the QUIC server of OpenSSL; mediawiki-mcp is reached only through the wiki's /mcp proxy after OAuth sign-in, over plain HTTP, and serves no QUIC. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-124709
     package: libssl3
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       libssl3 3.5.9-r0 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 3.5.9-r2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is a denial of service in the QUIC server of OpenSSL; mediawiki-mcp is reached only through the wiki's /mcp proxy after OAuth sign-in, over plain HTTP, and serves no QUIC. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-107494
     package: libcrypto3
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       libcrypto3 3.5.9-r0 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 3.5.10-r0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; mediawiki-mcp is reached only through the wiki's /mcp proxy after OAuth sign-in, over plain HTTP, and talks to the wiki over HTTP on TCP, so it uses no QUIC. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-107494
     package: libssl3
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       libssl3 3.5.9-r0 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 3.5.10-r0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw lets a malicious QUIC peer exhaust the memory of the QUIC stack of OpenSSL with queued RETIRE_CONNECTION_ID frames; mediawiki-mcp is reached only through the wiki's /mcp proxy after OAuth sign-in, over plain HTTP, and talks to the wiki over HTTP on TCP, so it uses no QUIC. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140252
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, and the flaw only stalls a synchronous stream extraction after a failing entry. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140044
     package: busybox
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       busybox 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140044
     package: busybox-binsh
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       busybox-binsh 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140044
     package: ssl_client
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       ssl_client 1.37.0-r31 (alpine 3.24.3) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 1.37.0-r32, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw is in the BusyBox HTTP daemon as the OpenRC service of busybox-extras starts it, without a document root or a reduced-privilege user; the image has neither busybox-extras nor OpenRC, its busybox has no httpd applet, and mediawiki-mcp starts only node dist/index.js. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140234
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140235
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140236
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140238
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140239
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140240
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.2, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140241
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140242
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 7.5.24, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140244
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140245
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140246
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140247
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140248
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140249
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140250
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140251
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns parsing and extracting crafted tar archives. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140230
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns extracting crafted tar archives (memory exhaustion through deeply nested link paths). The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-140231
     package: tar
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
-    digest: sha256:1efae3b1e0b558af7c2c2b07ca2d9466480df7f4baaa7e71a17925f452580648
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.21.0; fixed in 8.0.0, but neither 0.21.0 nor the newer 0.24.0 (sha256:4aee9222c7a25f957e6428a1e348b44449ba79b94c5751da1b16f532ed5a4af4, checked 2026-12-07) ships it yet; 0.22.0 and later also break the NeoWiki tools. The flaw concerns decompressing and listing crafted tar archives (memory exhaustion through unbounded buffering). The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-07
     expires: 2026-12-21
-    approved_by: ISB, Fidonis GmbH, 2026-12-07
+    approved_by: pending (ISB, Fidonis GmbH)

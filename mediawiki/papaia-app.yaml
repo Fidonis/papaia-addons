@@ -1,5 +1,5 @@
 name: mediawiki
-version: 1.2.0
+version: 1.2.1
 addon_repo: papaia-addon-mediawiki
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -27,7 +27,7 @@ components:
     role: primary
     kind: fidonis
     image_var: MEDIAWIKI_IMAGE
-    version: "1.43.11-1.2.0"
+    version: "1.43.13-1.2.1"
     source: https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image
   - id: mediawiki-mcp-server
     name: MediaWiki MCP Server

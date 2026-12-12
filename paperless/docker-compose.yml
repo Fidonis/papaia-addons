@@ -573,7 +573,7 @@ services:
   #  add-on's .env, then run the action events-setup (README, Events).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge:
-    image: ${PAPERLESS_BRIDGE_IMAGE:-127.0.0.1:5000/unpublished/papaia-paperless-bridge:0.1.0@sha256:509275c414cd5629942dd051227d2a8fda63933adcbad8846e8c52228e99703d}
+    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.1.0@sha256:f8a729a6cdec1aac5085975e5618fc7223f2f6a07c6eecc68e9fefbb734e620e}
     profiles: [events]
     restart: unless-stopped
     environment:

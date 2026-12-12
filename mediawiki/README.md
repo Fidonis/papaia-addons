@@ -101,7 +101,7 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 |---|---|---|---|
 | [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.11-1.2.0` | primary | `MEDIAWIKI_IMAGE` |
 | [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server) | `0.21.0` | primary | `MEDIAWIKI_MCP_IMAGE` |
-| [MariaDB](https://mariadb.org) | `11.8.9` | sidecar | `MEDIAWIKI_DB_IMAGE` |
+| [MariaDB](https://mariadb.org) | `11.8.10` | sidecar | `MEDIAWIKI_DB_IMAGE` |
 <!-- components:end -->
 
 ---

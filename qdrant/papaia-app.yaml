@@ -40,7 +40,7 @@ components:
     role: primary
     kind: fidonis
     image_var: QDRANT_MCP_IMAGE
-    version: "0.5.1"
+    version: "0.5.2"
     source: https://github.com/Fidonis/qdrant-mcp-rbac
 
 networks:

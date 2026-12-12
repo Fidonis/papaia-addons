@@ -46,10 +46,10 @@ variable in `<papaia-config>/addons/paperless-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.1` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.2` | primary | `PAPERLESS_MCP_IMAGE` |
 <!-- components:end -->
 
-**paperless-mcp-rbac 0.2.1**, the same release as in the `paperless` add-on (both pin one
+**paperless-mcp-rbac 0.2.2**, the same release as in the `paperless` add-on (both pin one
 reference). This add-on sets no `PAPERLESS_GATE_SECRET_FILE`, so the server sends no gate
 header and reaches your Paperless with the bearer token alone, as the 0.1 releases did. It
 serves `describe_access` and `check_access` and checks every call against the input schema

@@ -24,6 +24,20 @@ based on merged pull requests; this file mirrors the published releases.
     lists 9.2.0-alpine and refuses another tag of a listed repository at
     `addon install` and at `start`, so a host on papaia 1.11.0 keeps
     papaia-addons 1.5.0.
+- **MCP server releases with the fixed glibc.** The three MCP servers the
+  add-ons bundle are published as security releases on glibc
+  2.41-12+deb13u6, the fixed glibc of Debian 13 (CVE-2026-136270, HIGH):
+  - paperless-mcp-rbac 0.2.1 -> 0.2.2 (`sha256:61895240…`) in `paperless`
+    and `paperless-connect`
+  - qdrant-mcp-rbac 0.5.1 -> 0.5.2 (`sha256:8d193b5e…`) in `qdrant` and
+    `qdrant-connect`
+  - qdrant-ingest 0.3.2 -> 0.3.3 (`sha256:9b911992…`) in `qdrant-ingest`
+
+  Each is pinned by the digest of its image index (linux/amd64 and
+  linux/arm64). Configuration and environment are unchanged. papaia 1.11.0
+  lists the previous releases in its suite bill of materials and refuses
+  another tag of a listed repository, so these pins need a papaia core whose
+  bill lists the new ones.
 - **Scan exceptions renewed after a fresh scan.** Every pinned image was
   scanned again on 2026-12-07 on linux/amd64 and linux/arm64. No upstream tag
   was rebuilt since its pin, and every finding of an entry was still there, so
@@ -31,6 +45,18 @@ based on merged pull requests; this file mirrors the published releases.
   check. The newer MariaDB 11.8.10 now points to a rebuilt index with the same
   findings, which the MariaDB reasons name. The security officer countersigned
   every entry.
+- **Scan exceptions for the findings of 2026-12-12.** The scan of 2026-12-12
+  finds new HIGH findings with a fix in the pinned third-party images: glibc
+  (CVE-2026-136270) in Apache Tika, Gotenberg, MariaDB, PostgreSQL, Qdrant and
+  Paperless-ngx; Chromium 156.0.8078.129 and 156.0.8078.149 and dbus
+  (CVE-2026-143951) in Gotenberg; FFmpeg (CVE-2026-145314) and libdbus in
+  Paperless-ngx; node-tar 8.0.0 (CVE-2026-140118, CVE-2026-140119) in Qdrant
+  and the MediaWiki MCP Server. No pinned tag is rebuilt with the fixes, and
+  no newer tag of the same line ships them; only the minor release
+  Paperless-ngx 3.6.0 ships the glibc fix. 239 new entries cover these
+  findings until 2026-12-26; the security officer countersigned every one of
+  them. The gate accepts an exception list of up to 3 MiB instead of 2 MiB,
+  which keeps room for one entry per finding.
 
 ## [1.5.0] - 2026-12-06
 

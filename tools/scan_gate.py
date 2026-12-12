@@ -85,7 +85,7 @@ OWN_IMAGE_RULE = (
 MIN_REASON = 20
 MAX_REPORT_BYTES = 256 * 1024 * 1024
 # One entry per waived CRITICAL or HIGH finding with a fix of every pinned image.
-MAX_EXCEPTIONS_BYTES = 2 * 1024 * 1024
+MAX_EXCEPTIONS_BYTES = 3 * 1024 * 1024
 MAX_ENTRIES = 4000
 ENTRY_FIELDS = ("id", "package", "image", "digest", "severity", "reason", "added", "expires", "approved_by")
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")

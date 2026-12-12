@@ -119,6 +119,13 @@ papaia-addons 1.5.0. Add-on versions: `mediawiki` 1.2.1, `paperless` 3.1.0,
   entries of MariaDB 11.8.9 and the 35 of the MediaWiki MCP Server 0.21.0 move
   to the digests of 11.8.10 and 0.25.0 after a review against the scans of
   the new images; the security officer countersigned them.
+- **Scan exceptions for the later findings of 2026-12-12.** A later scan on
+  2026-12-12 finds 38 more findings with a fix in two pinned third-party
+  images, Gotenberg 8.40.0 and Paperless-ngx 3.5.1. Neither tag is rebuilt
+  with the fixes, and no newer tag of the same line ships them: Gotenberg
+  8.40.0 is the newest Gotenberg 8 release, and Paperless-ngx 3.6.0 still
+  ships the affected version. 38 new entries cover these findings until
+  2026-12-26; the security officer countersigned every one of them.
 - **Known issue: python-jose in paperless-mcp-rbac.** paperless-mcp-rbac 0.2.2
   in `paperless` and `paperless-connect` ships python-jose 3.5.0, as 0.2.1
   did, with CVE-2026-85394 (CRITICAL). Trivy names no fixed version, so the

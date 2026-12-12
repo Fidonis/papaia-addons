@@ -20,6 +20,7 @@ import json
 import os
 import shutil
 import sys
+import time
 import traceback
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -555,6 +556,32 @@ def scenario_replay_chain_to_c() -> None:
     os.close(fd)
 
 
+def scenario_replay_spares_a_later_account() -> None:
+    """The person signs in again after her erasure under the same `sub` (an identity
+    provider that keeps the subject); a restore to a point after that keeps the new
+    account and what it owns: the journal names the account erased before it."""
+    from django.contrib.auth.models import User
+    from documents.models import Document
+    from papaia_bridge import person
+
+    account("paperless-admin", "", superuser=True)
+    account("erik", "sub-erik")
+    fd = new_journal()
+    person.erase("sub-erik", KEY, fd)
+    time.sleep(0.01)
+    again = account("erik", "sub-erik")
+    again_doc = document("Erik's new file", again)
+    snapshot("after-sign-in-again")
+    restore("after-sign-in-again")
+    result = person.replay(KEY, fd)
+    check(User.objects.filter(pk=again.pk).exists(), "later account: kept by the replay")
+    check(Document.objects.get(pk=again_doc.pk).owner_id == again.pk,
+          "later account: its documents stay with it")
+    check(result["subjects"] == 0 and result["handed_over"] == 0,
+          "later account: nothing erased or handed over")
+    os.close(fd)
+
+
 def scenario_replay_fallback_never_an_erased_admin() -> None:
     """The only administrator is erased later in the journal: never the fallback owner;
     with no other administrator the replay refuses instead of leaving objects ownerless."""
@@ -715,7 +742,8 @@ def scenario_post_restore() -> None:
 
 
 SCENARIOS = (scenario_export_transfer_erase, scenario_replay_chain,
-             scenario_replay_chain_to_c, scenario_replay_fallback_never_an_erased_admin,
+             scenario_replay_chain_to_c, scenario_replay_spares_a_later_account,
+             scenario_replay_fallback_never_an_erased_admin,
              scenario_replay_journal_states,
              scenario_retention, scenario_events, scenario_post_restore)
 

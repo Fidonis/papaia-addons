@@ -185,6 +185,30 @@ class Receipt(unittest.TestCase):
             self.assertIs(self.replay_state({c: carl}, rows).resolve(b, 3), admin)
         self.assertEqual(state.to_fallback, 1)
 
+    def test_an_account_made_after_the_entry_is_left_alone(self) -> None:
+        """The person signed in again after the erasure under the same sub: the restored
+        account is newer than the entry and is neither erased nor handed over."""
+        a = "a" * 64
+        at = "2026-12-01T10:00:00.123Z"
+        older = mock.Mock(pk=1, is_active=True, date_joined=_dt.datetime(
+            2026, 12, 1, 10, 0, 0, 123900, tzinfo=_dt.UTC))
+        newer = mock.Mock(pk=1, is_active=True, date_joined=_dt.datetime(
+            2026, 12, 1, 10, 0, 0, 124000, tzinfo=_dt.UTC))
+        self.assertFalse(person.joined_after(older, at))
+        self.assertTrue(person.joined_after(newer, at))
+        self.assertFalse(person.joined_after(newer, "not a time"))
+        self.assertFalse(person.joined_after(mock.Mock(pk=1), at))
+        rows = [journal.Entry("x", 1, "erase_subject", "accounts", a, at, "r")]
+        state = self.replay_state({a: newer}, rows)
+        self.assertEqual(state.erased_users, set())
+        with mock.patch.object(person, "plan_erase") as plan, \
+                mock.patch.object(person, "hand_over") as hand:
+            state.transfer(a, "b" * 64, 1, at)
+            state.erase(a, 1, at)
+        plan.assert_not_called()
+        hand.assert_not_called()
+        self.assertEqual(state.erased, 0)
+
     def test_an_inactive_new_owner_is_skipped(self) -> None:
         b = "b" * 64
         admin = mock.Mock(pk=9, is_active=True)
@@ -210,6 +234,15 @@ class Export(unittest.TestCase):
     def test_refuses_when_too_large_without_originals(self) -> None:
         with self.assertRaises(person.Refused):
             person.render_export({"x": "y" * 500, "originals": []}, limit=100)
+
+    def test_the_line_feed_counts_toward_the_limit(self) -> None:
+        """The core reads the object with its line feed: exactly at the limit is too
+        large, one byte below fits."""
+        data = {"x": "y", "originals": []}
+        size = len(json.dumps(data, separators=(",", ":")).encode())
+        self.assertTrue(person.render_export(dict(data), limit=size + 1))
+        with self.assertRaises(person.Refused):
+            person.render_export(dict(data), limit=size)
 
     def test_originals_within_the_budget_inline(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

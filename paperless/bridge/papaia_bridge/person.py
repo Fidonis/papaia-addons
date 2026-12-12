@@ -452,9 +452,14 @@ def originals(documents, folder: Path, budget: int) -> tuple[list, list]:
     return inline, by_path
 
 
+def _too_large(text: str, limit: int) -> bool:
+    """Counted as the core reads it: the object and the line feed after it."""
+    return len(text.encode()) + 1 > limit
+
+
 def render_export(data: dict, limit: int = MAX_OUTPUT) -> str:
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    if len(text.encode()) > limit and data.get("originals"):
+    if _too_large(text, limit) and data.get("originals"):
         # Name every original by path instead and render once more.
         data["originals_by_path"] = data["originals_by_path"] + [
             {**{k: v for k, v in row.items() if k != "content_base64"}, "reason": "budget"}
@@ -463,7 +468,7 @@ def render_export(data: dict, limit: int = MAX_OUTPUT) -> str:
         data["counts"]["originals_by_path"] = len(data["originals_by_path"])
         data["counts"]["originals_inline"] = 0
         text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    if len(text.encode()) > limit:
+    if _too_large(text, limit):
         raise Refused("the export exceeds 100 MiB even without originals", 6)
     return text
 
@@ -769,6 +774,25 @@ def users_by_subject(key: bytes) -> dict[str, object]:
     return found
 
 
+def joined_after(user, at: str) -> bool:
+    """The account was made after the journal entry was written: the person signed in
+    again after the erasure under the same `sub` (an identity provider that keeps the
+    subject), and the restored point already holds that new account. It is not the
+    account the entry names, so the replay leaves it alone. `at` has milliseconds,
+    rounded down: an account made within the millisecond of the entry counts as older.
+    An `at` or join date that cannot be read counts as older: the entry applies."""
+    joined = getattr(user, "date_joined", None)
+    if not isinstance(joined, _dt.datetime):
+        return False
+    try:
+        moment = _dt.datetime.strptime(at, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=_dt.UTC)
+    except (TypeError, ValueError):
+        return False
+    if joined.tzinfo is None:
+        joined = joined.replace(tzinfo=_dt.UTC)
+    return joined >= moment + _dt.timedelta(milliseconds=1)
+
+
 def fallback_owner(environ: dict | None = None, excluded=()):
     """Who takes objects whose journaled new owner no longer exists: the add-on's
     break-glass administrator (PAPERLESS_ADMIN_USER), else the oldest active superuser;
@@ -803,7 +827,8 @@ class _Replay:
         # Every account the journal erases, at any position: never a fallback owner.
         self.erased_users = {self.users[e.subject_ref].pk for e in entries
                              if e.kind == "erase_subject" and e.object_ref == "accounts"
-                             and e.subject_ref in self.users}
+                             and e.subject_ref in self.users
+                             and not joined_after(self.users[e.subject_ref], e.at)}
         self.fallback = None
         self.handed = self.to_fallback = self.erased = 0
         self.documents: list[int] = []
@@ -828,9 +853,9 @@ class _Replay:
         self.to_fallback += 1
         return self.fallback
 
-    def transfer(self, subject: str, target: str, seq: int) -> None:
+    def transfer(self, subject: str, target: str, seq: int, at: str = "") -> None:
         user = self.users.get(subject)
-        if user is None:
+        if user is None or joined_after(user, at):
             return
         new_owner = self.resolve(target, seq)
         if new_owner.pk == user.pk:
@@ -839,9 +864,9 @@ class _Replay:
         self.handed += moved
         self.documents += doc_ids
 
-    def erase(self, subject: str, seq: int) -> None:
+    def erase(self, subject: str, seq: int, at: str = "") -> None:
         user = self.users.get(subject)
-        if user is None:
+        if user is None or joined_after(user, at):
             return
         if blocking(user):
             # Objects the person owned at the restored point and gave away before the
@@ -863,9 +888,10 @@ def replay(key: bytes, journal_fd: int, module: str = journal.MODULE,
            environ: dict | None = None) -> dict:
     """Apply the journal again, entry by entry in `seq` order (see _Replay): a journaled
     transfer hands the restored account's objects over again, the `accounts` entry erases
-    it (the other categories of the same erase are covered by it). Everything runs in one
-    transaction; a second run finds nothing left to do. Returns counts by kind and what
-    was done again."""
+    it (the other categories of the same erase are covered by it). An account made after
+    an entry (the person signed in again under the same `sub`) is left alone by that
+    entry (joined_after). Everything runs in one transaction; a second run finds nothing
+    left to do. Returns counts by kind and what was done again."""
     from auditlog.context import disable_auditlog
     from django.db import transaction
 
@@ -877,9 +903,9 @@ def replay(key: bytes, journal_fd: int, module: str = journal.MODULE,
                 continue
             if entry.object_ref.startswith(TRANSFER_PREFIX):
                 state.transfer(entry.subject_ref, entry.object_ref[len(TRANSFER_PREFIX):],
-                               entry.seq)
+                               entry.seq, entry.at)
             elif entry.object_ref == "accounts":
-                state.erase(entry.subject_ref, entry.seq)
+                state.erase(entry.subject_ref, entry.seq, entry.at)
     by_kind: dict[str, int] = {}
     for entry in entries:
         by_kind[entry.kind] = by_kind.get(entry.kind, 0) + 1

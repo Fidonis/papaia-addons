@@ -1,5 +1,5 @@
 name: paperless-connect
-version: 2.2.1
+version: 2.2.2
 addon_repo: papaia-addon-paperless-connect
 requires:
   # Contract generations this add-on is built against; checked against the

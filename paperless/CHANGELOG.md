@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-12
+
 ### Added
 - **Health checks for every service.** `paperless` (the sign-in page, without
   following the redirect to the identity provider), `paperless-gate` (a
@@ -24,7 +26,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   format of paperless-mcp-rbac's `PAPERLESS_RETENTION_TABLE`) fills it when a
   document is filed and in a daily repair pass. A date is never changed or
   lowered, nothing is deleted. The same table and field are passed to the MCP
-  server for its deletion check once its image is raised past 0.2.1.
+  server for its deletion check; paperless-mcp-rbac reads them from a release
+  after 0.2.2 on, and 0.2.2, the release the add-on pins, ignores both.
 - **Event `document.added`** on the catalog entry `paperless.documents`,
   delivered signed to papaia Flow by the relay `paperless-bridge` (profile
   `events`, off by default) after the action `events-setup`. The relay runs
@@ -77,7 +80,28 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The Keycloak client `paperless` accepts the sign-out redirect to
   Paperless (`post.logout.redirect.uris: +`).
 
+### Security
+- Valkey 9.2.0-alpine -> 9.2.1-alpine for `paperless-broker` (index
+  `sha256:89a978da…`, linux/amd64 and linux/arm64). Its libcrypto3, libssl3
+  and openssl 3.5.10-r0 fix CVE-2026-107494 and CVE-2026-124709 (HIGH).
+  CVE-2026-140044 in busybox, busybox-binsh and ssl_client 1.37.0-r31
+  remains, as no Valkey 9.2 Alpine build ships 1.37.0-r32 yet; its entries
+  in `security/exceptions.yaml` are countersigned by the security officer.
+- paperless-mcp-rbac 0.2.1 -> 0.2.2 (index `sha256:61895240…`), a security
+  release whose image raises `libc6` and `libc-bin` to exactly
+  2.41-12+deb13u6 (CVE-2026-136270, HIGH), the fixed glibc of Debian 13, and
+  `login.defs` and `passwd` to 1:4.17.4-2+deb13u1 (CVE-2026-135901, LOW).
+  The server, its dependencies and the configuration stay as in 0.2.1. The
+  add-on `paperless-connect` pins the same reference.
+- Known issue: paperless-mcp-rbac 0.2.2, like 0.2.1, ships python-jose 3.5.0
+  with CVE-2026-85394 (CRITICAL), for which Trivy names no fixed version.
+  Replacing python-jose is tracked in Fidonis/paperless-mcp-rbac#38.
+
 ### Upgrade notes
+- **Needs papaia 1.12.0.** papaia 1.11.0 lists Valkey 9.2.0-alpine and
+  paperless-mcp-rbac 0.2.1 in its suite bill of materials and refuses another
+  tag of a listed repository at `addon install` and at `start`, so a host on
+  papaia 1.11.0 stays on 3.0.0. The contract generation stays 21.
 - **Sign-out (existing installations).** The client file is imported on
   install only. Add `+` under *Clients → paperless → Settings → Logout
   settings → Valid post logout redirect URIs*, or run

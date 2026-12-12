@@ -10,7 +10,64 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-12
+
+`paperless` joins the lifecycle of the platform: health checks, bridge jobs,
+retention dates, the event `document.added` for papaia Flow, and the requests
+of a person and the restore steps of the core. The other add-ons take security
+releases of their components. The changed add-ons need papaia 1.12.0, whose
+suite bill of materials lists the images of this release; papaia 1.11.0
+refuses another tag of a listed repository, so a host on papaia 1.11.0 keeps
+papaia-addons 1.5.0. Add-on versions: `mediawiki` 1.2.1, `paperless` 3.1.0,
+`paperless-connect` 2.2.2, `qdrant` 3.0.1, `qdrant-connect` 3.0.1,
+`qdrant-ingest` 2.1.3; `n8n` stays 1.0.0.
+
+### Added
+- **Lifecycle, events and records of processing in `paperless` 3.1.0.**
+  - Health checks for every service; Paperless starts once its database and
+    broker are healthy.
+  - Bridge jobs create missing groups and, off by default, export the archive
+    with Paperless' own exporter and run its sanity check on a schedule.
+  - Retention dates: the custom field "Retain until", filled from the
+    operator's table `retention.yaml` when a document is filed. A date is
+    never lowered, and nothing is deleted.
+  - The event `document.added` on the catalog entry `paperless.documents`,
+    delivered signed to papaia Flow by the relay `paperless-bridge` (profile
+    `events`, off by default). The relay runs the add-on's own image
+    `ghcr.io/fidonis/papaia-paperless-bridge:0.1.0` (index
+    `sha256:f8a729a6…`, linux/amd64 and linux/arm64), signed with the release
+    key and with a CycloneDX SBOM per platform as a signed attestation.
+  - The core's requests of a person (`person-export`, `transfer-ownership`,
+    `person-erase`) and restore steps (`erasure-replay`, `post-restore`), and
+    the action `sanity-check`.
+  - Language-model features of Paperless on the core's model gateway, off by
+    default; records of processing; README sections on outgoing mail,
+    outbound traffic, an external reverse proxy and identity provider, and
+    the backup scope.
+
+### Changed
+- `mediawiki` 1.2.1: MediaWiki MCP Server 0.21.0 -> 0.25.0 (index
+  `sha256:90b45cbc…`). A caller whose sign-in lacks the rights of a write
+  tool is no longer offered that tool. The breaking changes of 0.22.0 concern
+  the NeoWiki tools, which the add-on's wiki does not offer.
+- `mediawiki` 1.2.1: MariaDB 11.8.9 -> 11.8.10 (index `sha256:f9c8e149…`), a
+  patch release of the same line.
+
+### Fixed
+- `paperless` 3.1.0: the PDF viewer loads, and previews and downloads larger
+  than the proxy buffers are no longer cut off; HTML and mail conversion work
+  with a read-only root file system; sign-out returns to Paperless (existing
+  installations add the redirect by hand, see the add-on's upgrade notes).
+
 ### Security
+- **Wiki image on MediaWiki 1.43.13 in `mediawiki` 1.2.1.** The default of
+  `MEDIAWIKI_IMAGE` is `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.1`
+  (index `sha256:cebb028f…`, linux/amd64 and linux/arm64), signed with the
+  release key and with a CycloneDX SBOM per platform as a signed
+  attestation. It raises glibc to 2.41-12+deb13u6 (CVE-2026-136270, HIGH),
+  `linux-libc-dev` to 6.12.121-1 (CVE-2026-139281, CRITICAL, and 163 HIGH
+  kernel CVEs) and Apache to 2.4.72-1~deb13u1 (CVE-2026-137827, CRITICAL,
+  and four HIGH), and its build stage uses Composer 2.11.3.
 - **Valkey 9.2.1-alpine in `paperless`.** The Valkey image of
   `paperless-broker` moves from 9.2.0-alpine to 9.2.1-alpine
   (`sha256:89a978da…`, linux/amd64 and linux/arm64). Its libcrypto3, libssl3
@@ -57,6 +114,16 @@ based on merged pull requests; this file mirrors the published releases.
   findings until 2026-12-26; the security officer countersigned every one of
   them. The gate accepts an exception list of up to 3 MiB instead of 2 MiB,
   which keeps room for one entry per finding.
+
+- **Exceptions follow the new MariaDB and MCP server digests.** The 28
+  entries of MariaDB 11.8.9 and the 35 of the MediaWiki MCP Server 0.21.0 move
+  to the digests of 11.8.10 and 0.25.0 after a review against the scans of
+  the new images; the security officer countersigned them.
+- **Known issue: python-jose in paperless-mcp-rbac.** paperless-mcp-rbac 0.2.2
+  in `paperless` and `paperless-connect` ships python-jose 3.5.0, as 0.2.1
+  did, with CVE-2026-85394 (CRITICAL). Trivy names no fixed version, so the
+  scan gate counts it among the findings without a fix. Replacing python-jose
+  is tracked in Fidonis/paperless-mcp-rbac#38.
 
 ## [1.5.0] - 2026-12-06
 

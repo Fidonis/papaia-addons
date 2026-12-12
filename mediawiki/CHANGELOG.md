@@ -21,9 +21,19 @@ operator has to do by hand are listed under `### Upgrade notes`.
   CVE-2026-121991, CVE-2026-130807, CVE-2026-138782 and CVE-2026-141404,
   HIGH). The upgrades of `libzstd1`, `libssl3t64`, `openssl` and
   `openssl-provider-legacy` stay, as 1.43.13 still ships the unfixed
-  versions; Composer, the extensions and the vendor upgrade of `symfony/yaml`
+  versions; the extensions and the vendor upgrade of `symfony/yaml`
   (MediaWiki 1.43.13 still names 5.4.56) stay as in 1.2.0. No other package
-  is added or upgraded. The image of this version is
+  is added or upgraded.
+- The build stage uses Composer 2.11.3 (`docker.io/library/composer:2.11.3`,
+  index
+  `sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f`)
+  instead of 2.8.12. The vendor directory of MediaWiki 1.43.13 is written by
+  Composer 2.11 (plugin API 2.11.0) and records a `published-time` per
+  package. Composer 2.8 does not know that field and drops it from every
+  entry of `vendor/composer/installed.json` when it installs the
+  `symfony/yaml` pin, so the image contents check saw every unpinned package
+  as changed. Composer only runs in the build stage and is removed before the
+  image is finished. The image of this version is
   `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.1`; until it is published,
   the default of `MEDIAWIKI_IMAGE` stays the published `1.43.11-1.2.0`,
   pinned by digest.

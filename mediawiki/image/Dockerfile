@@ -21,7 +21,7 @@
 # without a new image. A change in this directory needs a new image tag:
 # <MediaWiki version>-<add-on version>, see papaia-app.yaml.
 # ═══════════════════════════════════════════════════════════════════════════
-FROM docker.io/library/composer:2.8.12@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c AS composer
+FROM docker.io/library/composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
 
 FROM docker.io/library/mediawiki:1.43.13@sha256:37070403ae62f77add55017a7692d9e4e1d068128f002d2ac91e278b2ffd8bd2
 

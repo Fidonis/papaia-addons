@@ -21,9 +21,9 @@
 # without a new image. A change in this directory needs a new image tag:
 # <MediaWiki version>-<add-on version>, see papaia-app.yaml.
 # ═══════════════════════════════════════════════════════════════════════════
-FROM docker.io/library/composer:2.8.12@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c AS composer
+FROM docker.io/library/composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
 
-FROM docker.io/library/mediawiki:1.43.11@sha256:491be985fd966e97b7df2d2dbd1bb005fa5e26924693de22fc4c8e52c536357c
+FROM docker.io/library/mediawiki:1.43.13@sha256:37070403ae62f77add55017a7692d9e4e1d068128f002d2ac91e278b2ffd8bd2
 
 ARG PLUGGABLEAUTH_REF=afec61097c7b08e0c67641cc9cb5ee27b2d627f7
 ARG OPENIDCONNECT_REF=975992f2978e11f66b1ad5fd64e005592ba2fec3
@@ -44,6 +44,15 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 #   libssl3t64               3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
 #   openssl                  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
 #   openssl-provider-legacy  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
+#   libc6                    2.41-12+deb13u6       CVE-2026-136270
+#   libc-bin                 2.41-12+deb13u6       CVE-2026-136270
+#   libc-dev-bin             2.41-12+deb13u6       CVE-2026-136270
+#   libc6-dev                2.41-12+deb13u6       CVE-2026-136270
+#   linux-libc-dev           6.12.121-1            CVE-2026-139281 (CRITICAL) and 163 HIGH kernel CVEs
+#   apache2                  2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-bin              2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-data             2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-utils            2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
 #
 # The build fails on purpose when a pin no longer applies: the Debian security
 # mirror keeps only the newest version of a package, and `--only-upgrade` to a
@@ -57,7 +66,16 @@ ARG DEBIAN_SECURITY_UPGRADES="\
 libzstd1=1.5.7+dfsg-1+deb13u1 \
 libssl3t64=3.5.10-1~deb13u1 \
 openssl=3.5.10-1~deb13u1 \
-openssl-provider-legacy=3.5.10-1~deb13u1"
+openssl-provider-legacy=3.5.10-1~deb13u1 \
+libc6=2.41-12+deb13u6 \
+libc-bin=2.41-12+deb13u6 \
+libc-dev-bin=2.41-12+deb13u6 \
+libc6-dev=2.41-12+deb13u6 \
+linux-libc-dev=6.12.121-1 \
+apache2=2.4.72-1~deb13u1 \
+apache2-bin=2.4.72-1~deb13u1 \
+apache2-data=2.4.72-1~deb13u1 \
+apache2-utils=2.4.72-1~deb13u1"
 
 # PHP packages of the vendor directory of MediaWiki core (/var/www/html/vendor)
 # with a published security fix that the MediaWiki release does not ship yet,

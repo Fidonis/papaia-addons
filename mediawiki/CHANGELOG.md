@@ -5,6 +5,39 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.2.1] - 2026-12-12
+
+### Security
+- The wiki image is built on MediaWiki 1.43.13 (base image
+  `docker.io/library/mediawiki:1.43.13`, index
+  `sha256:37070403ae62f77add55017a7692d9e4e1d068128f002d2ac91e278b2ffd8bd2`)
+  instead of 1.43.11.
+- The wiki image raises the fixed Debian 13 packages that this base digest
+  does not carry yet, each to exactly the fixed version: `libc6`, `libc-bin`,
+  `libc-dev-bin` and `libc6-dev` to 2.41-12+deb13u6 (CVE-2026-136270, HIGH),
+  `linux-libc-dev` to 6.12.121-1 (CVE-2026-139281, CRITICAL, and 163 HIGH
+  kernel CVEs), and `apache2`, `apache2-bin`, `apache2-data` and
+  `apache2-utils` to 2.4.72-1~deb13u1 (CVE-2026-137827, CRITICAL;
+  CVE-2026-121991, CVE-2026-130807, CVE-2026-138782 and CVE-2026-141404,
+  HIGH). The upgrades of `libzstd1`, `libssl3t64`, `openssl` and
+  `openssl-provider-legacy` stay, as 1.43.13 still ships the unfixed
+  versions; the extensions and the vendor upgrade of `symfony/yaml`
+  (MediaWiki 1.43.13 still names 5.4.56) stay as in 1.2.0. No other package
+  is added or upgraded.
+- The build stage uses Composer 2.11.3 (`docker.io/library/composer:2.11.3`,
+  index
+  `sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f`)
+  instead of 2.8.12. The vendor directory of MediaWiki 1.43.13 is written by
+  Composer 2.11 (plugin API 2.11.0) and records a `published-time` per
+  package. Composer 2.8 does not know that field and drops it from every
+  entry of `vendor/composer/installed.json` when it installs the
+  `symfony/yaml` pin, so the image contents check saw every unpinned package
+  as changed. Composer only runs in the build stage and is removed before the
+  image is finished. The image of this version is
+  `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.1`; until it is published,
+  the default of `MEDIAWIKI_IMAGE` stays the published `1.43.11-1.2.0`,
+  pinned by digest.
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

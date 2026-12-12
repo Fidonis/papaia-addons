@@ -21,7 +21,7 @@ components:
     role: primary
     kind: fidonis
     image_var: QI_INGEST_IMAGE
-    version: "0.3.2"
+    version: "0.3.3"
     source: https://github.com/Fidonis/qdrant-ingest
   - id: tika
     name: Apache Tika

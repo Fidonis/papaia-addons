@@ -150,7 +150,13 @@ services:
       - paperless
     read_only: true
     tmpfs:
-      - /tmp:mode=0700,size=16m
+      # mode=0711 (#138): the nginx worker (user `nginx`) must traverse /tmp
+      # to reach its temp paths under /tmp/gate/ (created/chowned by gate.sh
+      # as root). 0700 root-owned blocks the worker -> every buffered
+      # response (pdf.worker, large previews) fails Permission denied and
+      # the PDF viewer hangs. 0711 = traverse-only for others: no listing,
+      # temp files stay under nginx-owned subdirs.
+      - /tmp:mode=0711,size=16m
     cap_drop:
       - ALL
     cap_add:

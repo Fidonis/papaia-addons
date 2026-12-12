@@ -5,6 +5,25 @@ file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.2] - 2026-12-12
+
+### Security
+- paperless-mcp-rbac 0.2.1 -> 0.2.2 (index `sha256:61895240…`), a security
+  release whose image raises `libc6` and `libc-bin` to exactly
+  2.41-12+deb13u6 (CVE-2026-136270, HIGH), the fixed glibc of Debian 13, and
+  `login.defs` and `passwd` to 1:4.17.4-2+deb13u1 (CVE-2026-135901, LOW).
+  The server, its dependencies and the configuration stay as in 0.2.1. The
+  add-on `paperless` pins the same reference.
+- Known issue: 0.2.2, like 0.2.1, ships python-jose 3.5.0 with
+  CVE-2026-85394 (CRITICAL), for which Trivy names no fixed version.
+  Replacing python-jose is tracked in Fidonis/paperless-mcp-rbac#38.
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+- Needs papaia 1.12.0: papaia 1.11.0 lists paperless-mcp-rbac 0.2.1 in its
+  suite bill of materials and refuses another tag of a listed repository, so
+  a host on papaia 1.11.0 stays on 2.2.1.
+
 ## [2.2.1] - 2026-12-04
 
 ### Security

@@ -827,8 +827,8 @@ reason and no date is filled until the table is fixed.
 - **Nothing is deleted** when a date has passed: the field shows what may go, people
   decide.
 - **The MCP server** reads the same file and field (`PAPERLESS_RETENTION_TABLE`,
-  `PAPERLESS_RETENTION_FIELD`) from paperless-mcp-rbac's release after 0.2.1 on and then
-  refuses `delete_document` while a document's date lies ahead. The add-on pins 0.2.1,
+  `PAPERLESS_RETENTION_FIELD`) from a paperless-mcp-rbac release after 0.2.2 on and then
+  refuses `delete_document` while a document's date lies ahead. The add-on pins 0.2.2,
   which ignores both; the wiring takes effect with the version bump of the MCP image.
 
 ### Scheduled export

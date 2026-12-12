@@ -635,8 +635,8 @@ services:
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}
-      # Read by paperless-mcp-rbac from the release after 0.2.1 on (deletion
-      # refused while a retention date lies ahead); 0.2.1 ignores both.
+      # Read by paperless-mcp-rbac from a release after 0.2.2 on (deletion
+      # refused while a retention date lies ahead); 0.2.2 ignores both.
       PAPERLESS_RETENTION_FIELD:    ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:    /etc/papaia/retention.yaml
       PAPERLESS_USERNAME_CLAIM:     ${PAPERLESS_MCP_USERNAME_CLAIM:-preferred_username}

@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.1.3] - 2026-12-12
+
+### Security
+- qdrant-ingest 0.3.2 -> 0.3.3 (index `sha256:9b911992…`), a security release
+  of the 0.3 line whose image raises `libc6` and `libc-bin` to exactly
+  2.41-12+deb13u6 (CVE-2026-136270, HIGH), the fixed glibc of Debian 13, and
+  `login.defs` and `passwd` to 1:4.17.4-2+deb13u1 (CVE-2026-135901, LOW).
+  The configuration, the job catalog and the state database stay as in
+  0.3.2.
+
+### Upgrade notes
+- Configuration, environment and the state database are unchanged; nothing is
+  migrated.
+- Needs papaia 1.12.0: papaia 1.11.0 lists qdrant-ingest 0.3.2 in its suite
+  bill of materials and refuses another tag of a listed repository, so a host
+  on papaia 1.11.0 stays on 2.1.2.
+
 ## [2.1.2] - 2026-12-04
 
 ### Security

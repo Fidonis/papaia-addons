@@ -7,6 +7,17 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [1.2.1] - 2026-12-12
 
+### Changed
+- MediaWiki MCP Server 0.21.0 -> 0.25.0 (index
+  `sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc`).
+  A caller whose sign-in lacks the rights of a write tool is no longer offered
+  that tool, and the server's instructions name the tools the caller lacks
+  the rights for. The breaking changes of 0.22.0 concern the NeoWiki tools,
+  which the add-on's wiki does not offer.
+- MariaDB 11.8.9 -> 11.8.10 (index
+  `sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24`),
+  a patch release of the same line.
+
 ### Security
 - The wiki image is built on MediaWiki 1.43.13 (base image
   `docker.io/library/mediawiki:1.43.13`, index
@@ -40,6 +51,17 @@ operator has to do by hand are listed under `### Upgrade notes`.
   linux/amd64 and linux/arm64), signed with the release key and with a
   CycloneDX SBOM per platform as a signed attestation, and is the default
   of `MEDIAWIKI_IMAGE`.
+- The exception entries of MariaDB 11.8.9 (28) and of the MCP server 0.21.0
+  (35) move to the digests of 11.8.10 and 0.25.0 after a review against
+  their scans; the security officer countersigned them.
+
+### Upgrade notes
+- Needs papaia 1.12.0: papaia 1.11.0 lists the wiki image 1.43.11-1.2.0,
+  MariaDB 11.8.9 and the MCP server 0.21.0 in its suite bill of materials and
+  refuses another tag of a listed repository, so a host on papaia 1.11.0
+  stays on 1.2.0.
+- Configuration, ports, networks, the user and the database volume are
+  unchanged.
 
 ## [1.2.0] - 2026-12-06
 

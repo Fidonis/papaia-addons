@@ -17,7 +17,7 @@ requires:
 # Fallback axis for cores that do not read `requires` yet. 1.10.0 is the first
 # core serving addon_api 12.
 papaia_compat: ">=1.10.0"
-description: "OIDC/RBAC MCP server for an existing standalone Paperless-ngx instance"
+description: "OIDC/RBAC MCP server for an existing standalone Paperless-ngx instance; unrelated to papaia Connect"
 
 # The software this add-on packages. `version` above counts the add-on itself;
 # the `version` of each entry below is the default tag of its `image_var` in
@@ -493,6 +493,9 @@ exposes:
 # `paperless.documents` above, which the core checks. `not_covered` carries no
 # `instead` redirects: the sources that hold that content belong to other
 # add-ons that may not be installed, so the overrides add them where they are.
+install_notes:
+  - "This add-on attaches an existing Paperless installation and holds no documents itself; it is unrelated to papaia Connect, the platform's registry of connections."
+
 knowledge:
   sources:
     - id: paperless.docs

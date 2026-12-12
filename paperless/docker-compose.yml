@@ -17,7 +17,11 @@
 # README.md).
 #
 # env_file reads from .env in the same directory as this file, materialized
-# from the config bundle by `papaia-ctl addon start paperless`.
+# from the config bundle by `papaia-ctl addon start paperless`. The short form
+# (required by Compose) is what Compose 2.20.0, the core's minimum, reads; the
+# core lists the images before the first start with a stand-in .env. The
+# required PAPERLESS_SECRET_KEY keeps a start without its value from running
+# Paperless half configured.
 # ═══════════════════════════════════════════════════════════════════════════
 services:
 
@@ -37,6 +41,7 @@ services:
     env_file:
       - ./.env
     environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
       PAPERLESS_REDIS:                         redis://paperless-broker:6379
       # Required since Paperless-ngx 3.0 — the engine is no longer inferred
       # from PAPERLESS_DBHOST, and the fallback is SQLite.
@@ -90,31 +95,89 @@ services:
       # username assigned during the user's initial OIDC web login. Only the
       # MCP server's requests carry it past paperless-gate; the gate clears it
       # on every other request.
+      # Fills the retention date of a document just filed (bridge/post-consume);
+      # an operator's own script replaces it (README, Retention dates).
+      PAPERLESS_POST_CONSUME_SCRIPT:           ${PAPERLESS_POST_CONSUME_SCRIPT:-/opt/papaia-bridge/post-consume}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
       PAPERLESS_ENABLE_HTTP_REMOTE_USER:       "true"
       PAPERLESS_ENABLE_HTTP_REMOTE_USER_API:   "true"
       PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME:  "HTTP_X_PAPAIA_REMOTE_USER"
       # CA cert for Python requests — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       REQUESTS_CA_BUNDLE: /certs/local-ca.crt
+      # Language-model features through the model gateway (manifest:
+      # exposes[].models, networks.isolated). Off unless the operator sets
+      # PAPERLESS_AI_ENABLED=true; each value can be replaced in .env, and
+      # values saved in Paperless' own settings page take precedence. The key
+      # is the add-on's module key, which the core writes into the .env.
+      PAPERLESS_AI_ENABLED:                    ${PAPERLESS_AI_ENABLED:-false}
+      PAPERLESS_AI_LLM_BACKEND:                ${PAPERLESS_AI_LLM_BACKEND:-openai-like}
+      PAPERLESS_AI_LLM_ENDPOINT:               ${PAPERLESS_AI_LLM_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_MODEL:                  ${PAPERLESS_AI_LLM_MODEL:-papaia-chat}
+      PAPERLESS_AI_LLM_API_KEY:                ${PAPERLESS_AI_LLM_API_KEY:-${PAPAIA_MODEL_KEY:-}}
+      PAPERLESS_AI_LLM_EMBEDDING_BACKEND:      ${PAPERLESS_AI_LLM_EMBEDDING_BACKEND:-openai-like}
+      PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:     ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_EMBEDDING_MODEL:        ${PAPERLESS_AI_LLM_EMBEDDING_MODEL:-papaia-embed}
+      PAPERLESS_AI_LLM_EMBEDDING_API_KEY:      ${PAPERLESS_AI_LLM_EMBEDDING_API_KEY:-${PAPAIA_MODEL_KEY:-}}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Paperless migrates and connects at start: only once database and broker
+    # answer. The converters are called per document and may come up later.
     depends_on:
-      - paperless-db
-      - paperless-broker
-      - paperless-gotenberg
-      - paperless-tika
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+      paperless-gotenberg:
+        condition: service_started
+      paperless-tika:
+        condition: service_started
+    # Explicit instead of the image's default, which follows the redirect to
+    # the sign-in service and so depends on Keycloak. The login page needs the
+    # database and the web server; 200, or 302 with the SSO redirect, is
+    # healthy. Host: localhost because Paperless refuses the name 127.0.0.1.
+    # The first start migrates the database, hence the long start period.
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - --max-time
+        - "5"
+        - -o
+        - /dev/null
+        - -H
+        - "Host: localhost"
+        - http://127.0.0.1:8000/accounts/login/
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
     volumes:
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       - paperless-data:/usr/src/paperless/data
       - ${MEDIA_DIRECTORY:-./data/media}:/usr/src/paperless/media
       - ${EXPORT_DIRECTORY:-./data/export}:/usr/src/paperless/export
       - ${CONSUME_DIRECTORY:-./data/consume}:/usr/src/paperless/consume
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
     networks:
       - papaia-paperless-net
       # The only member besides each converter: Paperless calls them, nothing
       # else does (see the converters below).
       - paperless-gotenberg-net
       - paperless-tika-net
+      # Its only way to the model gateway; the core puts litellm on it.
+      - paperless-model-net
+      # The event relay (profile `events`); nothing else is on it.
+      - paperless-bridge-net
     labels:
       de.fidonis.module: papaia-paperless
       de.fidonis.role: webserver
@@ -146,11 +209,18 @@ services:
     network_mode: service:paperless
     entrypoint: ["/bin/sh", "/gate/gate.sh"]
     command: ["run"]
+    environment:
+      # The core's sign-in provider: with external_oidc no realm sync writes the
+      # name list, and a missing list keeps the gate healthy (gate.sh, "Health").
+      GATE_AUTH_PROVIDER: ${AUTH_PROVIDER:-keycloak}
     depends_on:
       - paperless
     read_only: true
+    # 0711: the workers (user nginx) pass through /tmp to their temp paths
+    # /tmp/gate/* (owned by nginx, made by the master); nobody else can list
+    # it. With 0700 every response larger than the proxy buffers failed.
     tmpfs:
-      - /tmp:mode=0700,size=16m
+      - /tmp:mode=0711,size=16m
     cap_drop:
       - ALL
     cap_add:
@@ -162,6 +232,14 @@ services:
       - no-new-privileges:true
     pids_limit: 64
     mem_limit: 64m
+    # The gate's own route on the loopback (gate.sh, "Health"): 503 while the
+    # name list is not loaded; it never reaches Paperless.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8002/__gate/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     volumes:
       - type: bind
         source: ./gate
@@ -191,6 +269,348 @@ services:
       de.fidonis.role: gate
 
   # ═══════════════════════════════════════════════════════════════════════════
+  #  BRIDGE JOBS — the add-on's own tasks beside Paperless
+  #
+  #  The Paperless image with Paperless' settings and the papaia_bridge package
+  #  (./bridge, read-only), as Paperless' user (USERMAP_UID, default 1000).
+  #  Starts once Paperless is healthy, that is migrated, and then:
+  #  - creates the groups of PAPERLESS_BOOTSTRAP_GROUPS that are missing,
+  #    without permissions (an existing group is never touched);
+  #  - exports the archive every PAPERLESS_EXPORT_INTERVAL_HOURS (off unless
+  #    set) into EXPORT_DIRECTORY/paperless-export, one mirrored copy with
+  #    checksums and version file beside it;
+  #  - creates the retention date field and fills missing dates daily while
+  #    the retention table lists document types (bridge/papaia_bridge/retention.py);
+  #  - runs Paperless' sanity check every PAPERLESS_SANITY_INTERVAL_HOURS
+  #    (off unless set).
+  #  It never serves a port. Its health turns bad when a task fails, so the
+  #  manager shows it without reading logs (bridge/papaia_bridge/state.py);
+  #  errors the sanity check finds in the archive are reported, not failed.
+  # ═══════════════════════════════════════════════════════════════════════════
+  paperless-bridge-jobs:
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    restart: unless-stopped
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
+    environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
+      PAPERLESS_REDIS:                         redis://paperless-broker:6379
+      PAPERLESS_DBENGINE:                      postgresql
+      PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
+      PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
+      PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
+      PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
+      PYTHONPATH: /opt/papaia-bridge
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      PAPERLESS_BOOTSTRAP_GROUPS:              ${PAPERLESS_BOOTSTRAP_GROUPS:-}
+      PAPERLESS_EXPORT_INTERVAL_HOURS:         ${PAPERLESS_EXPORT_INTERVAL_HOURS:-}
+      PAPERLESS_EXPORT_PASSPHRASE:             ${PAPERLESS_EXPORT_PASSPHRASE:-}
+      PAPERLESS_SANITY_INTERVAL_HOURS:         ${PAPERLESS_SANITY_INTERVAL_HOURS:-}
+    entrypoint: ["python3", "-m", "papaia_bridge.jobs"]
+    working_dir: /usr/src/paperless/src
+    user: "${USERMAP_UID:-1000}:${USERMAP_GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+    depends_on:
+      paperless:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
+      - paperless-data:/usr/src/paperless/data
+      # Read by the export and the sanity check. Writable only because Paperless'
+      # exporter takes its lock file (media/media.lock), so an export never runs
+      # while Paperless moves files; the jobs write no document.
+      - ${MEDIA_DIRECTORY:-./data/media}:/usr/src/paperless/media
+      # The scheduled export's target (PAPERLESS_EXPORT_INTERVAL_HOURS).
+      - ${EXPORT_DIRECTORY:-./data/export}:/usr/src/paperless/export
+    healthcheck:
+      test: ["CMD", "python3", "-m", "papaia_bridge.state"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+    networks:
+      - papaia-paperless-net
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: bridge-jobs
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  BRIDGE ACTIONS — one-shot operator and lifecycle actions (profile actions)
+  #
+  #  `papaia-ctl addon run paperless <action>` runs this service once with
+  #  `docker compose run --rm` (manifest: actions). The Paperless image with
+  #  Paperless' settings and the papaia_bridge package, like the jobs.
+  # ═══════════════════════════════════════════════════════════════════════════
+  paperless-bridge-actions:
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    profiles: [actions]
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
+    environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
+      PAPERLESS_REDIS:                         redis://paperless-broker:6379
+      PAPERLESS_DBENGINE:                      postgresql
+      PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
+      PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
+      PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
+      PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
+      PYTHONPATH: /opt/papaia-bridge
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+      PAPERLESS_EVENTS_TOKEN:                  ${PAPERLESS_EVENTS_TOKEN:-}
+    entrypoint: ["python3", "-m", "papaia_bridge.actions"]
+    working_dir: /usr/src/paperless/src
+    user: "${USERMAP_UID:-1000}:${USERMAP_GID:-1000}"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 1g
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
+      - paperless-data:/usr/src/paperless/data
+      # Read by the action sanity-check; nothing is written.
+      - type: bind
+        source: ${MEDIA_DIRECTORY:-./data/media}
+        target: /usr/src/paperless/media
+        read_only: true
+        bind:
+          # As the short syntax of the paperless service: a fresh install or a
+          # restore may run this before paperless ever started.
+          create_host_path: true
+    networks:
+      - papaia-paperless-net
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: bridge-actions
+
+  # The person actions (person-export, transfer-ownership, person-erase) of
+  # `papaia-ctl person` and the restore actions (erasure-replay, post-restore)
+  # of `papaia-ctl restore|rollback|recover-snapshot`. The erasure key and the
+  # journal the core binds in belong to the account of the configuration
+  # directory (mode 0600), so the step starts as root with three capabilities
+  # only: it opens the two files, becomes USERMAP_UID:USERMAP_GID with no
+  # supplementary group, and only then loads Paperless
+  # (paperless/bridge/papaia_bridge/privileges.py).
+  paperless-bridge-lifecycle:
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    profiles: [actions]
+    # No env_file: only the settings Paperless' models and these tasks need,
+    # never the administrator's password or a client secret
+    # (tools/test_paperless_bridge_jobs.py keeps the list).
+    environment:
+      PAPERLESS_SECRET_KEY:                    ${PAPERLESS_SECRET_KEY:?the add-on .env is missing; start the add-on with papaia-ctl addon start paperless}
+      PAPERLESS_REDIS:                         redis://paperless-broker:6379
+      PAPERLESS_DBENGINE:                      postgresql
+      PAPERLESS_DBHOST:                        paperless-db
+      PAPERLESS_DBNAME:                        ${PAPERLESS_DB:-paperless}
+      PAPERLESS_DBUSER:                        ${PAPERLESS_DBUSER:-paperless}
+      PAPERLESS_DBPASS:                        ${PAPERLESS_DBPASS:-paperless}
+      PAPERLESS_URL:                           ${PAPERLESS_PUBLIC_URL}
+      PAPERLESS_TIME_ZONE:                     ${TIMEZONE:-Europe/Berlin}
+      PAPERLESS_APPS:                          allauth.socialaccount.providers.openid_connect
+      PAPERLESS_OCR_LANGUAGE:                  ${PAPERLESS_OCR_LANGUAGE:-eng}
+      # The same as the web service's (.env), for the index, the classifier, the
+      # file names and the history these services write; empty means unset.
+      PAPERLESS_SEARCH_LANGUAGE:               ${PAPERLESS_SEARCH_LANGUAGE:-}
+      PAPERLESS_AUDIT_LOG_ENABLED:             ${PAPERLESS_AUDIT_LOG_ENABLED:-true}
+      PAPERLESS_FILENAME_FORMAT:               ${PAPERLESS_FILENAME_FORMAT:-}
+      PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:   ${PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:-}
+      PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:    ${PAPERLESS_CLASSIFIER_MATCH_THRESHOLD:-}
+      PAPERLESS_RETENTION_FIELD:               ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:               /etc/papaia/retention.yaml
+      USERMAP_UID: ${USERMAP_UID:-1000}
+      USERMAP_GID: ${USERMAP_GID:-1000}
+      # Who takes over what an erased person owned when the journaled new
+      # owner is gone (person.py, erasure-replay); the name only.
+      PAPERLESS_ADMIN_USER:                    ${PAPERLESS_ADMIN_USER:-paperless-admin}
+      PAPERLESS_PERSON_EXPORT_MATCH_NAMES:     ${PAPERLESS_PERSON_EXPORT_MATCH_NAMES:-false}
+      PAPERLESS_POST_RESTORE_SANITY:           ${PAPERLESS_POST_RESTORE_SANITY:-report}
+      PYTHONPATH: /opt/papaia-bridge
+      PYTHONDONTWRITEBYTECODE: "1"
+      HOME: /tmp
+    entrypoint: ["python3", "-m", "papaia_bridge.actions"]
+    working_dir: /usr/src/paperless/src
+    user: "0:0"
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=64m
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    # post-restore rebuilds the search index and retrains the classifier on
+    # the whole archive here; a large archive needs more (README, Restore).
+    mem_limit: ${PAPERLESS_LIFECYCLE_MEM_LIMIT:-2g}
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-broker:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./bridge
+        target: /opt/papaia-bridge
+        read_only: true
+      # The operator's retention table (retention.py), read-only.
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
+        read_only: true
+      # Notes and the search index (it holds note texts) change here.
+      - paperless-data:/usr/src/paperless/data
+      # Originals for person-export; nothing is written.
+      - type: bind
+        source: ${MEDIA_DIRECTORY:-./data/media}
+        target: /usr/src/paperless/media
+        read_only: true
+        bind:
+          # As the short syntax of the paperless service: a fresh install or a
+          # restore may run this before paperless ever started.
+          create_host_path: true
+      # The installation key the journal names persons with (made by the core's
+      # render for every add-on with erasure writers). Never a directory.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/security/erasure-hmac
+        target: /run/papaia/erasure-hmac
+        read_only: true
+        bind:
+          create_host_path: false
+      # Releases of single documents for one person-export after review
+      # (bridge/papaia_bridge/release.py): written by the operator, read here.
+      # Nothing creates this directory before: Compose creates it when it is
+      # missing (root:root, 0755; the long syntax does that only with
+      # create_host_path, Compose 2.20 fails without it), so every action of this
+      # service starts; an empty directory means no release, the default export.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/security/paperless-export-release
+        target: /etc/papaia/paperless-export-release
+        read_only: true
+        bind:
+          create_host_path: true
+    networks:
+      - papaia-paperless-net
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: bridge-lifecycle
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  BRIDGE — the signing event relay (profile events, off by default)
+  #
+  #  Takes Paperless' workflow webhook on paperless-bridge-net (token header,
+  #  document id only) and posts one signed CloudEvent to
+  #  PAPERLESS_EVENTS_TARGET_URL (papaia Flow's link receiver). Its own
+  #  minimal image (paperless/bridge/Dockerfile): standard library, no
+  #  package, unprivileged, read-only. It gets only its own settings, not
+  #  the add-on's .env. Turn it on with COMPOSE_PROFILES=events in the
+  #  add-on's .env, then run the action events-setup (README, Events).
+  # ═══════════════════════════════════════════════════════════════════════════
+  paperless-bridge:
+    image: ${PAPERLESS_BRIDGE_IMAGE:-127.0.0.1:5000/unpublished/papaia-paperless-bridge:0.1.0@sha256:509275c414cd5629942dd051227d2a8fda63933adcbad8846e8c52228e99703d}
+    profiles: [events]
+    restart: unless-stopped
+    environment:
+      PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}
+      PAPERLESS_EVENTS_SECRET: ${PAPERLESS_EVENTS_SECRET:-}
+      PAPERLESS_EVENTS_TOKEN: ${PAPERLESS_EVENTS_TOKEN:-}
+      PAPERLESS_EVENTS_UNHEALTHY_AFTER: ${PAPERLESS_EVENTS_UNHEALTHY_AFTER:-900}
+      # A CA bundle for an https receiver with a private CA: the core's local CA
+      # is mounted below; another bundle in the same folder works too.
+      PAPERLESS_EVENTS_CA_FILE: ${PAPERLESS_EVENTS_CA_FILE:-}
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python3", "-m", "papaia_bridge.relay", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+      # The core's local CA (PAPERLESS_EVENTS_CA_FILE=/certs/local-ca.crt).
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+    networks:
+      # Paperless calls it here; internal, nothing else joins.
+      - paperless-bridge-net
+      # Its way out to the receiver.
+      - paperless-bridge-out
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: event-relay
+
+  # ═══════════════════════════════════════════════════════════════════════════
   #  MCP SERVER — OIDC/RBAC-secured Paperless proxy
   #
   #  Validates the caller's Keycloak Bearer token and forwards Paperless-ngx
@@ -215,6 +635,10 @@ services:
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}
+      # Read by paperless-mcp-rbac from the release after 0.2.1 on (deletion
+      # refused while a retention date lies ahead); 0.2.1 ignores both.
+      PAPERLESS_RETENTION_FIELD:    ${PAPERLESS_RETENTION_FIELD:-Retain until}
+      PAPERLESS_RETENTION_TABLE:    /etc/papaia/retention.yaml
       PAPERLESS_USERNAME_CLAIM:     ${PAPERLESS_MCP_USERNAME_CLAIM:-preferred_username}
       PAPERLESS_HTTP_TIMEOUT:       ${PAPERLESS_MCP_HTTP_TIMEOUT:-30}
       PAPERLESS_MAX_DOWNLOAD_BYTES: ${PAPERLESS_MCP_MAX_DOWNLOAD_BYTES:-10485760}
@@ -235,6 +659,10 @@ services:
       - type: volume
         source: paperless-gate-mcp
         target: /run/papaia/secrets/paperless-gate
+        read_only: true
+      - type: bind
+        source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
+        target: /etc/papaia/retention.yaml
         read_only: true
     networks:
       - papaia-paperless-net
@@ -264,6 +692,12 @@ services:
     restart: unless-stopped
     volumes:
       - paperless-valkeydata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli -h 127.0.0.1 ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - papaia-paperless-net
     labels:
@@ -282,6 +716,13 @@ services:
       POSTGRES_PASSWORD: ${PAPERLESS_DBPASS}
     volumes:
       - paperless-pgdata:/var/lib/postgresql
+    # The container's own variables ($$: not interpolated by Compose).
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - papaia-paperless-net
     labels:
@@ -302,7 +743,10 @@ services:
   #    path to the database, Valkey or Tika, even if a flag failed;
   #  - the image's unprivileged user `gotenberg` (1001), no capabilities,
   #    read-only root file system; Chromium, LibreOffice and the request files
-  #    write only to the tmpfs /tmp.
+  #    write only to the tmpfs /tmp, and Chromium's crash handler to its home
+  #    /home/gotenberg (tmpfs, the user's own, 0700): without a writable home
+  #    Chromium does not start ("chrome_crashpad_handler: --database is
+  #    required") and every HTML and mail conversion fails with 500.
   #  Limits from a measured run of every conversion Paperless uses (README).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-gotenberg:
@@ -323,6 +767,7 @@ services:
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=512m
+      - /home/gotenberg:uid=1001,gid=1001,mode=0700,size=64m
     cap_drop:
       - ALL
     security_opt:
@@ -363,6 +808,20 @@ services:
       - no-new-privileges:true
     pids_limit: 256
     mem_limit: 1536m
+    # The image has no HTTP client; bash's /dev/tcp asks the server itself.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9998
+          && printf 'GET /tika HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && head -n 1 <&3 | grep -q ' 200 '
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks:
       - paperless-tika-net
     labels:
@@ -393,6 +852,21 @@ networks:
     driver: bridge
     internal: true
     name: ${PAPAIA_PROJECT:-papaia}-paperless-tika-net
+  # The isolated network of the manifest (networks.isolated): Paperless and,
+  # put there by the core, litellm. Internal: no route out of the host.
+  paperless-model-net:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-model-net
+  # Paperless and the event relay only. Internal: no route out of the host.
+  paperless-bridge-net:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-bridge-net
+  # The relay's way out to the receiver, shared with no other service.
+  paperless-bridge-out:
+    driver: bridge
+    name: ${PAPAIA_PROJECT:-papaia}-paperless-bridge-out
 
 volumes:
   paperless-data:

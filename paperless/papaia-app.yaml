@@ -4,9 +4,11 @@ addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
-  # `knowledge:` (6), `exposes:` (7), the add-on ingress (12), the soft docking
-  # onto the chat and the workplace's backend `papaia-work-bff` (21), and
-  # declares 21, the generation every add-on of this release is built against.
+  # `knowledge:` (6), `exposes:` with its model needs (7), the add-on ingress
+  # (12), the reserved restore actions (14) and person actions (15), the
+  # isolated network to the model gateway (16), the soft docking onto
+  # the chat and the workplace's backend `papaia-work-bff` (21), and declares
+  # 21, the generation every add-on of this release is built against.
   # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
@@ -14,6 +16,11 @@ requires:
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
+  #   14  reserved `actions` `erasure-replay` and `post-restore`, run by `restore` before the
+  #      add-on starts
+  #   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
+  #      `papaia-ctl person export|erase`
+  #   16  `networks.isolated`: internal add-on networks only `litellm` joins (ADR 0026)
   #   21  soft docking onto the chat: an add-on that attaches a service of the profile
   #      `librechat` stays compatible while the profile is off, without a warning; what
   #      it brings for the chat (its network, tool server entry, chat content and
@@ -78,6 +85,15 @@ components:
     image_var: PAPERLESS_TIKA_IMAGE
     version: "3.4.0.0"
     source: https://tika.apache.org
+  # The signing event relay (paperless/bridge, image built by
+  # .github/workflows/paperless-bridge-image.yml); optional, profile `events`.
+  - id: paperless-bridge
+    name: paperless-bridge
+    role: sidecar
+    kind: fidonis
+    image_var: PAPERLESS_BRIDGE_IMAGE
+    version: "0.1.0"
+    source: https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge
 
 networks:
   # Resolved by papaia-ctl against the core .env, matching the add-on's own
@@ -89,6 +105,13 @@ networks:
   # backend) to ${PAPAIA_PROJECT:-papaia}-paperless-front, whose only add-on
   # member is paperless-mcp.
   attach: [nginx-proxy-manager, librechat, papaia-work-bff]
+  # The way to the model gateway (addon_api 16, ADR 0026): an internal network
+  # of the add-on that only Paperless and the core's `litellm` join. Paperless
+  # reaches http://litellm:4000 there and nothing else; LiteLLM reaches no other
+  # service of the add-on. The network is created by docker-compose.yml.
+  isolated:
+    - network: "${PAPAIA_PROJECT:-papaia}-paperless-model-net"
+      attach: [litellm]
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -171,8 +194,25 @@ env_prompts:
   # ── Paperless-ngx — OCR ───────────────────────────────────────────────────
   PAPERLESS_OCR_LANGUAGE:
     label: "Tesseract OCR primary language"
-    hint: "ISO 639-2/T code (e.g. deu, eng). Container ships with deu + eng."
+    hint: "ISO 639-2/T codes joined by + (e.g. deu+eng for a German archive with English documents). The image ships deu and eng; others need PAPERLESS_OCR_LANGUAGES. Changing it later affects only documents consumed afterwards"
     type: text
+    # Offered when the installation asks for the value; an existing .env keeps its own.
+    default: "deu+eng"
+
+  # ── Paperless-ngx — file names in the media folder (opt-in) ───────────────
+  # Not set: Paperless stores files under numeric names. Setting a format later
+  # changes where every stored file lives; run document_renamer afterwards
+  # (README, section Language and file names). Never set by the add-on.
+  PAPERLESS_FILENAME_FORMAT:
+    label: "File name format of stored documents (optional)"
+    hint: "Empty keeps numeric names. Example: {{ document_type }}/{{ created_year }}/{{ created }} {{ title }}. After a change run document_renamer (README)"
+    type: text
+
+  PAPERLESS_FILENAME_FORMAT_REMOVE_NONE:
+    label: "Leave out empty parts of the file name format (optional)"
+    hint: "true drops a part whose value is missing (e.g. no document type) instead of writing none; only with PAPERLESS_FILENAME_FORMAT"
+    type: text
+    pattern: "^$|^(true|false)$"
 
   # ── Paperless-ngx — HTTP protocol ────────────────────────────────────────
   PAPERLESS_HTTP_PROTOCOL:
@@ -197,8 +237,14 @@ env_prompts:
 
   PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:
     label: "Sync Keycloak realm roles to Paperless groups on login"
-    hint: "Groups must already exist in Paperless; the sync does not create them"
+    hint: "Only groups that exist are matched; list them in PAPERLESS_BOOTSTRAP_GROUPS to have them created"
     type: text
+
+  PAPERLESS_BOOTSTRAP_GROUPS:
+    label: "Paperless groups to create on start"
+    hint: "Comma separated, e.g. admin,accounting; created without permissions when missing, existing groups stay untouched. Empty: none"
+    type: text
+    pattern: "^$|^[A-Za-z0-9][A-Za-z0-9 ._@+-]{0,149}( *, *[A-Za-z0-9][A-Za-z0-9 ._@+-]{0,149})*$"
 
   PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM:
     label: "Keycloak claim that carries the group names"
@@ -211,6 +257,15 @@ env_prompts:
     type: integer
     min: 0
     max: 1
+
+  # ── Paperless-ngx — language-model features ───────────────────────────────
+  # The core issues the module key (PAPAIA_MODEL_KEY) for the needs declared
+  # under exposes[].models; Paperless reaches the gateway on its isolated network.
+  PAPERLESS_AI_ENABLED:
+    label: "Language-model features of Paperless"
+    hint: "false (default) keeps them off. true sends document text to the model gateway (papaia-chat, papaia-embed); the gateway serves it only on a route cleared for professional_secret (README)"
+    type: text
+    pattern: "^(true|false)$"
 
   # ── MCP server ────────────────────────────────────────────────────────────
   PAPERLESS_MCP_OIDC_AUDIENCE:
@@ -613,11 +668,46 @@ exposes:
         resource: {type: document, id_field: resources}
         rights_check: server
         timeout: 30s
+    # Paperless' language-model features (suggestions, chat about documents,
+    # their embedding index) through the model gateway, off until the operator
+    # switches them on (PAPERLESS_AI_ENABLED). The core issues the add-on's key
+    # with these needs; Paperless cannot send `x-papaia-data-class`, so the
+    # class declared here applies to every call. The archive can hold every
+    # class, so both are `professional_secret`: the gateway serves them only on
+    # a route the operator cleared for that class (README).
+    models:
+      needs:
+        - alias: papaia-chat
+          features: [chat]
+          min_context: 8192
+          max_class: professional_secret
+        - alias: papaia-embed
+          features: [embeddings]
+          min_context: 1024
+          max_class: professional_secret
+    # What happens in the archive, for workflows (papaia Flow derives the
+    # trigger `paperless_documents/document_added@1` from it once approved).
+    # The relay paperless-bridge delivers it signed (README, Events); the data
+    # carry the document's id only, so the class is `internal`: a workflow
+    # reads the document itself through the operations above, with the rights
+    # of the person it acts for.
+    events:
+      - name: document.added
+        version: 1
+        title: {de: "Dokument abgelegt", en: "Document added"}
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required: [document_id]
+          properties:
+            document_id: {type: integer, minimum: 1}
+        data_class_max: internal
     requires:
       addon_api: [21]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
-    # paths the operator chooses and backs up (README, Backup).
+    # paths the operator chooses; papaia-ctl backup takes them with the
+    # volumes (README, Personal data and backup).
     volumes:
       - name: paperless-data
         backup: include
@@ -640,8 +730,8 @@ exposes:
       retention:
         until: legal_obligation
         note:
-          de: "Dokumente bleiben nach der Aufbewahrungsregel des Betreibers; Konten bis zu ihrer Löschung durch die Archivverwaltung."
-          en: "Documents follow the operator's retention rule; accounts last until the administration deletes them."
+          de: "Dokumente bleiben nach der Aufbewahrungsregel des Betreibers; Konten bis zur Löschung der Person (papaia-ctl person erase)."
+          en: "Documents follow the operator's retention rule; accounts last until the person is erased (papaia-ctl person erase)."
       categories:
         - id: accounts
           title: {de: "Konten", en: "Accounts"}
@@ -651,18 +741,14 @@ exposes:
           legal_basis: {de: "Art. 6 Abs. 1 lit. b und f DSGVO", en: "Art. 6(1)(b) and (f) GDPR"}
           retention: {until: account_deleted}
           data_class: personal
-          # No handler of the core or the tool server erases a Paperless
-          # account with the person; the administrator deletes it.
-          erasure: on_request
-          on_request:
-            action: delete-account
-            way:
-              de: "Nach der Löschung der Person im Anmeldedienst löscht die Archivverwaltung das Paperless-Konto; ihre Dokumente und Notizen werden wie unter „Dokumente“ behandelt."
-              en: "After the person is deleted in the identity provider, the archive administration deletes the Paperless account; their documents and notes are handled as under Documents."
-            responsible: {de: "Archivverwaltung", en: "Archive administration"}
+          # The action person-erase deletes the account with its sign-in
+          # links, tokens and multi-factor devices.
+          erasure: person_erase
         - id: documents
           title: {de: "Dokumente", en: "Documents"}
-          purpose: {de: "Ablage und Suche von Dokumenten", en: "Filing and searching documents"}
+          purpose:
+            de: "Ablage und Suche von Dokumenten. Suchindex, Klassifikator und, wenn die Sprachmodell-Funktionen an sind, Einbettungen in paperless-data sind aus den Dokumenten abgeleitet und folgen ihnen."
+            en: "Filing and searching documents. The search index, the classifier and, when the language-model features are on, the embeddings in paperless-data are derived from the documents and follow them."
           legal_basis:
             de: "Art. 6 Abs. 1 lit. b, c und f DSGVO"
             en: "Art. 6(1)(b), (c) and (f) GDPR"
@@ -672,8 +758,8 @@ exposes:
           on_request:
             action: transfer-ownership
             way:
-              de: "Dokumente der Person bleiben nach der Aufbewahrungsregel des Betreibers oder gehen an eine neue Eigentümerin über."
-              en: "Documents of the person are kept under the operator's retention rule or handed to a new owner."
+              de: "Vor der Löschung der Person übergibt transfer-ownership ihre Dokumente an eine neue Eigentümerin; sie bleiben nach der Aufbewahrungsregel des Betreibers."
+              en: "Before the person is erased, transfer-ownership hands their documents to a new owner; they stay under the operator's retention rule."
             responsible: {de: "Archivverwaltung", en: "Archive administration"}
         - id: notes
           title: {de: "Notizen", en: "Notes"}
@@ -681,16 +767,88 @@ exposes:
           legal_basis: {de: "Art. 6 Abs. 1 lit. f DSGVO", en: "Art. 6(1)(f) GDPR"}
           retention: {until: legal_obligation}
           data_class: professional_secret
-          erasure: on_request
-          on_request:
-            action: transfer-ownership
-            way:
-              de: "Notizen bleiben mit ihrem Dokument erhalten und folgen dessen Aufbewahrung."
-              en: "Notes stay with their document and follow its retention."
-            responsible: {de: "Archivverwaltung", en: "Archive administration"}
+          # person-erase deletes the person's notes; on a document whose
+          # retention date lies ahead they stay until then (receipt: kept).
+          erasure: person_erase
+        - id: settings
+          title: {de: "Persönliche Einstellungen", en: "Personal settings"}
+          purpose:
+            de: "Oberflächeneinstellungen, gespeicherte Ansichten und Freigabelinks der Person, ihre E-Mail-Konten, -Regeln und verarbeiteten E-Mails."
+            en: "The person's interface settings, saved views and share links, their mail accounts, mail rules and processed mails."
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b DSGVO", en: "Art. 6(1)(b) GDPR"}
+          retention: {until: account_deleted}
+          data_class: personal
+          # person-erase deletes them (share links for good). transfer-ownership
+          # never hands over the person's credentials: her rules are switched
+          # off; an account of hers that others' rules use goes over without
+          # password and tokens.
+          erasure: person_erase
+        - id: history
+          title: {de: "Änderungsverlauf", en: "Change history"}
+          purpose:
+            de: "Nachweis, wer ein Dokument oder seine Metadaten wann geändert hat, und die Aufgaben (Verarbeitungsläufe), die eine Person ausgelöst hat."
+            en: "Evidence of who changed a document or its metadata, and when, and the tasks (processing runs) a person started."
+          legal_basis: {de: "Art. 6 Abs. 1 lit. c und f DSGVO", en: "Art. 6(1)(c) and (f) GDPR"}
+          retention: {until: legal_obligation}
+          data_class: personal
+          # person-erase pseudonymises the entries the person caused (actor,
+          # mail and network address go; the change stays as evidence),
+          # deletes the history of the notes it deletes and the person's tasks.
+          erasure: person_erase
       secrets:
         - {kind: database, location: paperless-pgdata}
         - {kind: file, location: paperless-gate-mcp}
+
+# Operator actions (`papaia-ctl addon run paperless <name>`), each a one-shot
+# `docker compose run --rm` of paperless-bridge-actions (profile `actions`).
+actions:
+  events-setup:
+    service: paperless-bridge-actions
+    args: [events-setup]
+    description: >-
+      Creates or repairs the Paperless workflow that reports each added
+      document to the event relay paperless-bridge (README, Events).
+    destructive: false
+  events-remove:
+    service: paperless-bridge-actions
+    args: [events-setup, remove]
+    description: >-
+      Deletes the Paperless workflow events-setup created; no other workflow
+      is touched.
+    destructive: false
+  sanity-check:
+    service: paperless-bridge-actions
+    args: [sanity-check]
+    description: >-
+      Runs Paperless' sanity check now (read-only) and prints its counts and,
+      per document with problems, the id and problem codes, never a title or
+      file name; exit 1 when it found errors (README, Restore).
+    destructive: false
+  # Reserved (generation 15): run by `papaia-ctl person export|erase` for a
+  # person, never by `addon run` (README, Requests of a person).
+  person-export:
+    service: paperless-bridge-lifecycle
+    args: [person-export]
+  transfer-ownership:
+    service: paperless-bridge-lifecycle
+    args: [transfer-ownership]
+  person-erase:
+    service: paperless-bridge-lifecycle
+    args: [person-erase]
+  # Reserved (generation 14): run by `restore`, `rollback` and
+  # `recover-snapshot` before the add-on starts (README, Restore).
+  erasure-replay:
+    service: paperless-bridge-lifecycle
+    args: [erasure-replay]
+  post-restore:
+    service: paperless-bridge-lifecycle
+    args: [post-restore]
+
+install_notes:
+  - "Give people a realm role of the Paperless module, and list the Paperless groups those roles map to in PAPERLESS_BOOTSTRAP_GROUPS; then grant each group its permissions in Paperless (README, Register Keycloak clients)."
+  - "For document events to papaia Flow: set COMPOSE_PROFILES=events, PAPERLESS_EVENTS_TARGET_URL and the shared PAPERLESS_EVENTS_SECRET in the add-on's .env and in Flow, then run papaia-ctl addon run paperless events-setup (README, Events)."
+  - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
+  - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
 
 # Knowledge sources this add-on contributes to the knowledge-map profile
 # (addon_api 6, ADR 0014, 0015). Rendered only while that profile is active;

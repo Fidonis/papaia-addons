@@ -182,6 +182,8 @@ networks:
             "OIDC_ISSUER": "http://127.0.0.1:9/realms/papaia",
             "PAPERLESS_PUBLIC_URL": "http://paperless.invalid",
             "PAPERLESS_DBPASS": secrets.token_urlsafe(24),
+            # The compose file requires it (no .env means `up` must fail).
+            "PAPERLESS_SECRET_KEY": secrets.token_urlsafe(48),
             "PAPERLESS_ADMIN_USER": ADMIN,
             "PAPERLESS_ADMIN_PASSWORD": secrets.token_urlsafe(24),
             "KC_PAPERLESS_CLIENT_SECRET": secrets.token_urlsafe(24),

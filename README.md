@@ -12,7 +12,7 @@ deployment.
 | [`mediawiki`](mediawiki/) | MediaWiki knowledge base with access tiers + MCP server with per-user sign-in |
 | [`n8n`](n8n/) | n8n workflow automation behind a Keycloak SSO gate |
 | [`paperless`](paperless/) | Paperless-ngx document management + OIDC/RBAC MCP server |
-| [`paperless-connect`](paperless-connect/) | OIDC/RBAC MCP server for an existing standalone Paperless-ngx instance |
+| [`paperless-connect`](paperless-connect/) | OIDC/RBAC MCP server for an existing standalone Paperless-ngx instance; unrelated to papaia Connect |
 | [`qdrant`](qdrant/) | Qdrant vector database + OIDC/RBAC MCP server |
 | [`qdrant-connect`](qdrant-connect/) | OIDC/RBAC MCP server for an existing standalone Qdrant instance |
 | [`qdrant-ingest`](qdrant-ingest/) | Scheduled multi-source document ingestion into an existing Qdrant |

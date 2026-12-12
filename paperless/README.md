@@ -438,7 +438,7 @@ installation: an upgrade keeps every value of the add-on's `.env`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PAPERLESS_OCR_LANGUAGE` | offered as `deu+eng` when the installation asks for it | Tesseract languages, joined by `+`. The image ships `deu` and `eng`. A change applies to documents consumed afterwards; `document_archiver --overwrite` redoes older ones. |
+| `PAPERLESS_OCR_LANGUAGE` | `deu+eng` in a new installation's `.env` | Tesseract languages, joined by `+`. The image ships `deu` and `eng`. A change applies to documents consumed afterwards; `document_archiver --overwrite` redoes older ones. |
 | `PAPERLESS_FILENAME_FORMAT` | unset: numeric file names | Where Paperless stores each file below `MEDIA_DIRECTORY`, e.g. `{{ document_type }}/{{ created_year }}/{{ created }} {{ title }}` (Paperless' file name templates). |
 | `PAPERLESS_FILENAME_FORMAT_REMOVE_NONE` | `false` | `true` leaves out a part whose value is missing instead of writing `none`. |
 
@@ -712,7 +712,7 @@ runs again at the next start; both steps are safe to repeat.
 
 | Action | What it does |
 |---|---|
-| `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser), never an account the journal erases; without such an administrator the replay refuses (exit 3, nothing changed) rather than leave objects without an owner (see "When erasure-replay refuses" below). Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
+| `erasure-replay` | Applies the add-on's erasure journal again, entry by entry in `seq` order. A journaled transfer hands the restored account's objects to the new owner again: to the account the journal names if it exists and is active; else to the new owner that account's own later transfer names (A to B, then B to C: A's objects end at C), as far as the journal goes; else to the add-on's administrator (`PAPERLESS_ADMIN_USER`, which Paperless creates at its first start; else the oldest active superuser), never an account the journal erases; without such an administrator the replay refuses (exit 3, nothing changed) rather than leave objects without an owner (see "When erasure-replay refuses" below). Then the person is erased again, as by `person-erase`; objects she still owns go the same way first. An account made after the journal entry (she signed in again under the same `sub`, as with an identity provider that keeps the subject) is a new account and stays. It never stops for ownership, so the add-on starts afterwards; what went to the administrator is reassigned in Paperless. One transaction; a second run finds nothing to do. It prints one `erasure_replayed` row with the counts by kind on standard output. |
 | `post-restore` | Makes the restored archive usable and checks it: `document_index reindex` (the search index in the data volume may not match the restored database), `document_create_classifier` (automatic matching retrained on the restored documents; nothing to do without automatic matching), then Paperless' sanity check (every original, archive file and thumbnail exists and matches its checksum). A failed step ends with exit 1 and the reason (counts and codes, never file names) on standard error. Errors the sanity check finds are **reported by default** (`PAPERLESS_POST_RESTORE_SANITY=report`: the add-on starts, the jobs' health lists them as reported, `sanity-check` names the documents); with `PAPERLESS_POST_RESTORE_SANITY=fail` (opt-in) they end with exit 1 too. |
 
 **When post-restore fails** (a failed step, or sanity errors with `fail`), the add-on stays stopped. `papaia-ctl addon run paperless
@@ -723,6 +723,11 @@ Paperless can rebuild (`document_thumbnails`, `document_archiver --overwrite`). 
 with the archive as it is, remove `PAPERLESS_POST_RESTORE_SANITY=fail` from the add-on's
 `.env` (the default is `report`) and start the add-on again.
 
+**Memory.** Both steps run in `paperless-bridge-lifecycle`, which is limited to
+`PAPERLESS_LIFECYCLE_MEM_LIMIT` (default `2g`). Rebuilding the index and retraining
+the classifier read the whole archive; when the step ends with exit status 137 (killed
+for memory), raise the limit in the add-on's `.env` and start the add-on again.
+
 **When erasure-replay refuses** (exit 3: no active administrator outside the journal),
 the add-on stays stopped. Create one with the add-on still stopped, from the add-on's
 directory with the project name `addon start` prints (`papaia-paperless` by default):
@@ -731,7 +736,7 @@ directory with the project name `addon start` prints (`papaia-paperless` by defa
 docker compose -p papaia-paperless run --rm paperless createsuperuser
 ```
 
-`run` starts the database and broker only; the image's `createsuperuser` asks for name,
+`run` starts the services `paperless` depends on, not the add-on; the image's `createsuperuser` asks for name,
 mail address and password. Then `papaia-ctl addon start paperless` runs the replay
 again, which hands the objects to the new administrator.
 
@@ -1067,7 +1072,7 @@ a model that is cleared only up to a lower class cannot call these operations.
 | Accounts (created at the first SSO login) | `personal` | the person is erased | `person-erase`, with sign-in links, tokens and multi-factor devices |
 | Documents (with the search index, classifier and embeddings derived from them in `paperless-data`) | `professional_secret` | the operator's retention rule | on request: `transfer-ownership` hands them to a new owner before the person is erased; they stay under the retention rule |
 | Notes | `professional_secret` | as their document | `person-erase`, with their history entries; kept until the retention date of their document when it lies ahead |
-| Personal settings (interface settings, saved views, share links; mail rules and accounts are owned like documents) | `personal` | the person is erased | `person-erase`; mail rules and accounts are handed over by `transfer-ownership` first |
+| Personal settings (interface settings, saved views, share links; mail rules and accounts are owned like documents) | `personal` | the person is erased | `person-erase`, with her mail rules and accounts; `transfer-ownership` hands over none of her credentials (her rules are switched off; an account of hers that others' rules use goes over without password and tokens) |
 | Change history | `personal` | the operator's retention rule (evidence of changes to records) | `person-erase` pseudonymises the entries the person caused: actor, mail and network address go, the change stays |
 
 | Volume | Backup |
@@ -1143,8 +1148,15 @@ PAPERLESS_UPGRADE_LIVE_SUBNET=10.212.121.0/24 \
   second person, but the core packs it into the archive of the request without a review
   step, and no one's decision is recorded. The add-on hands out nothing of others'
   documents for that reason (references only, see
-  [Requests of a person](#requests-of-a-person)). A recorded review and the passing of
-  the person's user name for accounts without a sign-in link need the core.
+  [Requests of a person](#requests-of-a-person)). A recorded review needs the core.
+- **Accounts without a sign-in link are not found.** Paperless also makes an account from
+  the gate's header, for a person who uses Paperless only through the MCP server; that
+  account has no sign-in link to her `sub`. `person export|erase` finds it only by the
+  user name the core passes in `PAPAIA_PERSON_USERNAME`, and the core of release 1.12
+  passes none: the receipt lists every category as done with nothing deleted, and the
+  account stays. Look for such an account under *Users* in Paperless and delete it there.
+  An account found by its user name is not found again by `erasure-replay` (the journal
+  names the `sub` only): after a restore to a point before the erasure, delete it again.
 
 - **Outbound traffic is not limited by the add-on.** `papaia-paperless-net` keeps its
   route out of the host until the core's exit can carry IMAP and SMTP with allow entries

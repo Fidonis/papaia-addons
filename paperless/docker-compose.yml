@@ -447,11 +447,13 @@ services:
       de.fidonis.role: bridge-actions
 
   # The person actions (person-export, transfer-ownership, person-erase) of
-  # `papaia-ctl person`. The erasure key and the journal the core binds in
-  # belong to the account of the configuration directory (mode 0600), so the
-  # step starts as root with three capabilities only: it opens the two files,
-  # becomes USERMAP_UID:USERMAP_GID with no supplementary group, and only then
-  # loads Paperless (paperless/bridge/papaia_bridge/privileges.py).
+  # `papaia-ctl person` and the restore actions (erasure-replay, post-restore)
+  # of `papaia-ctl restore|rollback|recover-snapshot`. The erasure key and the
+  # journal the core binds in belong to the account of the configuration
+  # directory (mode 0600), so the step starts as root with three capabilities
+  # only: it opens the two files, becomes USERMAP_UID:USERMAP_GID with no
+  # supplementary group, and only then loads Paperless
+  # (paperless/bridge/papaia_bridge/privileges.py).
   paperless-bridge-lifecycle:
     image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
     profiles: [actions]
@@ -504,7 +506,9 @@ services:
     security_opt:
       - no-new-privileges:true
     pids_limit: 128
-    mem_limit: 1g
+    # post-restore rebuilds the search index and retrains the classifier on
+    # the whole archive here; a large archive needs more (README, Restore).
+    mem_limit: ${PAPERLESS_LIFECYCLE_MEM_LIMIT:-2g}
     depends_on:
       paperless-db:
         condition: service_healthy

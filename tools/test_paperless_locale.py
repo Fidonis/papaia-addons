@@ -32,6 +32,12 @@ class Locale(unittest.TestCase):
     def test_ocr_offers_german_and_english(self) -> None:
         self.assertEqual(self.prompts["PAPERLESS_OCR_LANGUAGE"]["default"], "deu+eng")
 
+    def test_a_new_env_starts_with_german_and_english(self) -> None:
+        """The core seeds the .env from .env.example and asks only for CHANGE_ME values,
+        so the prompt's default reaches a new installation through the example file."""
+        example = (ADDON / ".env.example").read_text(encoding="utf-8").splitlines()
+        self.assertIn("PAPERLESS_OCR_LANGUAGE=deu+eng", example)
+
     def test_the_file_name_format_is_listed_without_a_default(self) -> None:
         for key in ("PAPERLESS_FILENAME_FORMAT", "PAPERLESS_FILENAME_FORMAT_REMOVE_NONE"):
             with self.subTest(key=key):

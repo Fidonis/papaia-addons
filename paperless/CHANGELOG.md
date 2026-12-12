@@ -46,7 +46,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Language-model features** of Paperless reach the core's model gateway
   (`papaia-chat`, `papaia-embed`) on their own network, off by default.
 - Records of processing for accounts, documents, notes, settings and
-  history; OCR language prompt offering `deu+eng`; optional file name
+  history; OCR languages `deu+eng` for new installations; optional file name
   format settings.
 - README: outgoing mail, outbound traffic and how to limit it, an external
   reverse proxy and identity provider, backup scope, platform integration.
@@ -97,11 +97,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Restore.** `post-restore` reindexes and retrains after a restore and
   reports the sanity check's errors without stopping the add-on (default
   `report`); set `PAPERLESS_POST_RESTORE_SANITY=fail` to keep it stopped on
-  them.
+  them. For a large archive raise `PAPERLESS_LIFECYCLE_MEM_LIMIT` (default
+  `2g`), the memory the index rebuild and the classifier get there.
 - **Person export.** By default no title, content or original of any
   document is exported (a document's owner in Paperless is whoever filed
   it); see README, Requests of a person, for assembling the copy after
   review.
+- **Accounts made from the gate's header** (a person who uses Paperless only
+  through the MCP server) have no sign-in link; `person export|erase` does not
+  find them with the core of release 1.12. Delete such an account in
+  Paperless by hand (README, Known limitations).
 
 ## [3.0.0] - 2026-12-06
 

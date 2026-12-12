@@ -706,7 +706,8 @@ exposes:
       addon_api: [21]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
-    # paths the operator chooses and backs up (README, Backup).
+    # paths the operator chooses; papaia-ctl backup takes them with the
+    # volumes (README, Personal data and backup).
     volumes:
       - name: paperless-data
         backup: include
@@ -798,15 +799,6 @@ exposes:
         - {kind: database, location: paperless-pgdata}
         - {kind: file, location: paperless-gate-mcp}
 
-# Knowledge sources this add-on contributes to the knowledge-map profile
-# (addon_api 6, ADR 0014, 0015). Rendered only while that profile is active;
-# operators refine topics and delimitations in
-# overlay/knowledge-map/overrides.yaml. The source is reached over the chat
-# entry the core renders from `paperless.documents` above, named after its
-# audience (`mcp-paperless`); `key_tools` are operations of that entry, which
-# the core checks. `not_covered` carries no `instead` redirects: the sources
-# that hold that content belong to other add-ons that may not be installed, so
-# the overrides add them where they are.
 # Operator actions (`papaia-ctl addon run paperless <name>`), each a one-shot
 # `docker compose run --rm` of paperless-bridge-actions (profile `actions`).
 actions:
@@ -858,6 +850,15 @@ install_notes:
   - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
   - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
 
+# Knowledge sources this add-on contributes to the knowledge-map profile
+# (addon_api 6, ADR 0014, 0015). Rendered only while that profile is active;
+# operators refine topics and delimitations in
+# overlay/knowledge-map/overrides.yaml. The source is reached over the chat
+# entry the core renders from `paperless.documents` above, named after its
+# audience (`mcp-paperless`); `key_tools` are operations of that entry, which
+# the core checks. `not_covered` carries no `instead` redirects: the sources
+# that hold that content belong to other add-ons that may not be installed, so
+# the overrides add them where they are.
 knowledge:
   sources:
     - id: paperless.docs

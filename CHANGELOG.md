@@ -40,8 +40,9 @@ based on merged pull requests; this file mirrors the published releases.
   and the MediaWiki MCP Server. No pinned tag is rebuilt with the fixes, and
   no newer tag of the same line ships them; only the minor release
   Paperless-ngx 3.6.0 ships the glibc fix. 239 new entries cover these
-  findings until 2026-12-26. The gate accepts an exception list of up to
-  3 MiB instead of 2 MiB, which keeps room for one entry per finding.
+  findings until 2026-12-26; the security officer countersigned every one of
+  them. The gate accepts an exception list of up to 3 MiB instead of 2 MiB,
+  which keeps room for one entry per finding.
 
 ## [1.5.0] - 2026-12-06
 

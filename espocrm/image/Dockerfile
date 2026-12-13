@@ -59,11 +59,19 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 COPY --from=oidc-bearer src/custom/Espo/Modules/OidcBearer /opt/papaia/OidcBearer
 COPY --from=oidc-bearer LICENSE /opt/papaia/OidcBearer.LICENSE
 COPY --chmod=0755 papaia-start.sh /usr/local/bin/papaia-start.sh
+COPY --chmod=0644 papaia-currency.php /opt/papaia/papaia-currency.php
 COPY --chmod=0644 papaia-published.conf /etc/apache2/conf-available/papaia-published.conf
 
 # The upstream entrypoint installs or migrates EspoCRM only when the command
 # starts with "apache2"; the link keeps that while running the add-on's step.
 # mod_headers for RequestHeader; the published host gets the header rule.
+# socat: on a local installation the identity provider has a name below
+# .localhost, which libcurl always sends to the loopback address; papaia-start.sh
+# forwards that port to the proxy (see step 1 there).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends socat=1.8.0.3-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN test -f /opt/papaia/OidcBearer/Resources/module.json \
     && ln -s /usr/local/bin/papaia-start.sh /usr/local/bin/apache2-papaia \
     && a2enmod -q headers \

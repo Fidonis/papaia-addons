@@ -35,6 +35,27 @@ if [[ -n "${ESPOCRM_OIDC_CA_FILE:-}" ]]; then
     fi
 fi
 
+# ── 1b. Local identity provider below .localhost ─────────────────────────
+# libcurl (EspoCRM's sign-in and key set calls) resolves every name below
+# .localhost to 127.0.0.1 and ignores /etc/hosts. On a local installation the
+# core maps the identity provider's host to the proxy (extra_hosts); forward
+# 127.0.0.1:443 there so these calls reach it. Other installations skip this.
+oidc_host="${OIDC_ISSUER_HOST:-}"
+if [[ -z "$oidc_host" && -n "${ESPOCRM_CONFIG_OIDC_BEARER_ISSUER:-}" ]]; then
+    oidc_host="${ESPOCRM_CONFIG_OIDC_BEARER_ISSUER#https://}"
+    oidc_host="${oidc_host%%/*}"
+    oidc_host="${oidc_host%%:*}"
+fi
+if [[ "$oidc_host" == *.localhost ]]; then
+    proxy_ip="$(awk -v h="$oidc_host" '$2 == h && $1 ~ /^[0-9.]+$/ { print $1; exit }' /etc/hosts)"
+    if [[ "$proxy_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+        socat TCP-LISTEN:443,bind=127.0.0.1,fork,reuseaddr "TCP:${proxy_ip}:443" &
+        log "local identity provider: 127.0.0.1:443 forwarded to the proxy"
+    else
+        log "WARNING: $oidc_host has no IPv4 entry in /etc/hosts; sign-in calls of EspoCRM will fail"
+    fi
+fi
+
 # ── 2. Module OidcBearer ──────────────────────────────────────────────────
 # Copied on every start, so an image update brings the module's new release;
 # a module someone changed inside the volume is replaced.
@@ -43,6 +64,12 @@ mkdir -p custom/Espo/Modules
 rm -rf "$module_dir"
 cp -a /opt/papaia/OidcBearer "$module_dir"
 chown -R www-data:www-data custom/Espo/Modules
+# The installer leaves the default currency outside the currency list, which
+# makes the rebuild fail; set it consistently first.
+if ! as_www "php /opt/papaia/papaia-currency.php"; then
+    log "ERROR: the currency settings could not be made consistent"
+    exit 1
+fi
 if ! as_www "php command.php rebuild" >/dev/null; then
     log "ERROR: rebuild with the module OidcBearer failed; details in data/logs/"
     exit 1

@@ -83,11 +83,13 @@ networks:
   # compose network name.
   app_network: "${PAPAIA_PROJECT:-papaia}-espocrm-net"
   # The proxy reaches EspoCRM's published host and the websocket service; the
-  # workplace's backend reaches the tool server; EspoCRM sends system mail
-  # through the relay. The chat reaches the tool server only through the core
-  # chat relay, which the core puts on this network after `papaia-ctl addon
-  # chat allow espocrm`; librechat is never attached.
-  attach: [nginx-proxy-manager, papaia-work-bff, smtp-relay]
+  # workplace's backend reaches the tool server; Mein Bereich (me-web) calls
+  # its describe_access for the page "Meine Anbindungen" (generation 8);
+  # EspoCRM sends system mail through the relay. The chat reaches the tool
+  # server only through the core chat relay, which the core puts on this
+  # network after `papaia-ctl addon chat allow espocrm`; librechat is never
+  # attached.
+  attach: [nginx-proxy-manager, papaia-work-bff, me-web, smtp-relay]
   # The event relay docks onto papaia Flow's module network while Flow is
   # installed and offers it (generation 22); without Flow nothing is joined.
   join_addons:

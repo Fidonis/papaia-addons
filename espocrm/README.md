@@ -204,6 +204,9 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 - **Opportunity won** needs the account map: an opportunity created before `events-setup`
   ran and won before the next `events-setup` is reported only when the relay knows its
   account; otherwise it is logged as `unresolved`.
-- **Images** of version 0.1.0 are not published yet; build them locally (`image/Dockerfile`,
-  `bridge/Dockerfile`) and set `ESPOCRM_IMAGE`, `ESPOCRM_MCP_IMAGE` and
-  `ESPOCRM_BRIDGE_IMAGE` in the add-on's `.env`.
+- **Images** of version 0.1.0 are not published yet. Until they are, the defaults of
+  `ESPOCRM_IMAGE`, `ESPOCRM_MCP_IMAGE` and `ESPOCRM_BRIDGE_IMAGE` name release candidates
+  in a local test registry (`127.0.0.1:5000/unpublished/`), pinned by digest. Without that
+  registry, build the images (`image/Dockerfile`, `bridge/Dockerfile`, and the tool server
+  from its repository) and set the three variables in the add-on's `.env`. The release pins
+  the published images.

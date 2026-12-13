@@ -1205,6 +1205,31 @@ exposes:
         - {kind: database, location: espocrm-dbdata}
         - {kind: file, location: espocrm-data}
 
+  # EspoCRM's own interface in the module switcher. visible_for_roles also puts
+  # the module roles into the token scope of the platform's clients (realm sync),
+  # so an exchanged token for mcp-espocrm (Mein Bereich, workplace, chat relay)
+  # carries espocrm-user or espocrm-admin for the tool server's role step.
+  - id: espocrm.web
+    kind: ui
+    title: {de: "CRM", en: "CRM"}
+    description:
+      de: "Firmen, Kontakte, Verkaufschancen und Aktivitäten in EspoCRM."
+      en: "Accounts, contacts, opportunities and activities in EspoCRM."
+    identity: [person]
+    ui:
+      - id: crm
+        title: {de: "CRM", en: "CRM"}
+        summary: {de: "Kunden, Kontakte und Verkaufschancen", en: "Customers, contacts and opportunities"}
+        example: {de: "Was ist bei Holzbau Hirsch offen?", en: "What is open at Holzbau Hirsch?"}
+        icon: briefcase
+        order: 40
+        host_key: crm
+        path: /
+        visible_for_roles: [espocrm-user, espocrm-admin]
+        # EspoCRM routes in the URL fragment (/#Account/view/<id>), which the
+        # target patterns of the contract cannot express: no targets for now.
+        opens_in: new_tab
+
 # Operator actions (`papaia-ctl addon run espocrm <name>`), each a one-shot
 # `docker compose run --rm` of espocrm-actions (profile `actions`), which runs
 # runtime/provision.php with the action as argument.

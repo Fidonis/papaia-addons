@@ -65,6 +65,7 @@ COPY --chmod=0644 papaia-published.conf /etc/apache2/conf-available/papaia-publi
 # The upstream entrypoint installs or migrates EspoCRM only when the command
 # starts with "apache2"; the link keeps that while running the add-on's step.
 # mod_headers for RequestHeader; the published host gets the header rule.
+# TLS ends at the proxy: no port 443 in Apache (papaia-start.sh may use it).
 # socat: on a local installation the identity provider has a name below
 # .localhost, which libcurl always sends to the loopback address; papaia-start.sh
 # forwards that port to the proxy (see step 1 there).
@@ -75,6 +76,8 @@ RUN apt-get update \
 RUN test -f /opt/papaia/OidcBearer/Resources/module.json \
     && ln -s /usr/local/bin/papaia-start.sh /usr/local/bin/apache2-papaia \
     && a2enmod -q headers \
+    && a2dismod -q ssl \
+    && sed -i '/Listen 443/d' /etc/apache2/ports.conf \
     && sed -i 's|^</VirtualHost>|\tInclude conf-available/papaia-published.conf\n</VirtualHost>|' \
         /etc/apache2/sites-available/000-default.conf \
     && grep -q 'papaia-published.conf' /etc/apache2/sites-available/000-default.conf

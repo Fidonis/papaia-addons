@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to the `espocrm` add-on are documented in this file. The
+format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
+operator has to do by hand are listed under `### Upgrade notes`.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-13
+
+### Added
+- **EspoCRM 10.0.11** with MariaDB 11.8, daemon and websocket service (profile
+  `websocket`, on by default), published through the core's ingress (host keys
+  `crm` and `crm-ws`).
+- **Sign-in through Keycloak** (managed client `espocrm`); the realm roles
+  `espocrm-user` and `espocrm-admin` map to the teams CRM users and CRM admins
+  with the roles CRM user and CRM admin.
+- **Tool server espocrm-mcp-rbac 0.1.0** behind the platform's check chain,
+  acting in EspoCRM with the caller's token through the module OidcBearer on an
+  internal port only it reaches; the published host strips `X-Oidc-Token`.
+- **Catalog entry `espocrm.crm`** with roles, operations, events, backup items
+  and storage declaration; knowledge source for the knowledge map.
+- **Service-account users** from `ESPOCRM_SERVICE_ACCOUNTS` with the role CRM
+  automation.
+- **Event relay espocrm-bridge**: EspoCRM webhooks become the signed CloudEvents
+  `account.created`, `opportunity.won` and `case.created` (`events.send`,
+  generation 23); actions `events-setup` and `events-remove`.
+- **System mail** through the platform relay `smtp-relay`.
+- Reserved action `person-export` as a documented stub that fails.

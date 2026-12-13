@@ -12,6 +12,7 @@ Current catalog:
 
 | Add-on | What it adds |
 |---|---|
+| `espocrm` | EspoCRM with Keycloak sign-in mapped to teams and roles, the tool server espocrm-mcp-rbac, which acts in EspoCRM with the caller's own token after the platform's check chain, and an event relay that turns EspoCRM webhooks into signed catalog events |
 | `mediawiki` | A MediaWiki knowledge base with Keycloak login and group sync, namespace-level access tiers, and the MediaWiki MCP server, through which LibreChat works in the wiki as the signed-in user within the same tiers |
 | `n8n` | n8n workflow automation behind an oauth2-proxy Keycloak SSO gate — the engine is never published, and only the webhook paths bypass the gate |
 | `paperless` | Paperless-ngx document management, an OIDC/RBAC MCP server through which LibreChat reads documents as the signed-in user, and Keycloak SSO login for Paperless users |
@@ -63,7 +64,7 @@ papaia-addons/
 └── README.md
 ```
 
-`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions the operator web interface manages. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
+`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions the operator web interface manages. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `espocrm` additionally ships `image/` (the build context of its EspoCRM image: the upstream image plus the module OidcBearer and the start step), `runtime/` (the provisioning script, mounted read-only) and `bridge/` (the event relay, its own image). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
 
 ---
 
@@ -258,6 +259,8 @@ The rule holds for every image the repository scans: the pinned image defaults o
 ### Licenses
 
 The policy is the one of papaia-kit. This repository builds one image, `papaia-mediawiki`, which is MediaWiki itself: the upstream image `docker.io/library/mediawiki` (GPL-2.0-or-later) with extensions fetched at pinned commits and configuration. It runs as its own container and is reached over HTTP only, so the policy's service scope applies, where GPL needs an exception whose obligations are met: upstream code stays unmodified apart from vendor packages raised to a published fixed release, and `mediawiki/image/Dockerfile` names the upstream image and every extension commit and `mediawiki/image/core-vendor.lock` every such package, so the corresponding source stays available. `license-exceptions.toml` records this decision; `license-records.json` lists the base images and the raised vendor packages (Composer runs in the build stage only). Exceptions expire and are renewed with a new review.
+
+The `espocrm` add-on runs EspoCRM (AGPL-3.0-or-later with additional terms under section 7(b)) the same way: the upstream image `docker.io/espocrm/espocrm`, pinned by digest and unmodified, plus the module OidcBearer (AGPL-3.0-or-later, its own public repository) in the derived image `papaia-espocrm`. Both are separately running services under the service scope; `license-exceptions.toml` records the two exceptions, and `espocrm/README.md` states the obligations (the EspoCRM notice stays, the corresponding source is the build recipe and the module repository).
 
 ---
 

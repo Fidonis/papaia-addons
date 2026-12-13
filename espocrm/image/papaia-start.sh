@@ -1,0 +1,95 @@
+#!/bin/bash
+# papaia-addon-espocrm — start step of the EspoCRM container.
+#
+# Runs as the command of the upstream entrypoint (docker-entrypoint.sh), which
+# before it installs EspoCRM on the first start, migrates it on later ones and
+# applies the ESPOCRM_CONFIG_* variables. Then, as root:
+#   1. trust the CA named by ESPOCRM_OIDC_CA_FILE, so EspoCRM's server-side
+#      calls to the identity provider (sign-in, key set) verify its certificate;
+#   2. copy the module OidcBearer from the image into custom/ and rebuild;
+#   3. switch EspoCRM's websocket on while the compose profile `websocket`
+#      runs the websocket service (ESPOCRM_PROFILES, the add-on's
+#      COMPOSE_PROFILES), off otherwise;
+#   4. open the internal API port 8080 on the address of the API network only
+#      (the network alias ESPOCRM_API_ALIAS), where the tool server is the one
+#      caller; this host passes X-Oidc-Token, the published one removes it;
+#   5. hand over to Apache.
+# Nothing here prints a secret.
+set -euo pipefail
+
+log() { echo "[papaia-espocrm] $*" >&2; }
+
+cd /var/www/html
+
+as_www() { su www-data -s /bin/bash -c "$1"; }
+
+# ── 1. CA trust ───────────────────────────────────────────────────────────
+# papaia-ctl clears ESPOCRM_OIDC_CA_FILE for an external, publicly trusted
+# identity provider (local_ca_env); the system bundle is then used unchanged.
+if [[ -n "${ESPOCRM_OIDC_CA_FILE:-}" ]]; then
+    if [[ -r "$ESPOCRM_OIDC_CA_FILE" ]]; then
+        install -m 0644 "$ESPOCRM_OIDC_CA_FILE" /usr/local/share/ca-certificates/papaia-local-ca.crt
+        update-ca-certificates >/dev/null 2>&1
+    else
+        log "WARNING: ESPOCRM_OIDC_CA_FILE=$ESPOCRM_OIDC_CA_FILE is not readable; using the system CA bundle"
+    fi
+fi
+
+# ── 2. Module OidcBearer ──────────────────────────────────────────────────
+# Copied on every start, so an image update brings the module's new release;
+# a module someone changed inside the volume is replaced.
+module_dir=custom/Espo/Modules/OidcBearer
+mkdir -p custom/Espo/Modules
+rm -rf "$module_dir"
+cp -a /opt/papaia/OidcBearer "$module_dir"
+chown -R www-data:www-data custom/Espo/Modules
+if ! as_www "php command.php rebuild" >/dev/null; then
+    log "ERROR: rebuild with the module OidcBearer failed; details in data/logs/"
+    exit 1
+fi
+log "module OidcBearer installed"
+
+# ── 3. Websocket ──────────────────────────────────────────────────────────
+# The browser reaches the websocket service at its own host name
+# (ESPOCRM_WEBSOCKET_PUBLIC_URL, https becomes wss).
+if [[ ",${ESPOCRM_PROFILES:-}," == *",websocket,"* && -n "${ESPOCRM_WEBSOCKET_PUBLIC_URL:-}" ]]; then
+    ws_url="${ESPOCRM_WEBSOCKET_PUBLIC_URL%/}"
+    ws_url="${ws_url/#https:/wss:}"
+    ws_url="${ws_url/#http:/ws:}"
+    if [[ ! "$ws_url" =~ ^wss?://[A-Za-z0-9.-]+(:[0-9]{1,5})?$ ]]; then
+        log "ERROR: ESPOCRM_WEBSOCKET_PUBLIC_URL must be scheme, host and port only"
+        exit 1
+    fi
+    as_www "bin/command config:set useWebSocket true --type=bool" >/dev/null
+    as_www "bin/command config:set webSocketUrl '$ws_url'" >/dev/null
+    log "websocket on"
+else
+    as_www "bin/command config:set useWebSocket false --type=bool" >/dev/null
+    log "websocket off"
+fi
+
+# ── 4. Internal API port ──────────────────────────────────────────────────
+# Bound to this container's address on the API network: the proxy and every
+# other network of the container cannot reach it. Without that address the
+# port stays closed and the tool server fails closed.
+internal_conf=/etc/apache2/sites-enabled/papaia-internal.conf
+rm -f "$internal_conf"
+api_alias="${ESPOCRM_API_ALIAS:-espocrm-api}"
+api_ip="$(getent ahostsv4 "$api_alias" 2>/dev/null | awk 'NR == 1 { print $1 }')"
+if [[ "$api_ip" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+    cat > "$internal_conf" <<EOF
+# Written by papaia-start.sh on every start: the internal API host for the
+# tool server espocrm-mcp. X-Oidc-Token passes here.
+Listen ${api_ip}:8080
+<VirtualHost ${api_ip}:8080>
+    DocumentRoot /var/www/html
+    ErrorLog \${APACHE_LOG_DIR}/error.log
+    CustomLog \${APACHE_LOG_DIR}/access.log combined
+</VirtualHost>
+EOF
+    log "internal API port open on the API network"
+else
+    log "ERROR: the API network alias '$api_alias' does not resolve; the internal API port stays closed"
+fi
+
+exec apache2-foreground "$@"

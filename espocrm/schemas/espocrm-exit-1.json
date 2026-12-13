@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EspoCRM exit export: index.json",
+  "description": "Exit export of the espocrm add-on (format espocrm.exit/1), made by hand as README, Exit describes: a directory with espocrm.sql (the MariaDB dump of EspoCRM's database), data.tar (the volume espocrm-data: attachments, configuration, uploads), custom.tar and client-custom.tar (the volumes espocrm-custom and espocrm-client-custom), and this index.json naming EspoCRM's version and a SHA-256 per file. Restore into an EspoCRM of the same version. The dump and data.tar hold secrets (database password, the configuration's secrets) and personal data: keep the export encrypted.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "espocrm_version", "created_at", "files"],
+  "properties": {
+    "format": {"const": "espocrm.exit/1"},
+    "espocrm_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "addon_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["espocrm.sql", "data.tar"],
+      "properties": {
+        "espocrm.sql": {"$ref": "#/$defs/file"},
+        "data.tar": {"$ref": "#/$defs/file"},
+        "custom.tar": {"$ref": "#/$defs/file"},
+        "client-custom.tar": {"$ref": "#/$defs/file"}
+      }
+    }
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "bytes"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "bytes": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

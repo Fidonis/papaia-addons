@@ -244,8 +244,11 @@ class ProxyReference(unittest.TestCase):
         )
         self.assertIn("http://paperless:8001", active)
         self.assertNotIn("paperless:8000", active)
-        self.assertIn('more_clear_input_headers "X-Papaia-Remote-User" "X-Papaia-Gate";', active)
+        self.assertIn('proxy_set_header   X-Papaia-Remote-User "";', active)
         self.assertIn("include /run/papaia/paperless-gate/nginx.conf;", active)
+        # headers-more in the route crashes the proxy next to a server-level auth_request
+        # (Fidonis/papaia#630).
+        self.assertNotIn("more_", active)
 
 
 class GateTemplate(unittest.TestCase):

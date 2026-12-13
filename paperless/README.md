@@ -207,7 +207,7 @@ server and the proxy belong there.
 The gate needs the proxy's secret before it starts:
 `$PAPAIA_CONFIG_DIR/secrets/paperless-gate/proxy/secret` (one line, 32 to 512
 characters of `A-Z a-z 0-9 . _ ~ + / = -`, directory `0700`, file `0600`) and, beside
-it, `nginx.conf` with `more_set_input_headers "X-Papaia-Gate: <the same value>";`.
+it, `nginx.conf` with `proxy_set_header X-Papaia-Gate "<the same value>";`.
 `papaia-ctl setup` writes both. By hand:
 
 ```bash
@@ -216,7 +216,7 @@ mkdir -p "$dir" && chmod 0700 "$dir"
 umask 077
 secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
 printf '%s\n' "$secret" > "$dir/secret"
-printf 'more_set_input_headers "X-Papaia-Gate: %s";\n' "$secret" > "$dir/nginx.conf"
+printf 'proxy_set_header X-Papaia-Gate "%s";\n' "$secret" > "$dir/nginx.conf"
 unset secret
 ```
 

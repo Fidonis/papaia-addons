@@ -460,7 +460,9 @@ function provision(string $action): void
         info('currency set: ' . implode(', ', $currency['currencyList']));
     }
 
-    $writer->setMultiple(oidcConfig($usersTeam, $adminsTeam) + smtpConfig() + $currency);
+    // Strict mode: a person without a role (no espocrm-* realm role) gets no access at all,
+    // instead of every scope no role mentions.
+    $writer->setMultiple(['aclStrictMode' => true] + oidcConfig($usersTeam, $adminsTeam) + smtpConfig() + $currency);
     $writer->save();
 
     if ($action === 'events-setup') {

@@ -444,6 +444,11 @@ only), and the realm sync then writes
   holds up a start or an upgrade. `papaia-ctl doctor` checks the file. A changed file is
   loaded without a restart, like the name list; a revoked account is refused after the
   next sync.
+- Audit: `papaia.audit/1` has no event of its own for a refused method yet (an
+  `operation` row needs the caller's subject and catalog entry, which the gate does not
+  know). The row carries the gate's refusal event `paperless_unknown_user` and is told
+  apart by `error_code` `paperless_service_read_only`, `identity_kind` `service` and
+  `service_account`; filter on the error code, not on the event alone.
 - Paperless creates the account's Paperless user on its first call, without
   permissions, as for a person. Grant it read permissions in Paperless (for example a
   group with the view permissions it needs, or the documents it may see); until then it

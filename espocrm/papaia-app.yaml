@@ -5,7 +5,8 @@ requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses the
   # mail relay (3), managed Keycloak clients and actions (4), `knowledge:`
-  # (6), `exposes:` with declared roles (7), the add-on ingress (12), backup
+  # (6), `exposes:` with declared roles (7), the personal area (8), a server
+  # certificate of the platform PKI (11), the add-on ingress (12), backup
   # items (13), the reserved person actions (15), the azp allow list of its
   # audience (20), the workplace's backend (21), the optional docking onto
   # papaia Flow's module network (22) and its event signing secret (23), and
@@ -16,6 +17,8 @@ requires:
   #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
   #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
   #      (ADR 0017, 0018)
+  #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
+  #   11  `pki:`, internal TLS under the `kritis` security profile (ADR 0019, 0022)
   #   12  add-on ingress `integration.nginx` (ADR 0023)
   #   13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
   #   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
@@ -78,8 +81,9 @@ networks:
   app_network: "${PAPAIA_PROJECT:-papaia}-espocrm-net"
   # The proxy reaches EspoCRM's published host and the websocket service; the
   # workplace's backend reaches the tool server; Mein Bereich (me-web) calls
-  # its describe_access for the page "Meine Anbindungen" (generation 8);
-  # EspoCRM sends system mail through the relay. The chat reaches the tool
+  # its describe_access for the page "Meine Anbindungen" and its personal-area
+  # port (personal_settings below, generation 8); EspoCRM sends system mail
+  # through the relay. The chat reaches the tool
   # server only through the core chat relay, which the core puts on this
   # network after `papaia-ctl addon chat allow espocrm`; librechat is never
   # attached.
@@ -91,6 +95,18 @@ networks:
       services: [espocrm-bridge]
       network: "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
       optional: true
+
+# Certificates of the platform PKI (generation 11, docs/pki.md of the core):
+# the tool server serves the personal area over TLS with this server
+# certificate, under the name Mein Bereich calls it by. The core issues it into
+# <config>/pki/espocrm/espocrm-mcp/ before the add-on starts and copies its CA
+# to personal-settings/module-ca/espocrm.pem, which me-web trusts for this
+# module alone. uid: the user of the espocrm-mcp-rbac image.
+pki:
+  services:
+    - name: espocrm-mcp
+      uid: 10001
+      server: {dns: [espocrm-mcp]}
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -1226,6 +1242,33 @@ exposes:
     requires:
       addon_api: [23]
 
+# The CRM in Mein Bereich (generation 8, personal-area contract version 1:
+# the version whose inline endpoint makes core 1.13 hand me-web the CA of an
+# https endpoint). The tool server serves it on its own TLS port, behind the
+# same check chain as its tools (ADR 0041, one checked door): the summary
+# counts and the export lists the records the person is assigned to or
+# created (accounts, contacts, opportunities, calls, tasks) and the notes the
+# person wrote, read in EspoCRM with the person's own token. Me exchanges that
+# token for mcp-espocrm after the pairing papaia-me -> mcp-espocrm with the
+# effect r (README, Personal area). No settings of its own. Erasure is by
+# request: the CRM keeps business records, so the area routes the request to
+# the data protection contact.
+personal_settings:
+  api: 1
+  module: espocrm
+  title: {de: "CRM", en: "CRM"}
+  endpoint:
+    service: espocrm-mcp
+    scheme: https
+    port: 8443
+    base_path: /api/v1/me/settings
+    audience: mcp-espocrm
+  data:
+    summary: /api/v1/me/data/summary
+    export: /api/v1/me/data/export
+    erasure: request
+  groups: []
+
 # Operator actions (`papaia-ctl addon run espocrm <name>`), each a one-shot
 # `docker compose run --rm` of espocrm-actions (profile `actions`), which runs
 # runtime/provision.php with the action as argument.
@@ -1261,6 +1304,7 @@ actions:
 install_notes:
   - "Give people the realm role espocrm-user or espocrm-admin; on sign-in EspoCRM puts them into the team CRM users or CRM admins, which carry the roles CRM user and CRM admin. An EspoCRM administrator is made in EspoCRM itself (README, Sign-in and rights)."
   - "For the chat: papaia-ctl addon chat allow espocrm. For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-espocrm --effects r (README, Catalog entry)."
+  - "For Mein Bereich (connections, overview, My data): papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r (README, Personal area)."
   - "For CRM events to papaia Flow: install Flow, start the add-on again (the core renders ESPOCRM_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run espocrm events-setup (README, Events)."
   - "The tool server runs without the platform's revocation list in this release (ESPOCRM_MCP_REVOCATIONS_DISABLED=true); a revoked session keeps working until its token expires (README, Known limitations)."
 

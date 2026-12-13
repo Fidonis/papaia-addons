@@ -26,5 +26,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Event relay espocrm-bridge**: EspoCRM webhooks become the signed CloudEvents
   `account.created`, `opportunity.won` and `case.created` (`events.send`,
   generation 23); actions `events-setup` and `events-remove`.
+- **Personal area**: the CRM in Mein Bereich (`personal_settings`, contract
+  version 1). The tool server serves the summary and the export of the records
+  a person is assigned to or created (accounts, contacts, opportunities, notes,
+  calls, tasks) behind its check chain, on port 8443 with a server certificate
+  of the platform PKI (`pki:`); erasure by request. Needs the pairing
+  `papaia-me` → `mcp-espocrm` with the effect `r`.
 - **System mail** through the platform relay `smtp-relay`.
 - Reserved action `person-export` as a documented stub that fails.

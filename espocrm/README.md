@@ -7,7 +7,8 @@ Keycloak, and one checked door for the platform: the tool server `espocrm-mcp`
 ([espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac)). It runs the platform's
 check chain on every request and then acts in EspoCRM with the caller's own token, so
 EspoCRM's own rights decide every call of a person or a service account (ADR 0040 of the
-core). EspoCRM's webhooks become signed catalog events for papaia Flow.
+core). EspoCRM's webhooks become signed catalog events for papaia Flow, and Mein Bereich
+shows each person the CRM records they are assigned to or created, through the same door.
 
 **Requires papaia ≥ 1.13.0** (`addon_api` 23).
 
@@ -23,11 +24,11 @@ core). EspoCRM's webhooks become signed catalog events for papaia Flow.
 | `espocrm-daemon` | EspoCRM's scheduled jobs, among them the webhook queue |
 | `espocrm-websocket` | Live updates in the browser (profile `websocket`, on by default; host key `crm-ws`) |
 | `espocrm-db` | MariaDB 11.8 |
-| `espocrm-mcp` | The tool server: read-only root file system, all capabilities dropped, no EspoCRM credential of its own |
+| `espocrm-mcp` | The tool server (MCP on port 8000, the personal area for Mein Bereich on port 8443 with TLS of the platform PKI): read-only root file system, all capabilities dropped, no EspoCRM credential of its own |
 | `espocrm-bridge` | The signing event relay ([`bridge/`](bridge/)): EspoCRM webhook → CloudEvent |
 
-Networks: the app network `<project>-espocrm-net` (proxy, workplace backend, mail relay;
-the chat relay after `papaia-ctl addon chat allow espocrm`), and three internal ones:
+Networks: the app network `<project>-espocrm-net` (proxy, workplace backend, Mein Bereich,
+mail relay; the chat relay after `papaia-ctl addon chat allow espocrm`), and three internal ones:
 `espocrm-api` (EspoCRM's API port and the tool server only), `espocrm-db` and
 `espocrm-events` (webhooks to the relay). No service publishes a host port. LibreChat is
 never attached; the chat reaches the tool server through the core's chat relay.
@@ -53,9 +54,10 @@ papaia-ctl addon install espocrm --path=addons/espocrm
 #    mcp-espocrm, the roles espocrm-user and espocrm-admin and the host names
 papaia-ctl addon start espocrm
 
-# 3. Optional: the chat, the workplace, the events
+# 3. Optional: the chat, the workplace, Mein Bereich, the events
 papaia-ctl addon chat allow espocrm
 papaia-ctl pairing approve --client papaia-work --audience mcp-espocrm --effects r
+papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r
 papaia-ctl addon run espocrm events-setup
 ```
 
@@ -135,9 +137,47 @@ EspoCRM holds no mailbox password and outbound traffic passes `papaia-egress`:
 TODO: the platform's mail intake contract is not defined yet; until then EspoCRM's own
 IMAP fetching is the way, with the host firewall limiting outbound traffic.
 
+## Personal area
+
+Mein Bereich (the core's profile `me`) shows the CRM under "Modules" with its access state,
+lists its rights under "My connections" (the tool server's `describe_access`) and, under
+"My data", what the CRM keeps about the person. The manifest declares this in
+`personal_settings` (personal-area contract version 1) with the endpoint
+`https://espocrm-mcp:8443`. The tool server serves it on that port, behind the same check
+chain as its tools (ADR 0041, one checked door; details in the
+[espocrm-mcp-rbac README](https://github.com/Fidonis/espocrm-mcp-rbac#personal-area)):
+
+| Route | Answer |
+|---|---|
+| `GET /api/v1/me/settings` | the CRM's settings groups: none |
+| `GET /api/v1/me/data/summary` | per category the number of the person's records, no content |
+| `GET /api/v1/me/data/export` | the records as one JSON object (`espocrm.me-export/1`), built on every call; needs a sign-in at most 300 s old |
+
+The person's records are those assigned to or created by them among accounts, contacts,
+opportunities, calls and tasks, and the posts they wrote (notes), as far as EspoCRM lets
+the person read them. The export holds at most 1000 records per category and 200 notes,
+8 MiB and 8 s in all; the summary answers within 1.8 s (Mein Bereich waits 2 s). Erasure
+is by request (`erasure: request`): the CRM keeps business records under the operator's
+retention rule, so Mein Bereich sends the person to the installation's data protection
+contact.
+
+**Who may call.** Mein Bereich exchanges the person's token for the audience `mcp-espocrm`,
+which needs the pairing `papaia-me` → `mcp-espocrm` with the effect `r` (installation,
+step 3; the same pairing lets Mein Bereich call `describe_access`). The chain checks the
+token as for a tool call, for a person with a module role and the effect `read`; then only
+the client `papaia-me` is admitted. Every request writes one audit row. The module roles
+reach the exchanged token once the realm sync maps the flat `roles` claim into the managed
+`aud-*` scopes (Fidonis/papaia#705); until then Mein Bereich shows "no access".
+
+**TLS.** The manifest requests a server certificate of the platform PKI for `espocrm-mcp`
+(`pki:`); the core issues it into `<config>/pki/espocrm/espocrm-mcp/` before the add-on
+starts and copies the CA to `personal-settings/module-ca/espocrm.pem`, which `me-web`
+trusts for this module alone. The tool server mounts the folder read-only, waits for the
+certificate at start and serves a renewed one when the file `generation` changes.
+
 ## Requests of a person
 
-The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
+A person sees and exports their own CRM records in Mein Bereich (above). The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
 only the user name, so the reserved action `person-export` cannot find the person yet: in
 0.1.0 it fails with a message, and `papaia-ctl person export` names the add-on as
 missing. Information and erasure for users, contacts and leads are done by the CRM
@@ -197,6 +237,11 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 - **Revocation list.** The tool server runs with `ESPOCRM_MCP_REVOCATIONS_DISABLED=true`:
   the core's revocation list is not mounted into add-ons yet, so a revoked session keeps
   working until its token expires (minutes).
+- **Personal-area contract version 1.** The declaration uses version 1, the one whose
+  inline https endpoint makes core 1.13 hand Mein Bereich the CA. Version 2 takes the
+  endpoint from an `exposes` entry of kind `me`, and that kind binds its audience to
+  persons: on `mcp-espocrm` it would lock out the service accounts. Erasure requests to
+  the module itself (`erasure_endpoint`) and per-category deletion come with version 2.
 - **Names register.** The names `mcp-espocrm`, `espocrm-user` and `espocrm-admin` must be in
   the papaia-kit names register the core's realm sync reads; until a kit release carries
   them, the realm sync refuses the entry.

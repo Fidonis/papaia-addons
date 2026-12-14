@@ -1277,7 +1277,9 @@ personal_settings:
   data:
     summary: /api/v1/me/data/summary
     export: /api/v1/me/data/export
-    erasure: request
+    # Business records of the company: no deletion on the person's request; they
+    # stay under the operator's retention rule (accounts: data.categories, users).
+    erasure: none
   groups: []
 
 # Operator actions (`papaia-ctl addon run espocrm <name>`), each a one-shot

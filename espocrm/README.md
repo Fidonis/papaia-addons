@@ -158,10 +158,11 @@ chain as its tools (ADR 0041, one checked door; details in the
 The person's records are those assigned to or created by them among accounts, contacts,
 opportunities, calls and tasks, and the posts they wrote (notes), as far as EspoCRM lets
 the person read them. The export holds at most 1000 records per category and 200 notes,
-8 MiB and 8 s in all; the summary answers within 1.8 s (Mein Bereich waits 2 s). Erasure
-is by request (`erasure: request`): the CRM keeps business records under the operator's
-retention rule, so Mein Bereich sends the person to the installation's data protection
-contact.
+8 MiB and 8 s in all; the summary answers within 1.8 s (Mein Bereich waits 2 s). There is
+no erasure here (`erasure: none`): the records are business records of the company, kept
+under the operator's retention rule, and a person cannot have them deleted on request.
+Mein Bereich says so and offers correction in the CRM only. The person's account is
+deactivated or deleted by the CRM administration (`data.categories`, users).
 
 **Who may call.** Mein Bereich exchanges the person's token for the audience `mcp-espocrm`,
 which needs the pairing `papaia-me` → `mcp-espocrm` with the effect `r` (installation,

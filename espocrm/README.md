@@ -95,6 +95,11 @@ The entry `espocrm.crm` (kind `mcp`, audience `mcp-espocrm`) is the file
 `volumes` and `storage`. The tool server reads the azp allow list the core writes to
 `security/addon-azp/mcp-espocrm/` (mounted as a folder, read-only).
 
+The entry `espocrm.tasks` (kind `rest`, the same audience and service) declares the task
+routes of the tool server for "Meine Aufgaben" (below). It lists `service` under `identity`
+like `espocrm.crm`: an entry for persons alone would make the whole audience person-only
+in the realm and lock out the service accounts; the routes themselves admit persons only.
+
 ## Events
 
 | EspoCRM | Event | Data |
@@ -177,6 +182,39 @@ reach the exchanged token once the realm sync maps the flat `roles` claim into t
 starts and copies the CA to `personal-settings/module-ca/espocrm.pem`, which `me-web`
 trusts for this module alone. The tool server mounts the folder read-only, waits for the
 certificate at start and serves a renewed one when the file `generation` changes.
+
+## Meine Aufgaben
+
+The open CRM tasks assigned to a person appear in "Meine Aufgaben", the list of tasks
+on the overview of Mein Bereich, next to the tasks of Flow, Data and Studio. The
+entry `espocrm.tasks` declares the tool server's routes `GET /api/v1/me/tasks`
+(`list_tasks`) and `GET /api/v1/me/tasks/summary` (`list_tasks_summary`) on its MCP port
+8000; papaia-kit's collector takes every installed entry that declares `list_tasks` as a
+task source (details in the
+[espocrm-mcp-rbac README](https://github.com/Fidonis/espocrm-mcp-rbac#meine-aufgaben)).
+
+What appears:
+
+- tasks (not calls or meetings) whose status is neither Completed nor Canceled (Not
+  Started, Started and Deferred are open), assigned to the person, as far as EspoCRM lets
+  the person read them;
+- per task its name, the due date (`dateEnd`, or the day of an all-day task), the name of
+  the record it belongs to (account, contact, ...) and the source "CRM"; nothing of its
+  description;
+- the count of open and overdue tasks in the overview's counter.
+
+A task opens the CRM's start page, not the task itself: EspoCRM addresses a record only
+by a URL fragment (`/#Task/view/<id>`), which the task format cannot carry. A task is
+done or changed in the CRM; the list follows on the next visit.
+
+**Who may call.** Mein Bereich reads the routes with the pairing `papaia-me` →
+`mcp-espocrm` with the effect `r` (installation, step 3), the same as for its personal
+area. The tool server admits the clients in its `TASK_CLIENTS` (`papaia-me` in this
+add-on's compose file), persons with a module role only. As the task contract requires,
+any other task client it admits (for example Studio's gateway, once Studio collects from
+add-ons) reads no other route of the audience; Mein Bereich keeps its personal area and
+the tool `describe_access`. A person without a module role or without an EspoCRM user
+gets no tasks and the hint that the CRM cannot be reached.
 
 ## Audit
 
@@ -285,6 +323,12 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
   the papaia-kit names register the core's realm sync reads; until a kit release carries
   them, the realm sync refuses the entry.
 - **Person requests** are manual (above).
+- **Meine Aufgaben** needs a tool server image with the task routes
+  ([Fidonis/espocrm-mcp-rbac#5](https://github.com/Fidonis/espocrm-mcp-rbac/issues/5)) and
+  a Mein Bereich built with a papaia-kit release that takes the task sources from the
+  catalog ([Fidonis/papaia-kit#109](https://github.com/Fidonis/papaia-kit/issues/109)).
+  Until both are in place the CRM's tasks do not appear. A task links to the CRM's start
+  page, not to the task (above).
 - **Audit delivery** needs a tool server image after `espocrm-mcp-rbac` 0.1.0
   ([Fidonis/espocrm-mcp-rbac#4](https://github.com/Fidonis/espocrm-mcp-rbac/pull/4)), which
   is not built yet, and a core that issues the certificate of `mcp-espocrm`

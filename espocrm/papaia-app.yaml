@@ -1226,6 +1226,62 @@ exposes:
         - {kind: database, location: espocrm-dbdata}
         - {kind: file, location: espocrm-data}
 
+  # The person's open CRM tasks for "Meine Aufgaben" (papaia-kit contract/tasks.md):
+  # the two task routes of the tool server, on the MCP port without /mcp. An entry
+  # of its own, because the kit's collector reads the routes on the entry's
+  # address; same audience and service as espocrm.crm. identity names service as
+  # espocrm.crm does: a person-only entry would make the whole audience
+  # person-only in the realm; the routes themselves refuse service accounts.
+  # Mein Bereich reads them after the pairing papaia-me -> mcp-espocrm (effect r),
+  # the same pairing as its personal area; the tool server answers its tasks to
+  # the clients in TASK_CLIENTS only, and gives a task client other than papaia-me
+  # no other route.
+  - id: espocrm.tasks
+    kind: rest
+    title: {de: "CRM", en: "CRM"}
+    description:
+      de: "Offene Aufgaben im CRM, die der angemeldeten Person zugewiesen sind, für Meine Aufgaben."
+      en: "Open CRM tasks assigned to the signed-in person, for My tasks."
+    address:
+      service: espocrm-mcp
+      port: 8000
+      scheme: http
+    audience: mcp-espocrm
+    identity: [person, service]
+    operations:
+      - name: list_tasks
+        version: 1
+        title: {de: "Meine Aufgaben", en: "My tasks"}
+        description:
+          de: "Offene Aufgaben (nicht erledigt oder abgebrochen), die der Person zugewiesen sind, im Format papaia.task-item/1."
+          en: "Open tasks (neither completed nor canceled) assigned to the person, in the format papaia.task-item/1."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: personal
+        rights_check: server
+      - name: list_tasks_summary
+        version: 1
+        title: {de: "Anzahl meiner Aufgaben", en: "Count of my tasks"}
+        description:
+          de: "Anzahl offener und überfälliger Aufgaben der Person und eine Kennung des Stands."
+          en: "Number of open and overdue tasks of the person and an id of the state."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks/summary
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+    requires:
+      addon_api: [23]
+
   # EspoCRM's own interface in the module switcher. visible_for_roles also puts
   # the module roles into the token scope of the platform's clients (realm sync),
   # so an exchanged token for mcp-espocrm (Mein Bereich, workplace, chat relay)
@@ -1317,7 +1373,7 @@ actions:
 install_notes:
   - "Give people the realm role espocrm-user or espocrm-admin; on sign-in EspoCRM puts them into the team CRM users or CRM admins, which carry the roles CRM user and CRM admin. An EspoCRM administrator is made in EspoCRM itself (README, Sign-in and rights)."
   - "For the chat: papaia-ctl addon chat allow espocrm. For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-espocrm --effects r (README, Catalog entry)."
-  - "For Mein Bereich (connections, overview, My data): papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r (README, Personal area)."
+  - "For Mein Bereich (connections, overview, My data, Meine Aufgaben): papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r (README, Personal area)."
   - "For CRM events to papaia Flow: install Flow, start the add-on again (the core renders ESPOCRM_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run espocrm events-setup (README, Events)."
   - "The tool server runs without the platform's revocation list in this release (ESPOCRM_MCP_REVOCATIONS_DISABLED=true); a revoked session keeps working until its token expires (README, Known limitations)."
 

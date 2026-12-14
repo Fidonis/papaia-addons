@@ -32,5 +32,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   calls, tasks) behind its check chain, on port 8443 with a server certificate
   of the platform PKI (`pki:`); erasure by request. Needs the pairing
   `papaia-me` → `mcp-espocrm` with the effect `r`.
+- **Meine Aufgaben**: the catalog entry `espocrm.tasks` (kind `rest`, audience
+  `mcp-espocrm`) declares the tool server's task routes `list_tasks` and
+  `list_tasks_summary` (`GET /api/v1/me/tasks`, `/summary`), so the open CRM
+  tasks assigned to a person appear in Mein Bereich's list of tasks; the tool
+  server admits `papaia-me` (`TASK_CLIENTS`). Uses the pairing `papaia-me` →
+  `mcp-espocrm` of the personal area; needs a tool server image with the task
+  routes and a Mein Bereich with papaia-kit's catalog-based task sources.
 - **System mail** through the platform relay `smtp-relay`.
 - Reserved action `person-export` as a documented stub that fails.

@@ -421,6 +421,9 @@ services:
       # The personal area: the PKI folder mounted below, its TLS port.
       ME_TLS_DIR: /run/papaia/tls
       ME_PORT: "8443"
+      # Clients that may read the task routes of "Meine Aufgaben" (README); any other
+      # task client named here would be refused every other route of the audience.
+      TASK_CLIENTS: papaia-me
       LOG_LEVEL: ${ESPOCRM_MCP_LOG_LEVEL:-INFO}
       # CA cert for the key set of the bundled Keycloak. Cleared to "" via
       # overrides/addons/ when auth_provider=external_oidc.

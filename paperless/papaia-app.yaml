@@ -242,8 +242,9 @@ env_prompts:
   # ── Paperless-ngx — HTTP protocol ────────────────────────────────────────
   PAPERLESS_HTTP_PROTOCOL:
     label: "HTTP protocol"
-    hint: "Set to https when PAPERLESS_PUBLIC_URL uses HTTPS, http otherwise"
+    hint: "Scheme of the sign-in redirects: https behind the platform's proxy (the default); http only without a TLS proxy"
     type: text
+    pattern: "^$|^(https|http)$"
 
   # ── Paperless-ngx — SSO / Login behaviour ─────────────────────────────────
   PAPERLESS_DISABLE_REGULAR_LOGIN:

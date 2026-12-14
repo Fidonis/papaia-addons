@@ -82,7 +82,9 @@ services:
       PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:       ${PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:-true}
       PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM: ${PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM:-groups}
       PAPERLESS_DISABLE_REGULAR_LOGIN:         ${PAPERLESS_DISABLE_REGULAR_LOGIN:-false}
-      PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL: ${PAPERLESS_HTTP_PROTOCOL:-http}
+      # The platform's proxy always serves PAPERLESS_PUBLIC_URL by https; with http
+      # Paperless builds an http sign-in redirect that Keycloak refuses.
+      PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL: ${PAPERLESS_HTTP_PROTOCOL:-https}
       # Reverse-proxy awareness (PAPERLESS_TRUSTED_PROXIES,
       # PAPERLESS_ALLAUTH_TRUSTED_PROXY_COUNT) is opt-in via .env — Paperless
       # parses the count with int(), so an empty value here would abort startup.

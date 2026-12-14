@@ -1106,9 +1106,20 @@ read documents with the rights of the person, approve the reading pairing
 papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r
 ```
 
+Mein Bereich ("Meine Anbindungen") asks the tool server for the person's rights
+with its own exchanged token; approve its reading pairing as well:
+
+```bash
+papaia-ctl pairing approve --client papaia-me --audience mcp-paperless --effects r
+```
+
+Without it the token exchange is refused and Mein Bereich cannot show the
+person's rights in the archive.
+
 The writing and deleting tools need the effects `w` and `d`, approved with the
 same command (`--effects rwd`); such a pairing waits until a second host account
 confirms it.
+(With `approvals.four_eyes` off, the requester confirms it; ADR 0042 of the core.)
 
 Data classes use the eight-class scale of papaia-kit. A general archive can hold
 health data (Art. 9 GDPR) and secrets entrusted to professions bound to

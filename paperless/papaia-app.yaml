@@ -1290,6 +1290,7 @@ install_notes:
   - "For document events to papaia Flow: install Flow, start the add-on again (the core renders PAPERLESS_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run paperless events-setup (README, Events)."
   - "For the tile in the module switcher: set DOCUMENTS_HOST in the add-on's .env to the https address of PAPERLESS_PUBLIC_URL, and give people the realm role paperless-member or paperless-admin (README, Catalog entry)."
   - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
+  - "For Mein Bereich (My connections): papaia-ctl pairing approve --client papaia-me --audience mcp-paperless --effects r (README, Catalog entry)."
   - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
 
 # Knowledge sources this add-on contributes to the knowledge-map profile

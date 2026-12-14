@@ -1047,6 +1047,7 @@ yet:
 | Workplace (`papaia-work`) | the same tools after a pairing (see [Catalog entry](#catalog-entry-exposes)) | effective after `papaia-ctl pairing approve`; writing and deleting need a second host account |
 | Knowledge map | the source `paperless.docs` | effective while the `knowledge-map` profile is on |
 | papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | address and secret rendered by the core while Flow is installed; the Paperless workflow after `events-setup` (see [Events](#events)) |
+| Module switcher | the tile `paperless.web` for holders of `paperless-member` or `paperless-admin` | effective once `DOCUMENTS_HOST` holds the https address of Paperless (see [Catalog entry](#catalog-entry-exposes)) |
 | Model gateway | Paperless' language-model features over `paperless-model-net` | off until `PAPERLESS_AI_ENABLED=true` (see [Language-model features](#language-model-features)) |
 | Manager | the health of every service (see [Health](#health)) | effective |
 | Audit | `papaia.audit/1` rows of every tool call of the MCP server, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows from a `paperless-mcp-rbac` release after 0.2.2 on; the others in the container logs only |
@@ -1072,6 +1073,17 @@ own description of the server.
 | Standard operations | `describe_access`, `check_access` |
 | Header identity | `header_identity: true`: Paperless takes the person from `X-Papaia-Remote-User`, so the core never publishes a port of the entry's service |
 | Output schemas | typed for every operation: the shapes the server builds itself (text, download, deletion, task id, rights) are closed; Paperless' own answers passed through (documents, pages of results, tags, correspondents, document types, metadata, notes) name their fields and stay open for fields a later Paperless adds |
+| Roles | `paperless-member` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server; Paperless' groups and permissions decide the rest |
+
+A second entry, `paperless.web` (kind `ui`), puts Paperless' own interface into the
+module switcher: the tile "Dokumente" opens `/` on the archive's address in a new tab,
+for holders of `paperless-member` or `paperless-admin`, and the target `document` opens
+`/documents/<id>/details`. The core names no host for this add-on (its proxy host comes
+from `PAPERLESS_PUBLIC_URL`), so the catalog reads the address from `DOCUMENTS_HOST`
+(host key `documents`) in the add-on's `.env`: set it to the https address of
+`PAPERLESS_PUBLIC_URL`. Without an https value the core cannot render the catalog and
+refuses the add-on's commands. Which tile a person sees decides nothing about rights:
+Paperless checks every request itself.
 
 The core generates from this entry what the add-on used to ship: the
 resource-server client `mcp-paperless`, the audience mapper

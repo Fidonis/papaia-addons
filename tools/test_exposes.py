@@ -397,6 +397,9 @@ class PaperlessTests(unittest.TestCase):
     def test_manifest_and_files_agree(self) -> None:
         self.assertEqual(components.check_addon(self.path), [])
 
+    def test_declares_the_tool_server_and_the_web_interface(self) -> None:
+        self.assertEqual(list(self.entries()), ["paperless.documents", "paperless.web"])
+
     def test_requires_generation_twenty_three(self) -> None:
         self.assertEqual(self.manifest["requires"]["addon_api"], [23])
         for entry in self.entries().values():
@@ -479,6 +482,15 @@ class PaperlessTests(unittest.TestCase):
         # init step is /run/papaia/audit/client in paperless-mcp.
         self.assertIn("paperless-mcp-audit-client:/audit-copy", init["volumes"])
         self.assertEqual(init["command"][1], "/audit-copy/client")
+
+    def test_web_interface_entry(self) -> None:
+        web = self.entries()["paperless.web"]
+        self.assertEqual(web["kind"], "ui")
+        self.assertEqual(web["identity"], ["person"])
+        (item,) = web["ui"]
+        self.assertEqual(item["host_key"], "documents")
+        self.assertEqual(item["visible_for_roles"], ["paperless-member", "paperless-admin"])
+        self.assertIn("DOCUMENTS_HOST", self.manifest["env_prompts"])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()
@@ -593,9 +605,10 @@ class PaperlessTests(unittest.TestCase):
         shapes = json.loads(schema.read_text(encoding="utf-8"))["oneOf"]
         self.assertEqual([s["type"] for s in shapes], ["array", "object"])
 
-    def test_declares_no_roles_or_service_accounts(self) -> None:
+    def test_declares_the_module_roles_and_no_service_accounts(self) -> None:
         entry = self.entry()
-        for key in ("roles", "service_accounts", "delegation", "downstream"):
+        self.assertEqual([r["name"] for r in entry["roles"]], ["paperless-member", "paperless-admin"])
+        for key in ("service_accounts", "delegation", "downstream"):
             self.assertNotIn(key, entry)
 
     def test_declares_document_added_with_ids_only(self) -> None:

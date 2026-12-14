@@ -30,7 +30,7 @@ scope = "service"
 reason = "Separately running CRM service, upstream code unmodified; the image build (espocrm/image/Dockerfile) names the upstream image by digest, so the corresponding source stays available from upstream, and the section 7(b) notice is kept."
 adr = "docs/development.md#licenses"
 expires = 2027-06-13
-approved_by = "pending (owner approval)"
+approved_by = "owner (Sebastian Wilhelm, 2026-12-14)"
 
 # The derived image of the espocrm add-on: EspoCRM plus the module OidcBearer
 # (espocrm-oidc-bearer, AGPL-3.0-or-later), whose source is its public
@@ -43,7 +43,7 @@ scope = "service"
 reason = "Separately running CRM service; combined work of EspoCRM and the module OidcBearer, both AGPL-3.0-or-later. The build recipe (espocrm/image) and the module repository (Fidonis/espocrm-oidc-bearer) are the corresponding source, offered to network users under AGPL section 13."
 adr = "docs/development.md#licenses"
 expires = 2027-06-13
-approved_by = "pending (owner approval)"
+approved_by = "owner (Sebastian Wilhelm, 2026-12-14)"
 
 # Dependency of papaia-kit 0.1.0 (CI tool set). Its metadata only carries the
 # classifier "BSD License"; LICENSE.txt in the wheel is the BSD 3-clause text.

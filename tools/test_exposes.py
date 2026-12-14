@@ -12,8 +12,8 @@ import exposes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The generation table of the core's ADDON_API file (papaia 1.13.0), rows 6 to 16
-# and 21 to 23.
+# The generation table of the core's ADDON_API file (papaia 1.13.0), rows 6 to 8,
+# 11 to 16 and 21 to 23.
 CORE_ADDON_API = """\
 # Generations (all additive, so `min` stays 1). Binding meaning; the same table
 # is ADDON_API_GENERATIONS in tools/lib/compat.py and in the contract snapshot.
@@ -23,6 +23,7 @@ CORE_ADDON_API = """\
 #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
 #      (ADR 0017, 0018)
 #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
+#   11  `pki:`, internal TLS under the `kritis` security profile (ADR 0019, 0022)
 #   12  add-on ingress `integration.nginx` (ADR 0023)
 #   13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
 #   14  reserved `actions` `erasure-replay` and `post-restore`, run by `restore` before the
@@ -351,7 +352,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 12, 13, 14, 15, 16, 21, 22, 23])
+        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -409,7 +410,7 @@ class PaperlessTests(unittest.TestCase):
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
         self.assertEqual(
-            sorted(exposes.generation_comments(self.text)), [6, 7, 12, 14, 15, 16, 21, 22, 23]
+            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23]
         )
 
     def test_every_operation_has_a_typed_output_schema(self) -> None:
@@ -452,11 +453,12 @@ class PaperlessTests(unittest.TestCase):
 
     def test_the_tool_server_delivers_audit_rows_to_the_core(self) -> None:
         self.assertIn("papaia-audit", self.manifest["networks"]["attach"])
-        # The audit certificate comes from the core's ingest CA, not the platform PKI.
-        self.assertNotIn("pki", self.manifest)
         compose = exposes.compose_file(self.path)
         mcp = compose["services"]["paperless-mcp"]
         env = mcp["environment"]
+        # The audit certificate comes from the core's ingest CA, never from the
+        # platform PKI folder, which serves the personal area only.
+        self.assertTrue(all("/run/papaia/tls" not in env[k] for k in env if k.startswith("AUDIT_")))
         # The settings of the kit's audit writer in paperless-mcp-rbac.
         self.assertEqual(env["AUDIT_WRITER"], "mcp-paperless")
         self.assertEqual(env["AUDIT_URL"], "https://papaia-audit:8443/v1/ingest")
@@ -482,6 +484,36 @@ class PaperlessTests(unittest.TestCase):
         # init step is /run/papaia/audit/client in paperless-mcp.
         self.assertIn("paperless-mcp-audit-client:/audit-copy", init["volumes"])
         self.assertEqual(init["command"][1], "/audit-copy/client")
+
+    def test_the_tool_server_serves_the_personal_area(self) -> None:
+        area = self.manifest["personal_settings"]
+        self.assertEqual((area["api"], area["module"], area["groups"]), (1, "paperless", []))
+        self.assertEqual(area["endpoint"], {
+            "service": "paperless-mcp",
+            "scheme": "https",
+            "port": 8443,
+            "base_path": "/api/v1/me/settings",
+            "audience": "mcp-paperless",
+        })
+        self.assertEqual(area["data"], {
+            "summary": "/api/v1/me/data/summary",
+            "export": "/api/v1/me/data/export",
+            "erasure": "none",
+        })
+        self.assertIn("me-web", self.manifest["networks"]["attach"])
+        # The server certificate of the platform PKI, for the image's account.
+        self.assertEqual(self.manifest["pki"], {"services": [
+            {"name": "paperless-mcp", "uid": 999, "server": {"dns": ["paperless-mcp"]}},
+        ]})
+        mcp = exposes.compose_file(self.path)["services"]["paperless-mcp"]
+        self.assertEqual(mcp["environment"]["ME_TLS_DIR"], "/run/papaia/tls")
+        self.assertEqual(mcp["environment"]["ME_PORT"], "8443")
+        (mount,) = [v for v in mcp["volumes"]
+                    if isinstance(v, dict) and v["target"] == "/run/papaia/tls"]
+        self.assertEqual(mount["source"], "${PAPAIA_CONFIG_DIR}/pki/paperless/paperless-mcp")
+        self.assertIs(mount["read_only"], True)
+        self.assertIs(mount["bind"]["create_host_path"], False)
+        self.assertIn("paperless-front", mcp["networks"])
 
     def test_web_interface_entry(self) -> None:
         web = self.entries()["paperless.web"]

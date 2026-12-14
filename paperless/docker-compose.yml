@@ -629,6 +629,15 @@ services:
   #  own secret, read from the paperless-gate-mcp volume. OIDC token
   #  validation reaches Keycloak at OIDC_ISSUER via extra_hosts.
   #
+  #  Port 8443: the personal area of Mein Bereich (manifest personal_settings)
+  #  over TLS, with the server certificate the platform PKI issues for this
+  #  service (manifest pki); the core hands me-web its CA, and papaia-ctl
+  #  attaches me-web to the front network. Same token check as the tools, for
+  #  persons and the client papaia-me only, one audit row per request with a
+  #  valid token.
+  #  paperless-mcp-rbac 0.2.2 ignores ME_TLS_DIR and serves no personal area;
+  #  a release after it reads it.
+  #
   #  Audit: one papaia.audit/1 row per tool call goes into the kit writer's
   #  outbox on the volume paperless-mcp-audit and is delivered to the core's
   #  papaia-audit, which papaia-ctl attaches to the front network
@@ -711,6 +720,9 @@ services:
       AUDIT_KEY_FILE:               /run/papaia/audit/client/client.key
       AUDIT_CA_FILE:                /run/papaia/audit/client/ca.crt
       AUDIT_OUTBOX_FILE:            /var/lib/paperless-mcp/audit/outbox.sqlite3
+      # The personal area: the PKI folder mounted below, its TLS port.
+      ME_TLS_DIR:                   /run/papaia/tls
+      ME_PORT:                      "8443"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -736,6 +748,15 @@ services:
       # this volume while papaia-audit holds rows of mcp-paperless.
       - paperless-mcp-audit:/var/lib/paperless-mcp
       - paperless-mcp-audit-client:/run/papaia/audit:ro
+      # Server certificate, key and CA of the platform PKI for this service
+      # (<config>/pki/<add-on>/<service>, owned by the image's uid 999).
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/pki/paperless/paperless-mcp
+        target: /run/papaia/tls
+        read_only: true
+        bind:
+          # Issued by the core before the add-on starts.
+          create_host_path: false
     networks:
       - papaia-paperless-net
       - paperless-front

@@ -12,8 +12,9 @@
 #                   80, reached through the proxy), the websocket service and
 #                   the tool server (MCP and the personal area); the core
 #                   attaches the proxy, the workplace's backend, Mein Bereich
-#                   (me-web), the mail relay and, once the operator allows the
-#                   add-on, the chat relay
+#                   (me-web), the mail relay, the audit store papaia-audit (the
+#                   tool server's audit delivery) and, once the operator allows
+#                   the add-on, the chat relay
 #   espocrm-api     internal: EspoCRM's API port 8080 and the tool server only;
 #                   the only place where X-Oidc-Token reaches EspoCRM
 #   espocrm-db      internal: EspoCRM's services and MariaDB
@@ -344,7 +345,52 @@ services:
   #  over TLS, with the server certificate the platform PKI issues for this
   #  service (manifest pki); the core hands me-web its CA. Same chain, for
   #  persons and the client papaia-me only, one audit row per request.
+  #
+  #  Audit: every row goes into the kit writer's outbox on the volume
+  #  espocrm-mcp-audit and is delivered to the core's papaia-audit, which
+  #  papaia-ctl attaches to the app network (networks.attach), over mutual TLS
+  #  as the source mcp-espocrm. The core issues that certificate to the add-on
+  #  serving the audience mcp-espocrm into infra/audit/clients/mcp-espocrm;
+  #  espocrm-mcp-audit-init copies it for the server's account. Without it the
+  #  server still starts and the rows wait in the outbox. espocrm-mcp-rbac
+  #  0.1.0 writes the copy only and ignores the outbox settings; a release
+  #  after it delivers.
   # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-mcp-audit-init:
+    image: ${ESPOCRM_MCP_IMAGE:-127.0.0.1:5000/unpublished/espocrm-mcp-rbac:0.1.0@sha256:501de95f78fa323909b16af99c8d76dcf2cb1ca34560924ed128f9dc26090b63}
+    entrypoint: ["/bin/sh", "/etc/espocrm-audit/prepare.sh"]
+    # 10001:10001 is the account of the espocrm-mcp-rbac image.
+    command: ["/audit-client", "/audit-copy/client", "/audit-state", "10001:10001"]
+    restart: "no"
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
+    healthcheck:
+      disable: true
+    volumes:
+      # The folder of this source only, never infra/audit/clients: that holds
+      # the keys of every other source. Created when missing, so an
+      # installation without the certificate still starts.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-espocrm
+        target: /audit-client
+        read_only: true
+        bind:
+          create_host_path: true
+      - espocrm-mcp-audit-client:/audit-copy
+      - espocrm-mcp-audit:/audit-state
+      - type: bind
+        source: ./audit
+        target: /etc/espocrm-audit
+        read_only: true
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: audit-init
+
   espocrm-mcp:
     image: ${ESPOCRM_MCP_IMAGE:-127.0.0.1:5000/unpublished/espocrm-mcp-rbac:0.1.0@sha256:501de95f78fa323909b16af99c8d76dcf2cb1ca34560924ed128f9dc26090b63}
     restart: unless-stopped
@@ -356,7 +402,16 @@ services:
       AZP_ALLOWLIST_DIR: /run/papaia/azp
       AUTHZ_REVOCATIONS_FILE: ${ESPOCRM_MCP_REVOCATIONS_FILE:-}
       AUTHZ_REVOCATIONS_DISABLED: ${ESPOCRM_MCP_REVOCATIONS_DISABLED:-false}
-      AUDIT_WRITER: espocrm/espocrm-mcp
+      # Audit rows of every request (the kit's FileAuditWriter): a copy on
+      # standard error and the outbox on espocrm-mcp-audit, delivered to
+      # papaia-audit with the client certificate of the source mcp-espocrm.
+      # papaia-audit takes only writers of the certificate's source, so the
+      # writer starts with mcp-espocrm/.
+      AUDIT_WRITER: mcp-espocrm/espocrm-mcp
+      AUDIT_SOURCE: mcp-espocrm
+      AUDIT_INGEST_URL: https://papaia-audit:8443/v1/ingest
+      AUDIT_CLIENT_DIR: /run/papaia/audit/client
+      AUDIT_OUTBOX_FILE: /var/lib/espocrm-mcp/audit/outbox.sqlite3
       ESPOCRM_URL: http://espocrm-api:8080
       ESPOCRM_PUBLIC_URL: ${CRM_HOST}
       ESPOCRM_TOKEN_HEADER: X-Oidc-Token
@@ -375,6 +430,8 @@ services:
     depends_on:
       espocrm:
         condition: service_healthy
+      espocrm-mcp-audit-init:
+        condition: service_completed_successfully
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=16m
@@ -403,6 +460,12 @@ services:
         bind:
           # Issued by the core before the add-on starts.
           create_host_path: false
+      # The server's state folder with the audit outbox (rows not yet
+      # acknowledged and the source_seq counter), and the copy of the audit
+      # client certificate that espocrm-mcp-audit-init makes. Never recreate
+      # this volume while papaia-audit holds rows of mcp-espocrm.
+      - espocrm-mcp-audit:/var/lib/espocrm-mcp
+      - espocrm-mcp-audit-client:/run/papaia/audit:ro
     healthcheck:
       test:
         - CMD
@@ -492,3 +555,8 @@ volumes:
   espocrm-custom:
   espocrm-client-custom:
   espocrm-bridge-state:
+  # The tool server's state folder /var/lib/espocrm-mcp with the audit outbox:
+  # rows not yet acknowledged and the source_seq counter.
+  espocrm-mcp-audit:
+  # The copy of the audit client certificate for the tool server's account.
+  espocrm-mcp-audit-client:

@@ -83,11 +83,12 @@ networks:
   # workplace's backend reaches the tool server; Mein Bereich (me-web) calls
   # its describe_access for the page "Meine Anbindungen" and its personal-area
   # port (personal_settings below, generation 8); EspoCRM sends system mail
-  # through the relay. The chat reaches the tool
+  # through the relay; papaia-audit takes the tool server's audit rows over
+  # mutual TLS (generation 7). The chat reaches the tool
   # server only through the core chat relay, which the core puts on this
   # network after `papaia-ctl addon chat allow espocrm`; librechat is never
   # attached.
-  attach: [nginx-proxy-manager, papaia-work-bff, me-web, smtp-relay]
+  attach: [nginx-proxy-manager, papaia-work-bff, me-web, smtp-relay, papaia-audit]
   # The event relay docks onto papaia Flow's module network while Flow is
   # installed and offers it (generation 22); without Flow nothing is joined.
   join_addons:
@@ -1165,6 +1166,16 @@ exposes:
         reason:
           de: "Zuordnung Verkaufschance zu Firma (nur Kennungen) für opportunity.won; events-setup baut sie aus dem CRM neu auf."
           en: "Opportunity-to-account map (ids only) for opportunity.won; events-setup rebuilds it from the CRM."
+      # The tool server's state folder: audit rows not yet acknowledged and the
+      # source_seq counter of mcp-espocrm. Never restore an older state while
+      # papaia-audit holds rows of that source.
+      - name: espocrm-mcp-audit
+        backup: include
+      - name: espocrm-mcp-audit-client
+        backup: exclude
+        reason:
+          de: "Kopie des Audit-Zertifikats des Werkzeugservers; wird bei jedem Start aus der Konfiguration des Kerns neu angelegt."
+          en: "Copy of the tool server's audit certificate; made again from the core's configuration on every start."
     # Made by hand in 0.1.0 (README, Exit): database dump and volumes with an
     # index.json the schema describes.
     export:

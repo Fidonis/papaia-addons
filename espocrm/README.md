@@ -24,11 +24,13 @@ shows each person the CRM records they are assigned to or created, through the s
 | `espocrm-daemon` | EspoCRM's scheduled jobs, among them the webhook queue |
 | `espocrm-websocket` | Live updates in the browser (profile `websocket`, on by default; host key `crm-ws`) |
 | `espocrm-db` | MariaDB 11.8 |
+| `espocrm-mcp-audit-init` | One-off before `espocrm-mcp`, no network: hands the state folder with the audit outbox and a copy of the audit client certificate to the tool server's account (see [Audit](#audit)) |
 | `espocrm-mcp` | The tool server (MCP on port 8000, the personal area for Mein Bereich on port 8443 with TLS of the platform PKI): read-only root file system, all capabilities dropped, no EspoCRM credential of its own |
 | `espocrm-bridge` | The signing event relay ([`bridge/`](bridge/)): EspoCRM webhook → CloudEvent |
 
 Networks: the app network `<project>-espocrm-net` (proxy, workplace backend, Mein Bereich,
-mail relay; the chat relay after `papaia-ctl addon chat allow espocrm`), and three internal ones:
+mail relay, the core's audit store `papaia-audit`; the chat relay after `papaia-ctl addon
+chat allow espocrm`), and three internal ones:
 `espocrm-api` (EspoCRM's API port and the tool server only), `espocrm-db` and
 `espocrm-events` (webhooks to the relay). No service publishes a host port. LibreChat is
 never attached; the chat reaches the tool server through the core's chat relay.
@@ -175,6 +177,38 @@ starts and copies the CA to `personal-settings/module-ca/espocrm.pem`, which `me
 trusts for this module alone. The tool server mounts the folder read-only, waits for the
 certificate at start and serves a renewed one when the file `generation` changes.
 
+## Audit
+
+The tool server writes one `papaia.audit/1` row per request (tools and the personal area)
+with the kit's audit writer and delivers it to the core's audit store `papaia-audit` as
+the audit source `mcp-espocrm`, named after the audience it serves (core: docs/audit.md,
+"MCP servers of add-ons"). Every row also goes to the container log as one JSON line
+(`AUDIT_FILE` unset). `espocrm-mcp-rbac` 0.1.0, the release the add-on pins, writes the
+log copy only and ignores the outbox settings; the release after it
+([Fidonis/espocrm-mcp-rbac#4](https://github.com/Fidonis/espocrm-mcp-rbac/pull/4)) delivers.
+
+| Part | What it does |
+|---|---|
+| Certificate | The core issues the client certificate of `mcp-espocrm` from its ingest CA to the one active add-on that serves the audience `mcp-espocrm`, into `$PAPAIA_CONFIG_DIR/infra/audit/clients/mcp-espocrm/`, at `addon install`, `addon start` and `start`, and takes it back at `addon remove`. It is not the certificate of the platform PKI (`pki:`): `papaia-audit` accepts only its own ingest CA. `papaia-ctl audit cert mcp-espocrm` replaces it; the tool server takes the new one after the next `addon start`. Core 1.13 does not know the source `mcp-espocrm` yet ([Fidonis/papaia#729](https://github.com/Fidonis/papaia/issues/729)) |
+| `espocrm-mcp-audit-init` | Runs before `espocrm-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the tool server's account (uid 10001) into the volume `espocrm-mcp-audit-client`, all three or none, and hands the state folder to that account. Without a usable certificate it removes the old copy and exits 0 |
+| Outbox | `espocrm-mcp-audit` at `/var/lib/espocrm-mcp`, the tool server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/espocrm-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
+| Delivery | `AUDIT_INGEST_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with the copy in `AUDIT_CLIENT_DIR=/run/papaia/audit/client` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_SOURCE=mcp-espocrm`, `AUDIT_WRITER=mcp-espocrm/espocrm-mcp` (`papaia-audit` takes only writers of the certificate's source). `papaia-audit` is reached on the app network `${PAPAIA_PROJECT:-papaia}-espocrm-net`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-espocrm` |
+
+The tool server loads the certificate when it sends, not at start: without one it starts
+all the same, keeps the rows in the outbox and delivers them once the core issued the
+certificate and the next `addon start` copied it. A missing outbox setting, an unusable
+outbox or a writer of another source turns delivery off with one warning in the log; the
+rows then reach the log copy only.
+
+> **Keep the outbox volume.** `espocrm-mcp-audit` must survive every update of the add-on
+> and of `espocrm-mcp-rbac`. Never remove or recreate it, and never restore it from an
+> older backup, while `papaia-audit` holds rows of `mcp-espocrm`: the writer would start
+> again at `source_seq` 1 or at an older number, and `papaia-audit` takes a `source_seq` it
+> already stored as a repeated delivery, so the new rows would be acknowledged and lost.
+> Never delete rows from the outbox by hand either; the ingest refuses the gap.
+
+Check what arrived with `papaia-ctl audit verify --source=mcp-espocrm`.
+
 ## Requests of a person
 
 A person sees and exports their own CRM records in Mein Bereich (above). The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
@@ -187,8 +221,12 @@ not declared.
 ## Personal data and backup
 
 The volumes `espocrm-dbdata`, `espocrm-data` (attachments, logs, configuration with
-secrets), `espocrm-custom` and `espocrm-client-custom` are backup items. The relay's map
-`espocrm-bridge-state` is not; `events-setup` rebuilds it.
+secrets), `espocrm-custom` and `espocrm-client-custom` are backup items, and so is the tool
+server's audit outbox `espocrm-mcp-audit` (never restore an older state of it while
+`papaia-audit` holds rows of `mcp-espocrm`, see [Audit](#audit)). The relay's map
+`espocrm-bridge-state` is not; `events-setup` rebuilds it. Nor is
+`espocrm-mcp-audit-client`, the copy of the audit client certificate, made again on every
+start.
 
 ## Exit
 
@@ -246,6 +284,11 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
   the papaia-kit names register the core's realm sync reads; until a kit release carries
   them, the realm sync refuses the entry.
 - **Person requests** are manual (above).
+- **Audit delivery** needs a tool server image after `espocrm-mcp-rbac` 0.1.0
+  ([Fidonis/espocrm-mcp-rbac#4](https://github.com/Fidonis/espocrm-mcp-rbac/pull/4)), which
+  is not built yet, and a core that issues the certificate of `mcp-espocrm`
+  ([Fidonis/papaia#729](https://github.com/Fidonis/papaia/issues/729)). Until then the rows
+  reach the container log only (see [Audit](#audit)).
 - **Opportunity won** needs the account map: an opportunity created before `events-setup`
   ran and won before the next `events-setup` is reported only when the relay knows its
   account; otherwise it is logged as `unresolved`.

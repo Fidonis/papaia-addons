@@ -1093,8 +1093,9 @@ exposes:
         reason:
           de: "Geheimnis des MCP-Servers für den Torwächter; fehlt es, erzeugt der Torwächter beim Start ein neues."
           en: "The MCP server's secret for the gate; when it is missing, the gate generates a new one on start."
-      # Audit rows not yet delivered and the sequence counter of the source
-      # mcp-paperless.
+      # The MCP server's state folder: audit rows not yet acknowledged and the
+      # source_seq counter of mcp-paperless. Never restore an older state while
+      # papaia-audit holds rows of that source.
       - name: paperless-mcp-audit
         backup: include
       - name: paperless-mcp-audit-client

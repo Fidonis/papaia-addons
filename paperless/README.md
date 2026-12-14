@@ -33,7 +33,7 @@ AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperles
 | `paperless-bridge-actions` | none, one-off (profile `actions`) | The add-on's maintenance actions, such as `events-setup` |
 | `paperless-bridge-lifecycle` | none, one-off (profile `actions`) | The reserved actions of `papaia-ctl person` (see [Requests of a person](#requests-of-a-person)) |
 | `paperless-bridge` | none | Signs and relays `document.added` to the receiver the core renders; sends nothing without one (see [Events](#events)) |
-| `paperless-mcp-audit-init` | none, one-off before `paperless-mcp` | Hands the outbox folder and a copy of the audit client certificate to the MCP server's account (see [Audit](#audit)) |
+| `paperless-mcp-audit-init` | none, one-off before `paperless-mcp` | Hands the state folder with the audit outbox and a copy of the audit client certificate to the MCP server's account (see [Audit](#audit)) |
 | `paperless-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat and papaia-work |
 | `paperless-broker` | internal | Valkey task broker |
 | `paperless-db` | internal | PostgreSQL database |
@@ -621,18 +621,27 @@ capability that changed").
 
 ## Audit
 
-The MCP server writes one `papaia.audit/1` row per call of a write or delete tool and
-delivers it to the core's audit store `papaia-audit` as the audit source
+The MCP server writes one `papaia.audit/1` row per tool call with the kit's audit writer
+and delivers it to the core's audit store `papaia-audit` as the audit source
 `mcp-paperless`, named after the audience it serves (core: docs/audit.md, "MCP servers
-of add-ons"). `paperless-mcp-rbac` 0.2.2, the release the add-on pins, writes no rows
+of add-ons"). Every row also goes to the container log as one JSON line
+(`AUDIT_STDERR`). `paperless-mcp-rbac` 0.2.2, the release the add-on pins, writes no rows
 and ignores the settings below; a later release reads them.
 
 | Part | What it does |
 |---|---|
 | Certificate | The core issues the client certificate of `mcp-paperless` from its ingest CA to the one active add-on that serves the audience `mcp-paperless`, into `$PAPAIA_CONFIG_DIR/infra/audit/clients/mcp-paperless/`, at `addon install`, `addon start` and `start`, and takes it back at `addon remove`. It is not a certificate of the platform PKI (`pki:`): `papaia-audit` accepts only its own ingest CA. `papaia-ctl audit cert mcp-paperless` replaces it; the server takes the new one at the next `addon start` |
-| `paperless-mcp-audit-init` | Runs before `paperless-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the server's account (uid 999) into the volume `paperless-mcp-audit-client`, all three or none, and hands the outbox folder to that account. Without a usable certificate it removes the old copy and exits 0: the server starts and its rows wait |
-| Outbox | `paperless-mcp-audit` at `/var/lib/paperless-mcp/audit`: the rows not yet delivered and the source's sequence counter. Included in the backup |
-| Delivery | `AUDIT_SINK=papaia` to `https://papaia-audit:8443/v1/ingest` over mutual TLS with the copy at `/run/papaia/audit/client`. `papaia-audit` is reached on the front network `${PAPAIA_PROJECT:-papaia}-paperless-front`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-paperless` |
+| `paperless-mcp-audit-init` | Runs before `paperless-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the server's account (uid 999) into the volume `paperless-mcp-audit-client`, all three or none, and hands the state folder to that account. Without a usable certificate it removes the old copy and exits 0; `paperless-mcp` then refuses to start (an unusable certificate, key, CA or outbox stops its start while `AUDIT_URL` is set) until the core issued the certificate |
+| Outbox | `paperless-mcp-audit` at `/var/lib/paperless-mcp`, the server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/paperless-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
+| Delivery | `AUDIT_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with `AUDIT_CERT_FILE`, `AUDIT_KEY_FILE` and `AUDIT_CA_FILE` in the copy at `/run/papaia/audit/client/` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_WRITER=mcp-paperless`. `papaia-audit` is reached on the front network `${PAPAIA_PROJECT:-papaia}-paperless-front`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-paperless` |
+
+> **Keep the outbox volume.** `paperless-mcp-audit` must survive every update of the
+> add-on and of `paperless-mcp-rbac`. Never remove or recreate it, and never restore it
+> from an older backup, while `papaia-audit` holds rows of `mcp-paperless`: the writer
+> would start again at `source_seq` 1 or at an older number, and `papaia-audit` takes a
+> `source_seq` it already stored as a repeated delivery, so the new rows would be
+> acknowledged and lost. Never delete rows from the outbox by hand either; the ingest
+> refuses the gap.
 
 Check what arrived with `papaia-ctl audit verify --source=mcp-paperless`.
 
@@ -1040,7 +1049,7 @@ yet:
 | papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | address and secret rendered by the core while Flow is installed; the Paperless workflow after `events-setup` (see [Events](#events)) |
 | Model gateway | Paperless' language-model features over `paperless-model-net` | off until `PAPERLESS_AI_ENABLED=true` (see [Language-model features](#language-model-features)) |
 | Manager | the health of every service (see [Health](#health)) | effective |
-| Audit | `papaia.audit/1` rows of the MCP server's write and delete calls, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows from a `paperless-mcp-rbac` release after 0.2.2 on; the others in the container logs only |
+| Audit | `papaia.audit/1` rows of every tool call of the MCP server, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows from a `paperless-mcp-rbac` release after 0.2.2 on; the others in the container logs only |
 | Requests of a person | `person-export`, `transfer-ownership`, `person-erase`, `erasure-replay` | effective (see [Requests of a person](#requests-of-a-person)) |
 | Personal area | no `me` entry: no tile, no "My connections" or "My data" for Paperless | not part of this version |
 | Assist | deep links into Paperless | not part of this version |
@@ -1110,7 +1119,7 @@ a model that is cleared only up to a lower class cannot call these operations.
 | `paperless-pgdata` (database) | included |
 | `paperless-valkeydata` (task queue of the broker) | excluded, rebuilt on start |
 | `paperless-gate-mcp` (the MCP server's secret for the gate) | excluded, made again by the gate |
-| `paperless-mcp-audit` (the MCP server's audit outbox and its sequence counter) | included |
+| `paperless-mcp-audit` (the MCP server's audit outbox and its `source_seq` counter; never restore an older state while `papaia-audit` holds rows of `mcp-paperless`, see [Audit](#audit)) | included |
 | `paperless-mcp-audit-client` (copy of the audit client certificate) | excluded, copied again on every start |
 
 The documents themselves live in the bind mounts `MEDIA_DIRECTORY`,

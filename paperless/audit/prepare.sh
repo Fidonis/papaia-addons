@@ -2,8 +2,10 @@
 # Prepares the audit delivery of paperless-mcp on every start of the add-on
 # (service paperless-mcp-audit-init).
 #
-# 1. The outbox folder: paperless-mcp writes its papaia.audit/1 rows and their
-#    counter there. A fresh volume belongs to root; the folder is handed to the
+# 1. The state folder (/var/lib/paperless-mcp in paperless-mcp): the kit's
+#    audit writer keeps its outbox there (audit/outbox.sqlite3, rows not yet
+#    acknowledged and the source_seq counter) and creates the audit folder
+#    itself. A fresh volume belongs to root; the folder is handed to the
 #    account paperless-mcp runs as, mode 0700. Its content is never touched.
 # 2. The client certificate of the audit source mcp-paperless: the core writes
 #    client.crt, client.key (mode 0600) and ca.crt, its ingest CA, into its
@@ -16,10 +18,11 @@
 #    longer counts at papaia-audit. The set is staged in a folder of its own and
 #    renamed into place, so a running server never reads half of it.
 #
-# The step never stops the start: without the certificate the tool server
-# works and its audit rows wait in the outbox.
+# The step itself never stops the start. Without the certificate it leaves no
+# copy, and paperless-mcp, which has AUDIT_URL set, refuses to start until
+# the core issued one (papaia-ctl audit cert mcp-paperless).
 #
-# Usage: prepare.sh <source folder> <target folder> <outbox folder> <uid:gid>
+# Usage: prepare.sh <source folder> <target folder> <state folder> <uid:gid>
 set -eu
 
 copy_client() { # source target owner
@@ -42,12 +45,12 @@ copy_client() { # source target owner
 }
 
 if [ "$#" -ne 4 ]; then
-    echo "usage: prepare.sh <source folder> <target folder> <outbox folder> <uid:gid>" >&2
+    echo "usage: prepare.sh <source folder> <target folder> <state folder> <uid:gid>" >&2
     exit 2
 fi
 
 if [ -L "$3" ] || [ ! -d "$3" ]; then
-    echo "paperless audit: the outbox folder $3 is missing or a link" >&2
+    echo "paperless audit: the state folder $3 is missing or a link" >&2
     exit 1
 fi
 # chmod needs the owner (no FOWNER here): take the folder back, set the mode,
@@ -59,6 +62,6 @@ chown "$4" "$3"
 if copy_client "$1" "$2" "$4"; then
     echo "paperless audit: the audit client certificate of mcp-paperless is ready for paperless-mcp"
 else
-    echo "paperless audit: no usable audit client certificate of mcp-paperless; the audit rows" \
-        "wait in the outbox (papaia-ctl audit cert mcp-paperless)" >&2
+    echo "paperless audit: no usable audit client certificate of mcp-paperless; paperless-mcp" \
+        "does not start without it (papaia-ctl audit cert mcp-paperless)" >&2
 fi

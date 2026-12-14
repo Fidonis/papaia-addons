@@ -454,10 +454,18 @@ class PaperlessTests(unittest.TestCase):
         compose = exposes.compose_file(self.path)
         mcp = compose["services"]["paperless-mcp"]
         env = mcp["environment"]
-        self.assertEqual(env["AUDIT_SINK"], "papaia")
-        self.assertEqual(env["AUDIT_SOURCE"], "mcp-paperless")
-        self.assertEqual(env["AUDIT_INGEST_URL"], "https://papaia-audit:8443/v1/ingest")
-        self.assertIn("paperless-mcp-audit:/var/lib/paperless-mcp/audit", mcp["volumes"])
+        # The settings of the kit's audit writer in paperless-mcp-rbac.
+        self.assertEqual(env["AUDIT_WRITER"], "mcp-paperless")
+        self.assertEqual(env["AUDIT_URL"], "https://papaia-audit:8443/v1/ingest")
+        self.assertEqual(env["AUDIT_OUTBOX_FILE"], "/var/lib/paperless-mcp/audit/outbox.sqlite3")
+        for key, name in (("AUDIT_CERT_FILE", "client.crt"), ("AUDIT_KEY_FILE", "client.key"),
+                          ("AUDIT_CA_FILE", "ca.crt")):
+            self.assertEqual(env[key], f"/run/papaia/audit/client/{name}", key)
+        for old in ("AUDIT_SINK", "AUDIT_SOURCE", "AUDIT_OUTBOX", "AUDIT_INGEST_URL",
+                    "AUDIT_CLIENT_DIR"):
+            self.assertNotIn(old, env)
+        # The volume holds the whole state folder the image prepares.
+        self.assertIn("paperless-mcp-audit:/var/lib/paperless-mcp", mcp["volumes"])
         self.assertIn("paperless-mcp-audit-client:/run/papaia/audit:ro", mcp["volumes"])
         self.assertEqual(mcp["depends_on"]["paperless-mcp-audit-init"]["condition"],
                          "service_completed_successfully")
@@ -467,6 +475,10 @@ class PaperlessTests(unittest.TestCase):
         self.assertIn("${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-paperless", sources)
         self.assertEqual(init["network_mode"], "none")
         self.assertEqual(init["cap_add"], ["CHOWN", "DAC_OVERRIDE"])
+        # The copy lands where AUDIT_*_FILE point: /audit-copy/client in the
+        # init step is /run/papaia/audit/client in paperless-mcp.
+        self.assertIn("paperless-mcp-audit-client:/audit-copy", init["volumes"])
+        self.assertEqual(init["command"][1], "/audit-copy/client")
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()

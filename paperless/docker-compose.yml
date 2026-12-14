@@ -627,7 +627,7 @@ services:
   #  own secret, read from the paperless-gate-mcp volume. OIDC token
   #  validation reaches Keycloak at OIDC_ISSUER via extra_hosts.
   #
-  #  Audit: one papaia.audit/1 row per write or delete call goes into the
+  #  Audit: one papaia.audit/1 row per tool call goes into the kit writer's
   #  outbox on the volume paperless-mcp-audit and is delivered to the core's
   #  papaia-audit, which papaia-ctl attaches to the front network
   #  (networks.attach), over mutual TLS as the source mcp-paperless. The core
@@ -640,7 +640,7 @@ services:
     image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
     entrypoint: ["/bin/sh", "/etc/paperless-audit/prepare.sh"]
     # 999:999 is the account of the paperless-mcp-rbac image.
-    command: ["/audit-client", "/audit-copy/client", "/audit-outbox", "999:999"]
+    command: ["/audit-client", "/audit-copy/client", "/audit-state", "999:999"]
     restart: "no"
     user: "0:0"
     read_only: true
@@ -662,7 +662,7 @@ services:
         bind:
           create_host_path: true
       - paperless-mcp-audit-client:/audit-copy
-      - paperless-mcp-audit:/audit-outbox
+      - paperless-mcp-audit:/audit-state
       - type: bind
         source: ./audit
         target: /etc/paperless-audit
@@ -697,15 +697,18 @@ services:
       # CA cert for httpx/ssl — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       SSL_CERT_FILE:                /certs/local-ca.crt
-      # Audit rows of write and delete calls (paperless-mcp-rbac after 0.2.2):
-      # the outbox on paperless-mcp-audit, delivered to papaia-audit with the
-      # client certificate of the source mcp-paperless. Without the
-      # certificate the server starts and the rows wait in the outbox.
-      AUDIT_SINK:                   papaia
-      AUDIT_SOURCE:                 mcp-paperless
-      AUDIT_OUTBOX:                 /var/lib/paperless-mcp/audit/outbox.jsonl
-      AUDIT_INGEST_URL:             https://papaia-audit:8443/v1/ingest
-      AUDIT_CLIENT_DIR:             /run/papaia/audit/client
+      # Audit rows of every tool call (paperless-mcp-rbac after 0.2.2, the
+      # kit's FileAuditWriter): a copy on standard error and the outbox on
+      # paperless-mcp-audit, delivered to papaia-audit with the client
+      # certificate of the source mcp-paperless. With AUDIT_URL set, a missing
+      # or unusable certificate stops the server's start.
+      AUDIT_WRITER:                 mcp-paperless
+      AUDIT_STDERR:                 "true"
+      AUDIT_URL:                    https://papaia-audit:8443/v1/ingest
+      AUDIT_CERT_FILE:              /run/papaia/audit/client/client.crt
+      AUDIT_KEY_FILE:               /run/papaia/audit/client/client.key
+      AUDIT_CA_FILE:                /run/papaia/audit/client/ca.crt
+      AUDIT_OUTBOX_FILE:            /var/lib/paperless-mcp/audit/outbox.sqlite3
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -725,9 +728,11 @@ services:
         source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
         target: /etc/papaia/retention.yaml
         read_only: true
-      # The outbox (rows and counter) and the copy of the audit client
-      # certificate that paperless-mcp-audit-init makes.
-      - paperless-mcp-audit:/var/lib/paperless-mcp/audit
+      # The server's state folder with the audit outbox (rows not yet
+      # acknowledged and the source_seq counter), and the copy of the audit
+      # client certificate that paperless-mcp-audit-init makes. Never recreate
+      # this volume while papaia-audit holds rows of mcp-paperless.
+      - paperless-mcp-audit:/var/lib/paperless-mcp
       - paperless-mcp-audit-client:/run/papaia/audit:ro
     networks:
       - papaia-paperless-net
@@ -939,7 +944,8 @@ volumes:
   paperless-valkeydata:
   # The MCP server's gate secret, written by paperless-gate.
   paperless-gate-mcp:
-  # The MCP server's audit outbox: rows not yet delivered and the counter.
+  # The MCP server's state folder /var/lib/paperless-mcp with the audit
+  # outbox: rows not yet acknowledged and the source_seq counter.
   paperless-mcp-audit:
   # The copy of the audit client certificate for the MCP server's account.
   paperless-mcp-audit-client:

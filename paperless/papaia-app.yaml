@@ -370,6 +370,12 @@ integration:
   keycloak:
     clients:
       - integration/infra/keycloak/paperless.json
+    # Created by `start` with the secret and the root URL from the .env, so the
+    # bundled Keycloak needs no manual import and no copied secret.
+    client_secrets:
+      integration/infra/keycloak/paperless.json:
+        secret_env: KC_PAPERLESS_CLIENT_SECRET
+        root_url_env: PAPERLESS_PUBLIC_URL
   nginx: integration/infra/nginx/paperless.conf
 
 # Event deliveries (generation 23): the core renders the receiver's address

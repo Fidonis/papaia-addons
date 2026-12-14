@@ -128,13 +128,16 @@ In the Keycloak admin UI, create two clients in the `papaia` realm:
 **Client `paperless`** (confidential, standard flow):
 - Client ID: `paperless`
 - Client secret: value of `KC_PAPERLESS_CLIENT_SECRET`
-- Redirect URIs: `<PAPERLESS_PUBLIC_URL>/*`
+- Root URL: `PAPERLESS_PUBLIC_URL`; redirect URI: `/accounts/oidc/keycloak/login/callback/`
 - Valid post logout redirect URIs: `+` (the same as the redirect URIs). Paperless signs
   out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`; without this entry Keycloak
   answers `invalid_redirect_uri` and sign-out ends on an error page.
 - Protocol mapper: realm roles → `groups` claim (see `integration/infra/keycloak/paperless.json`)
 
-The client file is imported once, at `addon install`. An installation from before this
+With the bundled Keycloak, `papaia-ctl addon start` creates this client itself, with a
+secret it generates into `KC_PAPERLESS_CLIENT_SECRET` and the root URL of
+`PAPERLESS_PUBLIC_URL` (`integration.keycloak.client_secrets`); import it by hand only with
+an external identity provider. The client file is imported once, at `addon install`. An installation from before this
 entry keeps its client: add `+` under *Clients → paperless → Settings → Logout settings →
 Valid post logout redirect URIs* in the Keycloak admin console, or with the admin CLI
 (`kcadm.sh update clients/<id> -r papaia -s 'attributes."post.logout.redirect.uris"=+'`).
@@ -351,7 +354,7 @@ client file nor runs the realm sync. Create by hand in the identity provider wha
 
 | What | Settings |
 |---|---|
-| Client `paperless` | confidential, authorization code flow; secret = `KC_PAPERLESS_CLIENT_SECRET` in the add-on's `.env`; redirect URIs `<PAPERLESS_PUBLIC_URL>/*`; post-logout redirect URI `<PAPERLESS_PUBLIC_URL>` (Paperless signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`) |
+| Client `paperless` | confidential, authorization code flow; secret = `KC_PAPERLESS_CLIENT_SECRET` in the add-on's `.env`; root URL `PAPERLESS_PUBLIC_URL`, redirect URI `/accounts/oidc/keycloak/login/callback/`; post-logout redirect URI `<PAPERLESS_PUBLIC_URL>` (Paperless signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`) |
 | Claim `groups` on the `paperless` client | the person's roles under the names of the Paperless groups (`PAPERLESS_BOOTSTRAP_GROUPS`) |
 | Client `mcp-paperless` | resource server only: no flow, no redirect URI, no service account |
 | Audience on the chat's client (`librechat`) | `mcp-paperless` in the access token, not in the ID token |

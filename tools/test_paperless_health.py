@@ -38,7 +38,8 @@ def compose() -> dict:
 
 
 def one_shot(body: dict) -> bool:
-    return "actions" in (body.get("profiles") or [])
+    """A one-off: run by an action (profile `actions`) or once before a service starts."""
+    return "actions" in (body.get("profiles") or []) or body.get("restart") == "no"
 
 
 def probe_text(body: dict) -> str:

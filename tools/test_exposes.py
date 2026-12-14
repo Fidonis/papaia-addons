@@ -12,8 +12,8 @@ import exposes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The generation table of the core's ADDON_API file (papaia 1.11.0), rows 6 to 12
-# and 21.
+# The generation table of the core's ADDON_API file (papaia 1.13.0), rows 6 to 16
+# and 21 to 23.
 CORE_ADDON_API = """\
 # Generations (all additive, so `min` stays 1). Binding meaning; the same table
 # is ADDON_API_GENERATIONS in tools/lib/compat.py and in the contract snapshot.
@@ -35,7 +35,13 @@ CORE_ADDON_API = """\
 #      it brings for the chat (its network, tool server entry, chat content and
 #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
 #      (profile `work`, the workplace) attachable
-current=21
+#   22  optional docking: `networks.join_addons[].optional` joins the network an add-on
+#      offers only while that add-on is installed, active and offering it; the target
+#      needs no `requires.addons` entry, and its absence is no warning
+#   23  event signing secrets: `events.send` and `events.receive`; the core keeps one
+#      secret per provider entry and receiver (`security/events/<entry>/<consumer>/`)
+#      and renders it with the receiver's address into both bundles
+current=23
 min=1
 """
 
@@ -345,7 +351,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 12, 13, 14, 15, 16, 21])
+        self.assertEqual(sorted(table), [6, 7, 8, 12, 13, 14, 15, 16, 21, 22, 23])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -380,23 +386,87 @@ class PaperlessTests(unittest.TestCase):
         self.manifest = components.load_manifest(self.path)
         self.text = (self.path / components.MANIFEST).read_text(encoding="utf-8")
 
-    def entry(self) -> dict:
+    def entries(self) -> dict:
         entries = self.manifest.get("exposes")
         self.assertIsInstance(entries, list)
-        self.assertEqual(len(entries), 1)
-        return entries[0]
+        return {e["id"]: e for e in entries}
+
+    def entry(self) -> dict:
+        return self.entries()["paperless.documents"]
 
     def test_manifest_and_files_agree(self) -> None:
         self.assertEqual(components.check_addon(self.path), [])
 
-    def test_requires_generation_twenty_one(self) -> None:
-        self.assertEqual(self.manifest["requires"]["addon_api"], [21])
-        self.assertEqual(self.entry()["requires"]["addon_api"], [21])
-        self.assertEqual(self.manifest["papaia_compat"], ">=1.11.0")
+    def test_requires_generation_twenty_three(self) -> None:
+        self.assertEqual(self.manifest["requires"]["addon_api"], [23])
+        for entry in self.entries().values():
+            self.assertEqual(entry["requires"]["addon_api"], [23], entry["id"])
+        self.assertEqual(self.manifest["papaia_compat"], ">=1.13.0")
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
-        self.assertEqual(sorted(exposes.generation_comments(self.text)), [6, 7, 12, 14, 15, 16, 21])
+        self.assertEqual(
+            sorted(exposes.generation_comments(self.text)), [6, 7, 12, 14, 15, 16, 21, 22, 23]
+        )
+
+    def test_every_operation_has_a_typed_output_schema(self) -> None:
+        for op in self.entry()["operations"]:
+            schema = op["output_schema"]
+            self.assertEqual(schema["type"], "object", op["name"])
+            self.assertTrue(schema.get("properties"), op["name"])
+            self.assertTrue(schema.get("required"), op["name"])
+
+    def test_shapes_the_server_builds_are_closed(self) -> None:
+        # Paperless' own answers pass through and stay open for fields a later
+        # Paperless adds; what the server builds itself is closed.
+        ops = {op["name"]: op["output_schema"] for op in self.entry()["operations"]}
+        closed = {name for name, schema in ops.items() if schema.get("additionalProperties") is False}
+        self.assertEqual(closed, {
+            "get_document_content", "download_document", "upload_document", "delete_document",
+            "describe_access", "check_access",
+        })
+        page = ops["search_documents"]
+        self.assertEqual(page["required"], ["count", "results"])
+        self.assertEqual(page["properties"]["results"]["items"]["required"], ["id", "title"])
+
+    def test_events_are_delivered_through_the_core(self) -> None:
+        self.assertEqual(self.manifest["events"], {"send": [{
+            "entry": "paperless.documents",
+            "url_env": "PAPERLESS_EVENTS_TARGET_URL",
+            "secret_env": "PAPERLESS_EVENTS_SECRET",
+        }]})
+        (dock,) = self.manifest["networks"]["join_addons"]
+        self.assertEqual(dock, {
+            "addon": "papaia-flow",
+            "services": ["paperless-bridge"],
+            "network": "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules",
+            "optional": True,
+        })
+        for key in ("PAPERLESS_EVENTS_TARGET_URL", "PAPERLESS_EVENTS_SECRET"):
+            self.assertIs(self.manifest["env_prompts"][key].get("optional"), True, key)
+        notes = " ".join(self.manifest["install_notes"])
+        self.assertNotIn("COMPOSE_PROFILES=events", notes)
+
+    def test_the_tool_server_delivers_audit_rows_to_the_core(self) -> None:
+        self.assertIn("papaia-audit", self.manifest["networks"]["attach"])
+        # The audit certificate comes from the core's ingest CA, not the platform PKI.
+        self.assertNotIn("pki", self.manifest)
+        compose = exposes.compose_file(self.path)
+        mcp = compose["services"]["paperless-mcp"]
+        env = mcp["environment"]
+        self.assertEqual(env["AUDIT_SINK"], "papaia")
+        self.assertEqual(env["AUDIT_SOURCE"], "mcp-paperless")
+        self.assertEqual(env["AUDIT_INGEST_URL"], "https://papaia-audit:8443/v1/ingest")
+        self.assertIn("paperless-mcp-audit:/var/lib/paperless-mcp/audit", mcp["volumes"])
+        self.assertIn("paperless-mcp-audit-client:/run/papaia/audit:ro", mcp["volumes"])
+        self.assertEqual(mcp["depends_on"]["paperless-mcp-audit-init"]["condition"],
+                         "service_completed_successfully")
+        init = compose["services"]["paperless-mcp-audit-init"]
+        sources = [v["source"] for v in init["volumes"] if isinstance(v, dict)]
+        # The folder of this one source, never the folder of every source.
+        self.assertIn("${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-paperless", sources)
+        self.assertEqual(init["network_mode"], "none")
+        self.assertEqual(init["cap_add"], ["CHOWN", "DAC_OVERRIDE"])
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()
@@ -486,6 +556,8 @@ class PaperlessTests(unittest.TestCase):
                 "paperless-pgdata": "include",
                 "paperless-valkeydata": "exclude",
                 "paperless-gate-mcp": "exclude",
+                "paperless-mcp-audit": "include",
+                "paperless-mcp-audit-client": "exclude",
             },
         )
 

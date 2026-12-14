@@ -85,7 +85,8 @@ class Pins(unittest.TestCase):
 
     def test_service_hardening(self) -> None:
         service = self.service
-        self.assertEqual(service["profiles"], ["events"])
+        # Always on: without a receiver it takes Paperless' calls and sends nothing.
+        self.assertNotIn("profiles", service)
         self.assertIs(service["read_only"], True)
         self.assertEqual(service["cap_drop"], ["ALL"])
         self.assertIn("no-new-privileges:true", service["security_opt"])

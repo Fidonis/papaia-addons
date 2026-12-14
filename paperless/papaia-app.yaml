@@ -7,8 +7,9 @@ requires:
   # `knowledge:` (6), `exposes:` with its model needs (7), the add-on ingress
   # (12), the reserved restore actions (14) and person actions (15), the
   # isolated network to the model gateway (16), the soft docking onto
-  # the chat and the workplace's backend `papaia-work-bff` (21), and declares
-  # 21, the generation every add-on of this release is built against.
+  # the chat and the workplace's backend `papaia-work-bff` (21), the optional
+  # docking of its event relay onto papaia Flow's module network (22) and the
+  # event signing secret the core provisions (23), and declares 23.
   # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
@@ -26,10 +27,16 @@ requires:
   #      it brings for the chat (its network, tool server entry, chat content and
   #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
   #      (profile `work`, the workplace) attachable
-  addon_api: [21]
-# Fallback axis for cores that do not read `requires` yet. 1.11.0 is the first
-# core serving addon_api 21.
-papaia_compat: ">=1.11.0"
+  #   22  optional docking: `networks.join_addons[].optional` joins the network an add-on
+  #      offers only while that add-on is installed, active and offering it; the target
+  #      needs no `requires.addons` entry, and its absence is no warning
+  #   23  event signing secrets: `events.send` and `events.receive`; the core keeps one
+  #      secret per provider entry and receiver (`security/events/<entry>/<consumer>/`)
+  #      and renders it with the receiver's address into both bundles
+  addon_api: [23]
+# Fallback axis for cores that do not read `requires` yet. 1.13.0 is the first
+# core serving addon_api 23.
+papaia_compat: ">=1.13.0"
 description: "Paperless-ngx document management + OIDC/RBAC MCP server"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -86,13 +93,13 @@ components:
     version: "3.4.0.0"
     source: https://tika.apache.org
   # The signing event relay (paperless/bridge, image built by
-  # .github/workflows/paperless-bridge-image.yml); optional, profile `events`.
+  # .github/workflows/paperless-bridge-image.yml).
   - id: paperless-bridge
     name: paperless-bridge
     role: sidecar
     kind: fidonis
     image_var: PAPERLESS_BRIDGE_IMAGE
-    version: "0.1.0"
+    version: "0.2.0"
     source: https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge
 
 networks:
@@ -101,10 +108,18 @@ networks:
   # single-stack host resolves it to papaia-paperless-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-paperless-net"
   # Only nginx-proxy-manager joins app_network. papaia-ctl attaches every other
-  # service listed here (librechat, and papaia-work-bff, the workplace's
-  # backend) to ${PAPAIA_PROJECT:-papaia}-paperless-front, whose only add-on
-  # member is paperless-mcp.
-  attach: [nginx-proxy-manager, librechat, papaia-work-bff]
+  # service listed here (librechat; papaia-work-bff, the workplace's backend;
+  # papaia-audit, which takes the MCP server's audit rows over mutual TLS) to
+  # ${PAPAIA_PROJECT:-papaia}-paperless-front, whose only add-on member is
+  # paperless-mcp.
+  attach: [nginx-proxy-manager, librechat, papaia-work-bff, papaia-audit]
+  # The event relay docks onto papaia Flow's module network while Flow is
+  # installed and offers it (generation 22); without Flow nothing is joined.
+  join_addons:
+    - addon: papaia-flow
+      services: [paperless-bridge]
+      network: "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
+      optional: true
   # The way to the model gateway (addon_api 16, ADR 0026): an internal network
   # of the add-on that only Paperless and the core's `litellm` join. Paperless
   # reaches http://litellm:4000 there and nothing else; LiteLLM reaches no other
@@ -316,6 +331,24 @@ env_prompts:
     hint: "One of: DEBUG, INFO, WARNING, ERROR"
     type: text
 
+  # ── Events ────────────────────────────────────────────────────────────────
+  PAPERLESS_EVENTS_TARGET_URL:
+    label: "Receiver of the archive's events"
+    hint: "Written by the core (events.send) while a receiver such as papaia Flow is installed; empty: no events are sent"
+    type: text
+    optional: true
+
+  PAPERLESS_EVENTS_SECRET:
+    label: "Signing secret of the archive's events"
+    hint: "Written by the core (events.send)"
+    secret: true
+    optional: true
+
+  PAPERLESS_EVENTS_TOKEN:
+    label: "Token of Paperless' calls to the event relay"
+    hint: "Generated; set on the Paperless workflow by events-setup"
+    secret: true
+
 env_replace_secrets:
   KC_PAPERLESS_CLIENT_SECRET:
     hint: "Keycloak Admin UI → Clients → paperless → Credentials → Client Secret"
@@ -328,6 +361,15 @@ integration:
     clients:
       - integration/infra/keycloak/paperless.json
   nginx: integration/infra/nginx/paperless.conf
+
+# Event deliveries (generation 23): the core renders the receiver's address
+# and the signing secret of the entry paperless.documents into the bundle
+# .env; the relay paperless-bridge appends the event name to the address.
+events:
+  send:
+    - entry: paperless.documents
+      url_env: PAPERLESS_EVENTS_TARGET_URL
+      secret_env: PAPERLESS_EVENTS_SECRET
 
 # The one description of what this add-on offers (contract generation 7,
 # schema exposes.v1 of papaia-kit). The core renders the platform catalog from
@@ -373,7 +415,48 @@ exposes:
             page_size: {type: integer, minimum: 1, maximum: 100}
             # A field name, optionally descending; Paperless checks the field.
             ordering: {type: string, pattern: "^-?[a-z_]{1,40}$"}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' page of documents, passed through; a full-text search adds __search_hit__ to each.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, title]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  title: {type: string}
+                  content: {type: [string, "null"]}
+                  correspondent: {type: [integer, "null"]}
+                  document_type: {type: [integer, "null"]}
+                  storage_path: {type: [integer, "null"]}
+                  tags: {type: array, items: {type: integer}}
+                  created: {type: [string, "null"], maxLength: 32}
+                  modified: {type: [string, "null"], maxLength: 40}
+                  added: {type: [string, "null"], maxLength: 40}
+                  deleted_at: {type: [string, "null"], maxLength: 40}
+                  archive_serial_number: {type: [integer, "null"]}
+                  original_file_name: {type: [string, "null"]}
+                  archived_file_name: {type: [string, "null"]}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
+                  is_shared_by_requester: {type: boolean}
+                  notes: {type: array}
+                  custom_fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [field]
+                      properties:
+                        field: {type: integer, minimum: 1}
+                  page_count: {type: [integer, "null"]}
+                  mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         rights_check: server
         timeout: 30s
@@ -389,7 +472,38 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' document, passed through.
+          type: object
+          required: [id, title]
+          properties:
+            id: {type: integer, minimum: 1}
+            title: {type: string}
+            content: {type: [string, "null"]}
+            correspondent: {type: [integer, "null"]}
+            document_type: {type: [integer, "null"]}
+            storage_path: {type: [integer, "null"]}
+            tags: {type: array, items: {type: integer}}
+            created: {type: [string, "null"], maxLength: 32}
+            modified: {type: [string, "null"], maxLength: 40}
+            added: {type: [string, "null"], maxLength: 40}
+            deleted_at: {type: [string, "null"], maxLength: 40}
+            archive_serial_number: {type: [integer, "null"]}
+            original_file_name: {type: [string, "null"]}
+            archived_file_name: {type: [string, "null"]}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            is_shared_by_requester: {type: boolean}
+            notes: {type: array}
+            custom_fields:
+              type: array
+              items:
+                type: object
+                required: [field]
+                properties:
+                  field: {type: integer, minimum: 1}
+            page_count: {type: [integer, "null"]}
+            mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -406,7 +520,23 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' metadata answer, passed through.
+          type: object
+          required: [original_checksum, original_size, original_mime_type, has_archive_version]
+          properties:
+            original_checksum: {type: string}
+            original_size: {type: integer, minimum: 0}
+            original_mime_type: {type: string}
+            media_filename: {type: string}
+            has_archive_version: {type: boolean}
+            original_metadata: {type: array}
+            archive_checksum: {type: [string, "null"]}
+            archive_media_filename: {type: [string, "null"]}
+            original_filename: {type: string}
+            archive_size: {type: [integer, "null"]}
+            archive_metadata: {type: [array, "null"]}
+            lang: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -423,7 +553,14 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: the document's OCR text only.
+          type: object
+          additionalProperties: false
+          required: [id, content]
+          properties:
+            id: {type: integer, minimum: 1}
+            content: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -440,7 +577,17 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: the original file, base64, at most
+          # PAPERLESS_MAX_DOWNLOAD_BYTES before encoding.
+          type: object
+          additionalProperties: false
+          required: [id, content_type, size, data_base64]
+          properties:
+            id: {type: integer, minimum: 1}
+            content_type: {type: string, maxLength: 255}
+            size: {type: integer, minimum: 0}
+            data_base64: {type: string, contentEncoding: base64}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -452,7 +599,35 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of tags, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  color: {type: string}
+                  text_color: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  is_inbox_tag: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
+                  parent: {type: [integer, "null"]}
+                  children: {type: array}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -463,7 +638,31 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of correspondents, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  last_correspondence: {type: [string, "null"], maxLength: 40}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
         data_class_max: partner_contact
         rights_check: server
         timeout: 30s
@@ -474,7 +673,30 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of document types, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -490,7 +712,24 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # The server wraps Paperless' list of the document's notes.
+          type: object
+          required: [id, notes]
+          properties:
+            id: {type: integer, minimum: 1}
+            notes:
+              type: array
+              items:
+                type: object
+                required: [id, note]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  note: {type: string}
+                  created: {type: [string, "null"], maxLength: 40}
+                  # Paperless names the author as an object (id, username, first and
+                  # last name) or by id.
+                  user: {type: [object, integer, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -518,7 +757,14 @@ exposes:
               uniqueItems: true
               items: {type: integer, minimum: 1}
             created: {type: string, format: date, maxLength: 32}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: Paperless files the document in the background and
+          # answers with the id of that task.
+          type: object
+          additionalProperties: false
+          required: [task_id]
+          properties:
+            task_id: {type: string, minLength: 1, maxLength: 64}
         data_class_max: professional_secret
         resource: {type: document}
         rights_check: server
@@ -560,7 +806,38 @@ exposes:
                     maxLength: 10000
                     maxItems: 100
                     items: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' changed document, passed through.
+          type: object
+          required: [id, title]
+          properties:
+            id: {type: integer, minimum: 1}
+            title: {type: string}
+            content: {type: [string, "null"]}
+            correspondent: {type: [integer, "null"]}
+            document_type: {type: [integer, "null"]}
+            storage_path: {type: [integer, "null"]}
+            tags: {type: array, items: {type: integer}}
+            created: {type: [string, "null"], maxLength: 32}
+            modified: {type: [string, "null"], maxLength: 40}
+            added: {type: [string, "null"], maxLength: 40}
+            deleted_at: {type: [string, "null"], maxLength: 40}
+            archive_serial_number: {type: [integer, "null"]}
+            original_file_name: {type: [string, "null"]}
+            archived_file_name: {type: [string, "null"]}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            is_shared_by_requester: {type: boolean}
+            notes: {type: array}
+            custom_fields:
+              type: array
+              items:
+                type: object
+                required: [field]
+                properties:
+                  field: {type: integer, minimum: 1}
+            page_count: {type: [integer, "null"]}
+            mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -577,7 +854,13 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server.
+          type: object
+          additionalProperties: false
+          required: [deleted]
+          properties:
+            deleted: {enum: [true]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server_and_check_access
@@ -595,7 +878,24 @@ exposes:
           properties:
             id: {type: integer, minimum: 1}
             note: {type: string, minLength: 1, maxLength: 5000}
-        output_schema: {type: object}
+        output_schema:
+          # The server wraps Paperless' list of the document's notes.
+          type: object
+          required: [id, notes]
+          properties:
+            id: {type: integer, minimum: 1}
+            notes:
+              type: array
+              items:
+                type: object
+                required: [id, note]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  note: {type: string}
+                  created: {type: [string, "null"], maxLength: 40}
+                  # Paperless names the author as an object (id, username, first and
+                  # last name) or by id.
+                  user: {type: [object, integer, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -613,7 +913,25 @@ exposes:
           properties:
             name: {type: string, minLength: 1, maxLength: 128}
             color: {type: string, pattern: "^#[0-9a-fA-F]{6}$"}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' new tag, passed through.
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer, minimum: 1}
+            slug: {type: string}
+            name: {type: string}
+            color: {type: string}
+            text_color: {type: string}
+            match: {type: string}
+            matching_algorithm: {type: integer}
+            is_insensitive: {type: boolean}
+            is_inbox_tag: {type: boolean}
+            document_count: {type: integer, minimum: 0}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            parent: {type: [integer, "null"]}
+            children: {type: array}
         data_class_max: internal
         resource: {type: tag}
         rights_check: server
@@ -630,7 +948,21 @@ exposes:
           required: [name]
           properties:
             name: {type: string, minLength: 1, maxLength: 128}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' new correspondent, passed through.
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer, minimum: 1}
+            slug: {type: string}
+            name: {type: string}
+            match: {type: string}
+            matching_algorithm: {type: integer}
+            is_insensitive: {type: boolean}
+            document_count: {type: integer, minimum: 0}
+            last_correspondence: {type: [string, "null"], maxLength: 40}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
         data_class_max: partner_contact
         resource: {type: correspondent}
         rights_check: server
@@ -642,7 +974,29 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: ids and rights only, at most 500 ids per kind.
+          type: object
+          additionalProperties: false
+          required: [scopes, as_of]
+          properties:
+            scopes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [resource_type, ids_or_pattern, rights]
+                properties:
+                  resource_type: {enum: [document, tag, correspondent]}
+                  ids_or_pattern:
+                    type: array
+                    maxItems: 500
+                    items: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
+                  rights:
+                    type: array
+                    uniqueItems: true
+                    items: {enum: [read, write, delete]}
+            as_of: {type: string, format: date-time}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -663,7 +1017,23 @@ exposes:
               maxItems: 100
               items: {type: integer, minimum: 1}
             right: {enum: [read, write, delete]}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: one answer per asked id, in the asked order.
+          type: object
+          additionalProperties: false
+          required: [results]
+          properties:
+            results:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id, allowed]
+                properties:
+                  type: {enum: [document]}
+                  id: {type: integer, minimum: 1}
+                  allowed: {type: boolean}
         data_class_max: internal
         resource: {type: document, id_field: resources}
         rights_check: server
@@ -703,7 +1073,7 @@ exposes:
             document_id: {type: integer, minimum: 1}
         data_class_max: internal
     requires:
-      addon_api: [21]
+      addon_api: [23]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
     # paths the operator chooses; papaia-ctl backup takes them with the
@@ -723,6 +1093,15 @@ exposes:
         reason:
           de: "Geheimnis des MCP-Servers für den Torwächter; fehlt es, erzeugt der Torwächter beim Start ein neues."
           en: "The MCP server's secret for the gate; when it is missing, the gate generates a new one on start."
+      # Audit rows not yet delivered and the sequence counter of the source
+      # mcp-paperless.
+      - name: paperless-mcp-audit
+        backup: include
+      - name: paperless-mcp-audit-client
+        backup: exclude
+        reason:
+          de: "Kopie des Audit-Zertifikats des MCP-Servers; wird bei jedem Start aus der Konfiguration des Kerns neu angelegt."
+          en: "Copy of the MCP server's audit certificate; made again from the core's configuration on every start."
     export:
       exit: {format: paperless-ngx.document-exporter/1, schema: schemas/paperless-export-1.json}
     storage:
@@ -846,7 +1225,7 @@ actions:
 
 install_notes:
   - "Give people a realm role of the Paperless module, and list the Paperless groups those roles map to in PAPERLESS_BOOTSTRAP_GROUPS; then grant each group its permissions in Paperless (README, Register Keycloak clients)."
-  - "For document events to papaia Flow: set COMPOSE_PROFILES=events, PAPERLESS_EVENTS_TARGET_URL and the shared PAPERLESS_EVENTS_SECRET in the add-on's .env and in Flow, then run papaia-ctl addon run paperless events-setup (README, Events)."
+  - "For document events to papaia Flow: install Flow, start the add-on again (the core renders PAPERLESS_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run paperless events-setup (README, Events)."
   - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
   - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."
 

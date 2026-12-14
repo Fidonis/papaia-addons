@@ -177,7 +177,48 @@ exposes:
             page_size: {type: integer, minimum: 1, maximum: 100}
             # A field name, optionally descending; Paperless checks the field.
             ordering: {type: string, pattern: "^-?[a-z_]{1,40}$"}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' page of documents, passed through; a full-text search adds __search_hit__ to each.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, title]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  title: {type: string}
+                  content: {type: [string, "null"]}
+                  correspondent: {type: [integer, "null"]}
+                  document_type: {type: [integer, "null"]}
+                  storage_path: {type: [integer, "null"]}
+                  tags: {type: array, items: {type: integer}}
+                  created: {type: [string, "null"], maxLength: 32}
+                  modified: {type: [string, "null"], maxLength: 40}
+                  added: {type: [string, "null"], maxLength: 40}
+                  deleted_at: {type: [string, "null"], maxLength: 40}
+                  archive_serial_number: {type: [integer, "null"]}
+                  original_file_name: {type: [string, "null"]}
+                  archived_file_name: {type: [string, "null"]}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
+                  is_shared_by_requester: {type: boolean}
+                  notes: {type: array}
+                  custom_fields:
+                    type: array
+                    items:
+                      type: object
+                      required: [field]
+                      properties:
+                        field: {type: integer, minimum: 1}
+                  page_count: {type: [integer, "null"]}
+                  mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         rights_check: server
         timeout: 30s
@@ -193,7 +234,38 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' document, passed through.
+          type: object
+          required: [id, title]
+          properties:
+            id: {type: integer, minimum: 1}
+            title: {type: string}
+            content: {type: [string, "null"]}
+            correspondent: {type: [integer, "null"]}
+            document_type: {type: [integer, "null"]}
+            storage_path: {type: [integer, "null"]}
+            tags: {type: array, items: {type: integer}}
+            created: {type: [string, "null"], maxLength: 32}
+            modified: {type: [string, "null"], maxLength: 40}
+            added: {type: [string, "null"], maxLength: 40}
+            deleted_at: {type: [string, "null"], maxLength: 40}
+            archive_serial_number: {type: [integer, "null"]}
+            original_file_name: {type: [string, "null"]}
+            archived_file_name: {type: [string, "null"]}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            is_shared_by_requester: {type: boolean}
+            notes: {type: array}
+            custom_fields:
+              type: array
+              items:
+                type: object
+                required: [field]
+                properties:
+                  field: {type: integer, minimum: 1}
+            page_count: {type: [integer, "null"]}
+            mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -210,7 +282,23 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' metadata answer, passed through.
+          type: object
+          required: [original_checksum, original_size, original_mime_type, has_archive_version]
+          properties:
+            original_checksum: {type: string}
+            original_size: {type: integer, minimum: 0}
+            original_mime_type: {type: string}
+            media_filename: {type: string}
+            has_archive_version: {type: boolean}
+            original_metadata: {type: array}
+            archive_checksum: {type: [string, "null"]}
+            archive_media_filename: {type: [string, "null"]}
+            original_filename: {type: string}
+            archive_size: {type: [integer, "null"]}
+            archive_metadata: {type: [array, "null"]}
+            lang: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -227,7 +315,14 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: the document's OCR text only.
+          type: object
+          additionalProperties: false
+          required: [id, content]
+          properties:
+            id: {type: integer, minimum: 1}
+            content: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -244,7 +339,17 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: the original file, base64, at most
+          # PAPERLESS_MAX_DOWNLOAD_BYTES before encoding.
+          type: object
+          additionalProperties: false
+          required: [id, content_type, size, data_base64]
+          properties:
+            id: {type: integer, minimum: 1}
+            content_type: {type: string, maxLength: 255}
+            size: {type: integer, minimum: 0}
+            data_base64: {type: string, contentEncoding: base64}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -256,7 +361,35 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of tags, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  color: {type: string}
+                  text_color: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  is_inbox_tag: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
+                  parent: {type: [integer, "null"]}
+                  children: {type: array}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -267,7 +400,31 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of correspondents, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  last_correspondence: {type: [string, "null"], maxLength: 40}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
         data_class_max: partner_contact
         rights_check: server
         timeout: 30s
@@ -278,7 +435,30 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' first page of document types, passed through.
+          type: object
+          required: [count, results]
+          properties:
+            count: {type: integer, minimum: 0}
+            next: {type: [string, "null"]}
+            previous: {type: [string, "null"]}
+            all: {type: array, items: {type: integer}}
+            results:
+              type: array
+              items:
+                type: object
+                required: [id, name]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  slug: {type: string}
+                  name: {type: string}
+                  match: {type: string}
+                  matching_algorithm: {type: integer}
+                  is_insensitive: {type: boolean}
+                  document_count: {type: integer, minimum: 0}
+                  owner: {type: [integer, "null"]}
+                  user_can_change: {type: boolean}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -294,7 +474,24 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # The server wraps Paperless' list of the document's notes.
+          type: object
+          required: [id, notes]
+          properties:
+            id: {type: integer, minimum: 1}
+            notes:
+              type: array
+              items:
+                type: object
+                required: [id, note]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  note: {type: string}
+                  created: {type: [string, "null"], maxLength: 40}
+                  # Paperless names the author as an object (id, username, first and
+                  # last name) or by id.
+                  user: {type: [object, integer, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -323,7 +520,14 @@ exposes:
               uniqueItems: true
               items: {type: integer, minimum: 1}
             created: {type: string, format: date, maxLength: 32}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: Paperless files the document in the background and
+          # answers with the id of that task.
+          type: object
+          additionalProperties: false
+          required: [task_id]
+          properties:
+            task_id: {type: string, minLength: 1, maxLength: 64}
         data_class_max: professional_secret
         resource: {type: document}
         rights_check: server
@@ -365,7 +569,38 @@ exposes:
                     maxLength: 10000
                     maxItems: 100
                     items: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' changed document, passed through.
+          type: object
+          required: [id, title]
+          properties:
+            id: {type: integer, minimum: 1}
+            title: {type: string}
+            content: {type: [string, "null"]}
+            correspondent: {type: [integer, "null"]}
+            document_type: {type: [integer, "null"]}
+            storage_path: {type: [integer, "null"]}
+            tags: {type: array, items: {type: integer}}
+            created: {type: [string, "null"], maxLength: 32}
+            modified: {type: [string, "null"], maxLength: 40}
+            added: {type: [string, "null"], maxLength: 40}
+            deleted_at: {type: [string, "null"], maxLength: 40}
+            archive_serial_number: {type: [integer, "null"]}
+            original_file_name: {type: [string, "null"]}
+            archived_file_name: {type: [string, "null"]}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            is_shared_by_requester: {type: boolean}
+            notes: {type: array}
+            custom_fields:
+              type: array
+              items:
+                type: object
+                required: [field]
+                properties:
+                  field: {type: integer, minimum: 1}
+            page_count: {type: [integer, "null"]}
+            mime_type: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -382,7 +617,13 @@ exposes:
           required: [id]
           properties:
             id: {type: integer, minimum: 1}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server.
+          type: object
+          additionalProperties: false
+          required: [deleted]
+          properties:
+            deleted: {enum: [true]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server_and_check_access
@@ -400,7 +641,24 @@ exposes:
           properties:
             id: {type: integer, minimum: 1}
             note: {type: string, minLength: 1, maxLength: 5000}
-        output_schema: {type: object}
+        output_schema:
+          # The server wraps Paperless' list of the document's notes.
+          type: object
+          required: [id, notes]
+          properties:
+            id: {type: integer, minimum: 1}
+            notes:
+              type: array
+              items:
+                type: object
+                required: [id, note]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  note: {type: string}
+                  created: {type: [string, "null"], maxLength: 40}
+                  # Paperless names the author as an object (id, username, first and
+                  # last name) or by id.
+                  user: {type: [object, integer, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -418,7 +676,25 @@ exposes:
           properties:
             name: {type: string, minLength: 1, maxLength: 128}
             color: {type: string, pattern: "^#[0-9a-fA-F]{6}$"}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' new tag, passed through.
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer, minimum: 1}
+            slug: {type: string}
+            name: {type: string}
+            color: {type: string}
+            text_color: {type: string}
+            match: {type: string}
+            matching_algorithm: {type: integer}
+            is_insensitive: {type: boolean}
+            is_inbox_tag: {type: boolean}
+            document_count: {type: integer, minimum: 0}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
+            parent: {type: [integer, "null"]}
+            children: {type: array}
         data_class_max: internal
         resource: {type: tag}
         rights_check: server
@@ -435,7 +711,21 @@ exposes:
           required: [name]
           properties:
             name: {type: string, minLength: 1, maxLength: 128}
-        output_schema: {type: object}
+        output_schema:
+          # Paperless' new correspondent, passed through.
+          type: object
+          required: [id, name]
+          properties:
+            id: {type: integer, minimum: 1}
+            slug: {type: string}
+            name: {type: string}
+            match: {type: string}
+            matching_algorithm: {type: integer}
+            is_insensitive: {type: boolean}
+            document_count: {type: integer, minimum: 0}
+            last_correspondence: {type: [string, "null"], maxLength: 40}
+            owner: {type: [integer, "null"]}
+            user_can_change: {type: boolean}
         data_class_max: partner_contact
         resource: {type: correspondent}
         rights_check: server
@@ -447,7 +737,29 @@ exposes:
         effect: read
         retry: safe
         input_schema: {type: object, additionalProperties: false}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: ids and rights only, at most 500 ids per kind.
+          type: object
+          additionalProperties: false
+          required: [scopes, as_of]
+          properties:
+            scopes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [resource_type, ids_or_pattern, rights]
+                properties:
+                  resource_type: {enum: [document, tag, correspondent]}
+                  ids_or_pattern:
+                    type: array
+                    maxItems: 500
+                    items: {type: string, pattern: "^[1-9][0-9]{0,17}$"}
+                  rights:
+                    type: array
+                    uniqueItems: true
+                    items: {enum: [read, write, delete]}
+            as_of: {type: string, format: date-time}
         data_class_max: internal
         rights_check: server
         timeout: 30s
@@ -468,7 +780,23 @@ exposes:
               maxItems: 100
               items: {type: integer, minimum: 1}
             right: {enum: [read, write, delete]}
-        output_schema: {type: object}
+        output_schema:
+          # Built by the server: one answer per asked id, in the asked order.
+          type: object
+          additionalProperties: false
+          required: [results]
+          properties:
+            results:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id, allowed]
+                properties:
+                  type: {enum: [document]}
+                  id: {type: integer, minimum: 1}
+                  allowed: {type: boolean}
         data_class_max: internal
         resource: {type: document, id_field: resources}
         rights_check: server

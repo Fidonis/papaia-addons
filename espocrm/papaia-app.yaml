@@ -1371,7 +1371,7 @@ actions:
     args: [person-export]
 
 install_notes:
-  - "Give people the realm role espocrm-user or espocrm-admin; on sign-in EspoCRM puts them into the team CRM users or CRM admins, which carry the roles CRM user and CRM admin. An EspoCRM administrator is made in EspoCRM itself (README, Sign-in and rights)."
+  - "Give people the realm role espocrm-user or espocrm-admin; on sign-in EspoCRM puts them into the team CRM users or CRM admins, which carry the roles CRM user and CRM admin. espocrm-admin also makes the person an EspoCRM administrator at the next sign-in, and taking it away makes them a regular user again (README, Sign-in and rights)."
   - "For the chat: papaia-ctl addon chat allow espocrm. For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-espocrm --effects r (README, Catalog entry)."
   - "For Mein Bereich (connections, overview, My data, Meine Aufgaben): papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r (README, Personal area)."
   - "For CRM events to papaia Flow: install Flow, start the add-on again (the core renders ESPOCRM_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run espocrm events-setup (README, Events)."

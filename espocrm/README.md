@@ -76,9 +76,28 @@ the person into the matching team:
 | `espocrm-user` | CRM users | CRM user: all entities on team level, own records deletable |
 | `espocrm-admin` | CRM admins | CRM admin: everything, export allowed |
 
-An EspoCRM *administrator* (user type admin) is not made by a realm role: EspoCRM's sign-in
-does not map one. Make it in EspoCRM itself. The tool server cannot act as an
-administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`.
+Only these two teams follow the realm roles; a team the administration gives a person in
+EspoCRM stays (the module OidcBearer manages the two teams instead of EspoCRM's own team
+sync, which would replace all teams of the person on every sign-in).
+
+**Administrators follow the realm role.** On every sign-in through Keycloak the EspoCRM
+user type follows `espocrm-admin`: a person with the role becomes an *administrator*
+(user type admin), a person without it a regular user again. This is done by the module
+OidcBearer (setting `oidcRoleAdminGroup`, which provisioning writes); its tests cover
+grant, withdrawal and the cases below.
+
+- The break-glass account `ESPOCRM_ADMIN_USER` is never changed (`oidcRoleKeepUserNames`);
+  it signs in with its password. Super-admins, API users and portal users are never
+  changed either.
+- A sign-in whose token carries no claim `groups` at all (the mapper is missing in the
+  identity provider) changes nothing and is logged as a warning, so a configuration error
+  cannot demote every administrator at once. An empty claim does withdraw the role.
+- The change takes effect at the person's next sign-in, not while a session runs.
+- An instance taken over with existing administrators: give them `espocrm-admin` before
+  their first sign-in, or they become regular users (see
+  [Take over an existing EspoCRM](#take-over-an-existing-espocrm)).
+
+The tool server cannot act as an administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`.
 
 `ESPOCRM_LOCAL_LOGIN` decides who may still sign in with a password: `admin` (default,
 the break-glass account `ESPOCRM_ADMIN_USER`), `all` or `none`.
@@ -87,6 +106,45 @@ Service accounts: each name in `ESPOCRM_SERVICE_ACCOUNTS` (Keycloak's
 `service-account-<client id>`) becomes an EspoCRM user with the role CRM automation: read
 accounts, contacts, opportunities, cases, meetings and e-mails; create and edit its own
 calls and tasks. A name removed from the list is deactivated.
+
+## What provisioning owns
+
+`espocrm-init` runs `runtime/provision.php` after every start, and the EspoCRM container
+applies its `ESPOCRM_CONFIG_*` variables on every start. These are the settings and
+records the add-on owns and sets again each time; a change made to them in EspoCRM's
+administration does not last:
+
+| What | Set to | Source |
+|---|---|---|
+| Sign-in in the browser: `authenticationMethod`, `oidc*` (client, endpoints, claims, `oidcCreateUser`, `oidcSync`, `oidcAllowAdminUser`, fallback, PKCE, logout, `oidcRoleTeams`, `oidcRoleAdminGroup`, `oidcRoleKeepUserNames`; `oidcSyncTeams` off) | Keycloak, while `KC_ESPOCRM_CLIENT_SECRET` and `OIDC_ISSUER` are set; local sign-in otherwise | provision.php |
+| Bearer sign-in of the tool server: `oidcJwksEndpoint`, `oidcUsernameClaim`, `oidcBearerIssuer`, `oidcBearerAudience`, `oidcBearerAllowAdmin` | from `OIDC_ISSUER`, `ESPOCRM_BEARER_ALLOW_ADMIN` | `ESPOCRM_CONFIG_*` |
+| `siteUrl` | `CRM_HOST` | `ESPOCRM_CONFIG_*` |
+| Websocket: `useWebSocket`, `webSocketUrl`, the ZeroMQ addresses | on with the profile `websocket` | papaia-start.sh, `ESPOCRM_CONFIG_*` |
+| System mail: `smtp*`, `outboundEmail*` | the relay; nothing with `ESPOCRM_SMTP_SERVER` empty | provision.php |
+| Currency list | `ESPOCRM_DEFAULT_CURRENCY`, only while the installer's single USD entry is there | papaia-currency.php, provision.php |
+| Password of `ESPOCRM_ADMIN_USER` (type admin) | `ESPOCRM_ADMIN_PASSWORD` | provision.php |
+| Roles "CRM user", "CRM admin", "CRM automation" | the scopes listed in provision.php and the role's permissions; **other scopes of these roles and their field rights are kept** | provision.php |
+| Teams "CRM users", "CRM admins" | related to "CRM user" and "CRM admin"; **other roles related to them are kept** | provision.php |
+| Users `service-account-*` named in `ESPOCRM_SERVICE_ACCOUNTS` | regular, active, with the role "CRM automation" added | provision.php |
+| Webhooks to the event relay | after `events-setup` only | provision.php |
+| `Task.assignedUser` not required | written to `custom/` | provision.php |
+| `aclStrictMode` | `true` **once**, on the first run of a fresh installation | provision.php |
+
+Everything else stays as the administration leaves it. In particular provisioning never
+removes or narrows roles, teams, users or API users it did not create:
+
+- **Custom entities.** The add-on's roles name only EspoCRM's standard entities. Give
+  people access to a custom entity (for example `CPlattformEreignis`) with a role of your
+  own on the team "CRM users" or "CRM admins", or add the entity to the role "CRM user" in
+  the administration: both survive every start.
+- **Strict mode.** With `aclStrictMode` on, a scope no role of the person mentions is
+  closed. It is switched on once (config marker `papaiaAclStrictModeDecided`); after that,
+  and in an imported instance, the administration decides. Leaving it off means a person
+  without a module role still reads every scope no role closes.
+- **Service accounts.** Only users the add-on applied (their names are kept in the config
+  value `papaiaServiceAccounts`) are deactivated when they leave `ESPOCRM_SERVICE_ACCOUNTS`.
+  Roles you related to such a user stay.
+- **API users and own roles** are not touched.
 
 ## Catalog entry (`exposes:`)
 

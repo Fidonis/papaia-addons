@@ -22,13 +22,24 @@
  *     accounts, contacts, opportunities and cases and creates calls, tasks
  *     and notes on them; nothing else;
  *   - the Keycloak sign-in in the browser, switched on once
- *     KC_ESPOCRM_CLIENT_SECRET is set;
+ *     KC_ESPOCRM_CLIENT_SECRET is set; with a module OidcBearer that offers it,
+ *     the user type follows the realm role espocrm-admin on every sign-in
+ *     (never for the break-glass account) and only the add-on's two teams
+ *     follow the realm roles;
  *   - outbound system mail through the platform's relay (ESPOCRM_SMTP_SERVER,
  *     default smtp-relay:587 without login); empty leaves the mail settings
  *     to the administration UI;
  *   - the currency (ESPOCRM_DEFAULT_CURRENCY) while the installer's single
  *     USD entry is in place;
  *   - tasks without an assigned user, so a service account may create one.
+ *
+ * What the add-on did not create is left alone (README, "What provisioning
+ * owns"): its roles keep the scopes the add-on does not set (custom entities
+ * an operator granted there) and their field rights; roles the operator
+ * related to the add-on's teams or service-account users stay related; only
+ * service-account users this add-on applied are deactivated when they leave
+ * the list; aclStrictMode is switched on once, on the first run of a fresh
+ * installation, and never again (an imported instance keeps its own value).
  *
  * No role grants user, team or role administration. Every message goes to
  * standard error and never carries a secret or record content.
@@ -61,6 +72,12 @@ const ROLE_AUTOMATION = 'CRM automation';
 const TEAM_USERS = 'CRM users';
 const TEAM_ADMINS = 'CRM admins';
 const SERVICE_ACCOUNT_PREFIX = 'service-account-';
+/** Config: the service-account users this add-on applied (names only). */
+const CONFIG_SERVICE_ACCOUNTS = 'papaiaServiceAccounts';
+/** Config: aclStrictMode was decided once (set by the first run, or by the import). */
+const CONFIG_STRICT_DECIDED = 'papaiaAclStrictModeDecided';
+/** The module's provider that lets user type and teams follow the sign-in groups. */
+const ROLE_PROVIDER_CLASS = 'Espo\\Modules\\OidcBearer\\Classes\\RoleUserProvider';
 /** The event relay's webhooks: event => path below the relay's address. */
 const WEBHOOK_EVENTS = [
     'Account.create',
@@ -122,11 +139,20 @@ function roleData(array $levels): array
     return $data;
 }
 
+/**
+ * The add-on's role: the scopes in $data are set, every other scope the role
+ * holds (a custom entity an operator granted here) is kept, and so are its
+ * field rights; a new role starts without field rights.
+ */
 function ensureRole(EntityManager $em, string $name, array $data, string $export): Entity
 {
-    return findOrCreate($em, 'Role', ['name' => $name], [
-        'data' => (object) $data,
-        'fieldData' => (object) [],
+    $role = $em->getRDBRepository('Role')->where(['name' => $name])->findOne();
+    $current = $role ? (array) ($role->get('data') ?? []) : [];
+    $values = ['data' => (object) array_merge($current, $data)];
+    if (!$role || $role->get('fieldData') === null) {
+        $values['fieldData'] = (object) [];
+    }
+    return findOrCreate($em, 'Role', ['name' => $name], $values + [
         'assignmentPermission' => 'all',
         'userPermission' => 'all',
         'messagePermission' => 'all',
@@ -142,15 +168,10 @@ function ensureRole(EntityManager $em, string $name, array $data, string $export
     ]);
 }
 
-function relateOnly(EntityManager $em, Entity $entity, string $link, array $targets): void
+/** Relates the targets; whatever else is related (by an operator) stays. */
+function relateAdd(EntityManager $em, Entity $entity, string $link, array $targets): void
 {
-    $ids = array_map(fn (Entity $t) => $t->getId(), $targets);
     $relation = $em->getRDBRepository($entity->getEntityType())->getRelation($entity, $link);
-    foreach ($relation->find() as $current) {
-        if (!in_array($current->getId(), $ids, true)) {
-            $relation->unrelate($current);
-        }
-    }
     foreach ($targets as $target) {
         if (!$relation->isRelated($target)) {
             $relation->relate($target);
@@ -180,9 +201,13 @@ function ensureAdminPassword(EntityManager $em, PasswordHash $hash, string $user
 /**
  * One regular user per service account named in ESPOCRM_SERVICE_ACCOUNTS. A
  * user that leaves the list is deactivated, never deleted: its records keep
- * their author.
+ * their author. Only users this add-on applied are deactivated (the names
+ * kept in CONFIG_SERVICE_ACCOUNTS; before that list existed, the users holding
+ * the role CRM automation); a service-account user of the operator stays.
+ *
+ * @return string[] the names applied now, for CONFIG_SERVICE_ACCOUNTS
  */
-function ensureServiceAccounts(EntityManager $em, Entity $role): void
+function ensureServiceAccounts(EntityManager $em, Config $config, Entity $role): array
 {
     $wanted = [];
     foreach (preg_split('/[\s,]+/', env('ESPOCRM_SERVICE_ACCOUNTS'), -1, PREG_SPLIT_NO_EMPTY) as $name) {
@@ -199,18 +224,28 @@ function ensureServiceAccounts(EntityManager $em, Entity $role): void
             'isActive' => true,
             'lastName' => $name,
         ]);
-        relateOnly($em, $user, 'roles', [$role]);
+        relateAdd($em, $user, 'roles', [$role]);
     }
+    $applied = $config->get(CONFIG_SERVICE_ACCOUNTS);
     $existing = $em->getRDBRepository('User')
         ->where(['userName*' => SERVICE_ACCOUNT_PREFIX . '%', 'isActive' => true])
         ->find();
     foreach ($existing as $user) {
-        if (!isset($wanted[$user->get('userName')])) {
-            $user->set('isActive', false);
-            $em->saveEntity($user);
-            info('deactivated ' . $user->get('userName') . ': no longer in ESPOCRM_SERVICE_ACCOUNTS');
+        $name = (string) $user->get('userName');
+        if (isset($wanted[$name])) {
+            continue;
         }
+        $ours = is_array($applied)
+            ? in_array($name, $applied, true)
+            : $em->getRDBRepository('User')->getRelation($user, 'roles')->isRelated($role);
+        if (!$ours) {
+            continue;
+        }
+        $user->set('isActive', false);
+        $em->saveEntity($user);
+        info("deactivated $name: no longer in ESPOCRM_SERVICE_ACCOUNTS");
     }
+    return array_keys($wanted);
 }
 
 /** Keycloak sign-in in the browser: on with a client secret, local sign-in (Espo) without. */
@@ -239,9 +274,7 @@ function oidcConfig(Entity $usersTeam, Entity $adminsTeam): array
         'oidcUsernameClaim' => 'preferred_username',
         'oidcCreateUser' => true,
         'oidcSync' => true,
-        // The team follows the group claim (the module role) on every sign-in.
         'oidcGroupClaim' => env('ESPOCRM_OIDC_GROUP_CLAIM', 'groups'),
-        'oidcSyncTeams' => true,
         'oidcTeamsIds' => [$usersTeam->getId(), $adminsTeam->getId()],
         'oidcTeamsNames' => (object) [
             $usersTeam->getId() => TEAM_USERS,
@@ -256,6 +289,31 @@ function oidcConfig(Entity $usersTeam, Entity $adminsTeam): array
         'oidcAllowAdminUser' => true,
         'oidcAuthorizationPkce' => true,
         'oidcLogoutUrl' => "$endpoint/logout?client_id={clientId}&post_logout_redirect_uri={siteUrl}",
+    ] + roleSyncConfig($usersTeam, $adminsTeam);
+}
+
+/**
+ * User type and teams from the realm roles on every sign-in. With the
+ * module's RoleUserProvider: the type follows espocrm-admin (not for the
+ * break-glass account) and only the add-on's two teams follow the roles, so
+ * teams an operator added stay. EspoCRM's own team sync, the fallback of an
+ * older module, replaces all teams of the person on every sign-in.
+ */
+function roleSyncConfig(Entity $usersTeam, Entity $adminsTeam): array
+{
+    $teams = [
+        $usersTeam->getId() => env('ESPOCRM_USER_ROLE', 'espocrm-user'),
+        $adminsTeam->getId() => env('ESPOCRM_ADMIN_ROLE', 'espocrm-admin'),
+    ];
+    if (!class_exists(ROLE_PROVIDER_CLASS)) {
+        info('the module OidcBearer has no role sync: teams follow EspoCRM\'s own team sync, the user type is not changed');
+        return ['oidcSyncTeams' => true];
+    }
+    return [
+        'oidcSyncTeams' => false,
+        'oidcRoleTeams' => (object) $teams,
+        'oidcRoleAdminGroup' => env('ESPOCRM_ADMIN_ROLE', 'espocrm-admin'),
+        'oidcRoleKeepUserNames' => [env('ESPOCRM_ADMIN_USER', 'admin')],
     ];
 }
 
@@ -444,10 +502,10 @@ function provision(string $action): void
     $automationRole = ensureRole($em, ROLE_AUTOMATION, roleData($automationLevels), 'no');
     $usersTeam = findOrCreate($em, 'Team', ['name' => TEAM_USERS], []);
     $adminsTeam = findOrCreate($em, 'Team', ['name' => TEAM_ADMINS], []);
-    relateOnly($em, $usersTeam, 'roles', [$userRole]);
-    relateOnly($em, $adminsTeam, 'roles', [$adminRole]);
+    relateAdd($em, $usersTeam, 'roles', [$userRole]);
+    relateAdd($em, $adminsTeam, 'roles', [$adminRole]);
 
-    ensureServiceAccounts($em, $automationRole);
+    $serviceAccounts = ensureServiceAccounts($em, $config, $automationRole);
 
     ensureTaskAssigneeOptional($container->getByClass(Metadata::class), $dataManager);
 
@@ -461,8 +519,21 @@ function provision(string $action): void
     }
 
     // Strict mode: a person without a role (no espocrm-* realm role) gets no access at all,
-    // instead of every scope no role mentions.
-    $writer->setMultiple(['aclStrictMode' => true] + oidcConfig($usersTeam, $adminsTeam) + smtpConfig() + $currency);
+    // instead of every scope no role mentions. Decided once: on the first run of a fresh
+    // installation; afterwards (and in an imported instance, whose import sets the
+    // marker) the administration owns the setting.
+    $strict = [];
+    if (!$config->get(CONFIG_STRICT_DECIDED)) {
+        $strict = ['aclStrictMode' => true, CONFIG_STRICT_DECIDED => true];
+        info('strict access mode switched on (first run)');
+    }
+    $writer->setMultiple(
+        $strict
+        + [CONFIG_SERVICE_ACCOUNTS => $serviceAccounts]
+        + oidcConfig($usersTeam, $adminsTeam)
+        + smtpConfig()
+        + $currency
+    );
     $writer->save();
 
     if ($action === 'events-setup') {

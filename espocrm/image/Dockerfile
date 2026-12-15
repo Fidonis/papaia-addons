@@ -34,7 +34,7 @@ ARG OIDC_BEARER_SOURCE=git
 FROM scratch AS oidc-bearer-git
 ARG OIDC_BEARER_REPO=https://github.com/Fidonis/espocrm-oidc-bearer.git
 # Full commit id of the module release; changing it needs a new image tag.
-ARG OIDC_BEARER_REF=6341d84f1398eff07654560f946f1127474a1bb7
+ARG OIDC_BEARER_REF=c05a80cd779d7dc0d075599dfdce142ab7429d56
 # A git source is what ADD exists for (COPY cannot fetch it); without
 # --keep-git-dir the .git directory is left out.
 # hadolint ignore=DL3020
@@ -45,7 +45,7 @@ FROM oidc-bearer-${OIDC_BEARER_SOURCE} AS oidc-bearer
 
 FROM docker.io/espocrm/espocrm:10.0.11-apache@sha256:8e1c7e97e0a1a08953a86af89c3808cb95410b6a5eb487d1e3475d2c7289357d
 
-ARG OIDC_BEARER_REF=6341d84f1398eff07654560f946f1127474a1bb7
+ARG OIDC_BEARER_REF=c05a80cd779d7dc0d075599dfdce142ab7429d56
 
 LABEL org.opencontainers.image.title="papaia-espocrm" \
       org.opencontainers.image.description="EspoCRM with the OidcBearer module for the papaia add-on espocrm" \

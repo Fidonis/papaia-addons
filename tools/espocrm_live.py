@@ -37,7 +37,7 @@ def docker(*args: str, stdin: bytes | None = None, check: bool = True) -> str:
         ["docker", *args], input=stdin, capture_output=True, check=False, timeout=1800
     )
     if check and done.returncode != 0:
-        tail = done.stderr.decode(errors="replace")[-2000:]
+        tail = (done.stderr + done.stdout).decode(errors="replace")[-2000:]
         raise RuntimeError(f"docker {args[0]} {args[1] if len(args) > 1 else ''} failed: {tail}")
     return done.stdout.decode(errors="replace")
 
@@ -165,7 +165,8 @@ class Stack:
         script = (
             "<?php chdir('/var/www/html'); require_once 'bootstrap.php';\n"
             "$app = new Espo\\Core\\Application(); $app->setupSystemUser();\n"
-            "$factory = $app->getInjectableFactory(); $container = $app->getContainer();\n"
+            "$container = $app->getContainer();\n"
+            "$factory = $container->getByClass(Espo\\Core\\InjectableFactory::class);\n"
             "$em = $container->getByClass(Espo\\ORM\\EntityManager::class);\n"
             "$config = $container->getByClass(Espo\\Core\\Utils\\Config::class);\n"
             + code

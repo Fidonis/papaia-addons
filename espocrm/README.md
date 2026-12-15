@@ -393,6 +393,98 @@ rows then reach the log copy only.
 
 Check what arrived with `papaia-ctl audit verify --source=mcp-espocrm`.
 
+## Take over an existing EspoCRM
+
+[`operator/import_instance.py`](operator/import_instance.py) moves an existing EspoCRM 9.x
+or 10.x (its own MariaDB or MySQL, upload files, `custom/`) into the add-on, before the
+add-on's first start. EspoCRM's own `ESPOCRM_DATABASE_*` variables act only on a fresh
+installation, so a copied configuration would still point at the old database; the
+script rewrites exactly that and nothing else.
+
+**1. Export the old instance.** Stop its web server and daemon (the database keeps
+running), then collect into one folder:
+
+```bash
+mariadb-dump --single-transaction -u<user> -p <database> > src/espocrm.sql   # one database, no --databases
+# from the old installation's directory (/var/www/html in the official image):
+cp -a data   src/data            # config.php, config-internal.php, state.php, upload/
+cp -a custom src/custom
+cp -a client/custom src/client-custom   # if present
+```
+
+With the official image the parts are in its volumes. An old installation that mounts one
+volume on `/var/www/html` (EspoCRM's "legacy" layout) holds the same folders inside it.
+`data/cache` and `data/logs` are not taken over.
+
+**2. Install, do not start.** `papaia-ctl addon install espocrm --path=addons/espocrm`, and
+fill in the add-on's `.env` (`$PAPAIA_CONFIG_DIR/addons/espocrm/.env`). Keep `CRM_HOST`
+the address people should use; `siteUrl` follows it at every start.
+
+**3. Rehearse, then import.**
+
+```bash
+python3 addons/espocrm/operator/import_instance.py --source src \
+  --env-file "$PAPAIA_CONFIG_DIR/addons/espocrm/.env" --dry-run
+python3 addons/espocrm/operator/import_instance.py --source src \
+  --env-file "$PAPAIA_CONFIG_DIR/addons/espocrm/.env"
+```
+
+`--project` names the add-on's Compose project if it is not `espocrm`. The script:
+
+- checks the source: version 9.0 up to the add-on's EspoCRM version (an older instance
+  is upgraded to 9.x first; a newer one is refused), `cryptKey` and `hashSecretKey`
+  present, a dump of one database;
+- refuses when a container of the project runs, when the volume `espocrm-data` holds a
+  configuration or when the add-on's database has a table: it never overwrites an
+  installation;
+- loads the dump into the add-on's database (a temporary MariaDB on `espocrm-dbdata`
+  with the `.env`'s credentials), copies `data/` (configuration, `state.php`, `upload/`),
+  `custom/` and `client/custom/` into their volumes for the web server's user;
+- rewrites only the `database` block of `data/config-internal.php` (host `espocrm-db`, the
+  `.env`'s name, user and password) and checks that `cryptKey`, `passwordSalt` (only old
+  installations have it) and `hashSecretKey` are unchanged, so encrypted fields, API keys
+  and webhook signatures keep working;
+- marks strict mode as decided, so provisioning leaves `aclStrictMode` as it was
+  ([What provisioning owns](#what-provisioning-owns));
+- runs EspoCRM's upgrade steps from the old version to the add-on's (`bin/command
+  migrate`; it stops with EspoCRM's message when a customization is incompatible) and
+  `rebuild`;
+- prints a checklist from the imported data, names only: extensions, custom entities,
+  active scheduled jobs (`espocrm-daemon` runs them), API users, administrators, webhooks
+  (address without path) and own roles.
+
+`--dry-run` does all of this on temporary volumes and removes them: the dump is really
+loaded and migrated, the add-on is not changed. The database password reaches the
+containers as an environment variable, never on a command line, and the script prints no
+secret.
+
+**4. Before the first start**, work through the checklist:
+
+- give every administrator the realm role `espocrm-admin` (and the other people
+  `espocrm-user`); without it the first sign-in makes an administrator a regular user
+  (see [Sign-in and rights](#sign-in-and-rights)). User names must equal the identity
+  provider's `preferred_username`, or EspoCRM creates a second account;
+- the account `ESPOCRM_ADMIN_USER` (default `admin`) gets the password of the `.env` at
+  every start;
+- custom entities: give access through an own role on the team "CRM users" or by adding
+  them to the role "CRM user";
+- extensions: install each one again if it does not live in `custom/` alone, in a version
+  for the new EspoCRM;
+- webhooks and API users: their targets must be reachable from the add-on's network, the
+  callers must reach the new address;
+- system mail now goes through `ESPOCRM_SMTP_SERVER`; leave it empty to keep the imported
+  mail settings.
+
+Then `papaia-ctl addon start espocrm`.
+
+**The way back.** Keep the old instance stopped, not deleted, with its final dump, until
+the new one has run for a while. Before the first change in the add-on, going back is
+starting the old instance again. After it, the way back is a dump of the add-on
+([Exit](#exit)) — and a dump of EspoCRM 10 does not load into EspoCRM 9: upgrade the old
+instance to the add-on's EspoCRM version first (with the official image that means its
+volume layout of `data`, `custom` and `client/custom`), or accept losing the changes
+made since the import.
+
 ## Requests of a person
 
 A person sees and exports their own CRM records in Mein Bereich (above). The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
@@ -448,6 +540,10 @@ repository. It runs software under other licenses:
 - The provisioning script `runtime/provision.php` talks to EspoCRM through its public
   PHP API at run time and is mounted, not built in, following the MediaWiki add-on's
   runtime directory.
+- The operator scripts in [`operator/`](operator/) (`realm.py`, `import_instance.py`) run
+  on the host, outside EspoCRM, and use only Docker's command line and Keycloak's admin
+  API; they contain no EspoCRM code. The user type and team sync on sign-in is part of
+  the module OidcBearer (AGPL, its own repository), not of this add-on.
 
 "EspoCRM" is a trademark of EspoCRM, Inc. This add-on is not made, endorsed or supported by
 EspoCRM, Inc.; the name is used only to say which software it runs.

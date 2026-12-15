@@ -522,7 +522,8 @@ class PaperlessTests(unittest.TestCase):
         (item,) = web["ui"]
         self.assertEqual(item["host_key"], "documents")
         self.assertEqual(item["visible_for_roles"], ["paperless-user", "paperless-admin"])
-        self.assertIn("DOCUMENTS_HOST", self.manifest["env_prompts"])
+        # Empty is fine: the core then takes PAPERLESS_PUBLIC_URL.
+        self.assertIs(self.manifest["env_prompts"]["DOCUMENTS_HOST"].get("optional"), True)
 
     def test_tool_server_entry(self) -> None:
         entry = self.entry()

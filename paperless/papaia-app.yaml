@@ -185,13 +185,14 @@ env_prompts:
 
   # The address of the archive's tile in the module switcher (ui entry
   # paperless.web, host key `documents`). The core names no host for this
-  # add-on, so the catalog reads it here; without an https value the catalog
-  # cannot be rendered.
+  # add-on, so the catalog reads it here and takes PAPERLESS_PUBLIC_URL while
+  # it is empty; without an https address the tile is left out.
   DOCUMENTS_HOST:
-    label: "Paperless address for the module switcher"
-    hint: "The https address of PAPERLESS_PUBLIC_URL, e.g. https://docs.example.com"
+    label: "Paperless address for the module switcher (optional)"
+    hint: "Empty: PAPERLESS_PUBLIC_URL; set it only when people open Paperless under another https address"
     type: url
-    pattern: "^https://[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?/?$"
+    pattern: "^$|^https://[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?/?$"
+    optional: true
 
   # ── Paperless-ngx — Database ──────────────────────────────────────────────
   PAPERLESS_DB:
@@ -1234,7 +1235,7 @@ exposes:
   # sync). Paperless serves its interface under PAPERLESS_PUBLIC_URL, which the
   # add-on sets up itself (integration.nginx as a file), so the core names no
   # host for it: the catalog reads the address from DOCUMENTS_HOST, the host
-  # key `documents`.
+  # key `documents`, and from PAPERLESS_PUBLIC_URL while that is empty.
   - id: paperless.web
     kind: ui
     title: {de: "Dokumentenarchiv", en: "Document archive"}
@@ -1336,7 +1337,7 @@ actions:
 install_notes:
   - "Give people the realm role paperless-user or paperless-admin (the MCP server names only their holders to Paperless), and list the Paperless groups those roles map to in PAPERLESS_BOOTSTRAP_GROUPS; then grant each group its permissions in Paperless (README, Register Keycloak clients)."
   - "For document events to papaia Flow: install Flow, start the add-on again (the core renders PAPERLESS_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run paperless events-setup (README, Events)."
-  - "For the tile in the module switcher: set DOCUMENTS_HOST in the add-on's .env to the https address of PAPERLESS_PUBLIC_URL, and give people the realm role paperless-user or paperless-admin (README, Catalog entry)."
+  - "For the tile in the module switcher: PAPERLESS_PUBLIC_URL must be an https address, and people need the realm role paperless-user or paperless-admin (README, Catalog entry)."
   - "For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r (README, Catalog entry)."
   - "For Mein Bereich (My connections, My data): papaia-ctl pairing approve --client papaia-me --audience mcp-paperless --effects r (README, Catalog entry, Personal area)."
   - "Paperless reaches the outside directly (mail fetching, sign-in); papaia-egress cannot carry IMAP or SMTP yet. Limit outbound traffic with host firewall rules (README, Outbound traffic)."

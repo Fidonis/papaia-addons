@@ -50,7 +50,7 @@ components:
     role: primary
     kind: fidonis
     image_var: ESPOCRM_IMAGE
-    version: "10.0.11-0.1.0"
+    version: "10.0.13-0.1.0"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image
   - id: espocrm-mcp-rbac
     name: espocrm-mcp-rbac
@@ -155,6 +155,7 @@ env_prompts:
 
   ESPOCRM_DB_PASSWORD:
     label: "Database password"
+    hint: "Generated; a password of your own must not start with a hyphen, EspoCRM does not start with it"
     secret: true
 
   # ── Administrator (break-glass) ───────────────────────────────────────────
@@ -1317,9 +1318,8 @@ exposes:
 # created (accounts, contacts, opportunities, calls, tasks) and the notes the
 # person wrote, read in EspoCRM with the person's own token. Me exchanges that
 # token for mcp-espocrm after the pairing papaia-me -> mcp-espocrm with the
-# effect r (README, Personal area). No settings of its own. Erasure is by
-# request: the CRM keeps business records, so the area routes the request to
-# the data protection contact.
+# effect r (README, Personal area). No settings of its own and no
+# erasure: the CRM keeps business records of the company.
 personal_settings:
   api: 1
   module: espocrm

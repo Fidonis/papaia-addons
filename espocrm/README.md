@@ -6,7 +6,7 @@ Adds the CRM [EspoCRM](https://www.espocrm.com) with sign-in in the browser thro
 Keycloak, and one checked door for the platform: the tool server `espocrm-mcp`
 ([espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac)). It runs the platform's
 check chain on every request and then acts in EspoCRM with the caller's own token, so
-EspoCRM's own rights decide every call of a person or a service account (ADR 0040 of the
+EspoCRM's own rights decide every call of a person or a service account (ADR 0041 of the
 core). EspoCRM's webhooks become signed catalog events for papaia Flow, and Mein Bereich
 shows each person the CRM records they are assigned to or created, through the same door.
 
@@ -40,7 +40,7 @@ never attached; the chat reaches the tool server through the core's chat relay.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.11-0.1.0` | primary | `ESPOCRM_IMAGE` |
+| [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.13-0.1.0` | primary | `ESPOCRM_IMAGE` |
 | [espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac) | `0.1.0` | primary | `ESPOCRM_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10` | sidecar | `ESPOCRM_DB_IMAGE` |
 | [espocrm-bridge](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge) | `0.1.0` | sidecar | `ESPOCRM_BRIDGE_IMAGE` |
@@ -73,7 +73,7 @@ the person into the matching team:
 
 | Realm role | Team | EspoCRM role |
 |---|---|---|
-| `espocrm-user` | CRM users | CRM user: all entities on team level, own records deletable |
+| `espocrm-user` | CRM users | CRM user: reads and edits all records, deletes own ones |
 | `espocrm-admin` | CRM admins | CRM admin: everything, export allowed |
 
 Only these two teams follow the realm roles; a team the administration gives a person in
@@ -178,7 +178,8 @@ needs two targets: EspoCRM's published host (port 80 of `espocrm`) and, with the
    Never publish on `0.0.0.0`, and let the host firewall admit only the proxy's address
    to these two ports. Never publish port 8080 of `espocrm`: that is the internal API
    port, where the header `X-Oidc-Token` signs a person in; it listens only on the
-   network `espocrm-api`. Port 80 removes that header from every request. Carry the hop
+   network `espocrm-api`. Port 80 removes that header, in every
+   spelling EspoCRM reads, from every request. Carry the hop
    between the hosts over a private network or a tunnel.
 3. **The proxy.** Caddy, with a body limit like the bundled proxy's (50 MB); Caddy passes
    websockets on its own:
@@ -208,7 +209,7 @@ pairings. Create in the identity provider what the core would otherwise create:
 | What | Settings |
 |---|---|
 | Realm roles `espocrm-user`, `espocrm-admin` | given to the people of the CRM (see [Sign-in and rights](#sign-in-and-rights)) |
-| Client `espocrm` | as [`integration/infra/keycloak/espocrm.json`](integration/infra/keycloak/espocrm.json): confidential, authorization code with PKCE S256, redirect `/oauth-callback.php`, root URL `CRM_HOST`, secret `KC_ESPOCRM_CLIENT_SECRET`; the mapper `groups` puts the realm roles into ID token and user info |
+| Client `espocrm` | as [`integration/infra/keycloak/espocrm.json`](integration/infra/keycloak/espocrm.json): confidential, authorization code with PKCE S256, redirect `/oauth-callback.php`, post logout redirect `/*` (EspoCRM signs out to `CRM_HOST`; `+` would cover the callback only), root URL `CRM_HOST`, secret `KC_ESPOCRM_CLIENT_SECRET`; the mapper `groups` puts the realm roles into ID token and user info |
 | Client `mcp-espocrm` | resource server only: bearer only, no flow, no service account |
 | Client scope `aud-mcp-espocrm` | audience mapper `mcp-espocrm` (access token and introspection), the flat claim `roles` (realm roles of the token scope), role scope `espocrm-user` and `espocrm-admin` |
 | `papaia-me`, `papaia-work` (and the chat relay's client, if the chat calls the CRM) | standard token exchange on, `aud-mcp-espocrm` as an optional scope, and the client mapper `person_id` (user property `id`, access token and introspection only), which the core gives every client that issues tokens for persons |
@@ -368,13 +369,11 @@ The tool server writes one `papaia.audit/1` row per request (tools and the perso
 with the kit's audit writer and delivers it to the core's audit store `papaia-audit` as
 the audit source `mcp-espocrm`, named after the audience it serves (core: docs/audit.md,
 "MCP servers of add-ons"). Every row also goes to the container log as one JSON line
-(`AUDIT_FILE` unset). `espocrm-mcp-rbac` 0.1.0, the release the add-on pins, writes the
-log copy only and ignores the outbox settings; the release after it
-([Fidonis/espocrm-mcp-rbac#4](https://github.com/Fidonis/espocrm-mcp-rbac/pull/4)) delivers.
+(`AUDIT_FILE` unset).
 
 | Part | What it does |
 |---|---|
-| Certificate | The core issues the client certificate of `mcp-espocrm` from its ingest CA to the one active add-on that serves the audience `mcp-espocrm`, into `$PAPAIA_CONFIG_DIR/infra/audit/clients/mcp-espocrm/`, at `addon install`, `addon start` and `start`, and takes it back at `addon remove`. It is not the certificate of the platform PKI (`pki:`): `papaia-audit` accepts only its own ingest CA. `papaia-ctl audit cert mcp-espocrm` replaces it; the tool server takes the new one after the next `addon start`. Core 1.13 does not know the source `mcp-espocrm` yet ([Fidonis/papaia#729](https://github.com/Fidonis/papaia/issues/729)) |
+| Certificate | The core issues the client certificate of `mcp-espocrm` from its ingest CA to the one active add-on that serves the audience `mcp-espocrm`, into `$PAPAIA_CONFIG_DIR/infra/audit/clients/mcp-espocrm/`, at `addon install`, `addon start` and `start`, and takes it back at `addon remove`. It is not the certificate of the platform PKI (`pki:`): `papaia-audit` accepts only its own ingest CA. `papaia-ctl audit cert mcp-espocrm` replaces it; the tool server takes the new one after the next `addon start`. |
 | `espocrm-mcp-audit-init` | Runs before `espocrm-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the tool server's account (uid 10001) into the volume `espocrm-mcp-audit-client`, all three or none, and hands the state folder to that account. Without a usable certificate it removes the old copy and exits 0 |
 | Outbox | `espocrm-mcp-audit` at `/var/lib/espocrm-mcp`, the tool server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/espocrm-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
 | Delivery | `AUDIT_INGEST_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with the copy in `AUDIT_CLIENT_DIR=/run/papaia/audit/client` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_SOURCE=mcp-espocrm`, `AUDIT_WRITER=mcp-espocrm/espocrm-mcp` (`papaia-audit` takes only writers of the certificate's source). `papaia-audit` is reached on the app network `${PAPAIA_PROJECT:-papaia}-espocrm-net`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-espocrm` |
@@ -530,13 +529,19 @@ repository. It runs software under other licenses:
 
 - **EspoCRM** is licensed under the GNU Affero General Public License, version 3 or later,
   with additional terms under section 7(b): the notice "EspoCRM" and the link to
-  espocrm.com in the user interface must be kept. The add-on runs EspoCRM's official
-  image unchanged and adds files next to it; it does not remove the notice. If you change
+  espocrm.com in the user interface must be kept. The add-on changes no file of EspoCRM's
+  own code and does not remove the notice; the image adds files next to it and raises
+  Debian packages and bundled PHP libraries (MIT) with published security fixes
+  (`image/Dockerfile`, `image/vendor.lock`). If you change
   EspoCRM's code and let people use it over a network, AGPL section 13 asks you to offer
   them its source.
 - **The module OidcBearer** ([espocrm-oidc-bearer](https://github.com/Fidonis/espocrm-oidc-bearer))
-  is AGPL-3.0-or-later as well; its source is that repository, and the image carries its
-  license at `/opt/papaia/OidcBearer.LICENSE`.
+  is AGPL-3.0-or-later as well. Its source is that repository at the commit the image was
+  built from, for `10.0.13-0.1.0`
+  [`d6e51c6`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/d6e51c60ac6969e76b3661dcb2fb85d1a69378f4)
+  (release v0.1.0). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
+  repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label
+  `de.fidonis.espocrm-oidc-bearer.ref`.
 - The derived image `papaia-espocrm` therefore is a combined work under the AGPL; its build
   recipe is [`image/`](image/).
 - The provisioning script `runtime/provision.php` talks to EspoCRM through its public
@@ -554,6 +559,18 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 
 ## Known limitations
 
+- **Open EspoCRM advisories.** Version 0.1.0 runs EspoCRM 10.0.13, the newest release of
+  the 10.0 line. Four advisories rated medium are fixed in EspoCRM 10.1 only:
+  [GHSA-h9ff-3q26-2v3h](https://github.com/espocrm/espocrm/security/advisories/GHSA-h9ff-3q26-2v3h)
+  (stream filters reveal values of fields hidden by field-level rights),
+  [GHSA-v6ch-8fwv-584r](https://github.com/espocrm/espocrm/security/advisories/GHSA-v6ch-8fwv-584r)
+  (files attached to stream posts are open to people who may read the record but not its
+  stream), [GHSA-gmhh-ff8j-mc57](https://github.com/espocrm/espocrm/security/advisories/GHSA-gmhh-ff8j-mc57)
+  (the global stream skips the check of the related record) and
+  [GHSA-3942-2rh3-f567](https://github.com/espocrm/espocrm/security/advisories/GHSA-3942-2rh3-f567)
+  (an attachment id in a formatted text field gives read access to that attachment). All
+  need a signed-in CRM user. Until the add-on moves to 10.1, keep confidential content out
+  of stream posts and do not rely on field-level rights for it.
 - **Revocation list.** The tool server runs with `ESPOCRM_MCP_REVOCATIONS_DISABLED=true`:
   the core's revocation list is not mounted into add-ons yet, so a revoked session keeps
   working until its token expires (minutes).
@@ -562,21 +579,10 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
   endpoint from an `exposes` entry of kind `me`, and that kind binds its audience to
   persons: on `mcp-espocrm` it would lock out the service accounts. Erasure requests to
   the module itself (`erasure_endpoint`) and per-category deletion come with version 2.
-- **Names register.** The names `mcp-espocrm`, `espocrm-user` and `espocrm-admin` must be in
-  the papaia-kit names register the core's realm sync reads; until a kit release carries
-  them, the realm sync refuses the entry.
 - **Person requests** are manual (above).
-- **Meine Aufgaben** needs a tool server image with the task routes
-  ([Fidonis/espocrm-mcp-rbac#5](https://github.com/Fidonis/espocrm-mcp-rbac/issues/5)) and
-  a Mein Bereich built with a papaia-kit release that takes the task sources from the
-  catalog ([Fidonis/papaia-kit#109](https://github.com/Fidonis/papaia-kit/issues/109)).
-  Until both are in place the CRM's tasks do not appear. A task links to the CRM's start
-  page, not to the task (above).
-- **Audit delivery** needs a tool server image after `espocrm-mcp-rbac` 0.1.0
-  ([Fidonis/espocrm-mcp-rbac#4](https://github.com/Fidonis/espocrm-mcp-rbac/pull/4)), which
-  is not built yet, and a core that issues the certificate of `mcp-espocrm`
-  ([Fidonis/papaia#729](https://github.com/Fidonis/papaia/issues/729)). Until then the rows
-  reach the container log only (see [Audit](#audit)).
+- **Meine Aufgaben** needs a Mein Bereich built with papaia-kit 0.4.0 or later, which takes
+  the task sources from the catalog; an older one does not show the CRM's tasks. A task
+  links to the CRM's start page, not to the task (above).
 - **Opportunity won** needs the account map: an opportunity created before `events-setup`
   ran and won before the next `events-setup` is reported only when the relay knows its
   account; otherwise it is logged as `unresolved`.

@@ -10,7 +10,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [0.1.0] - 2026-12-13
 
 ### Added
-- **EspoCRM 10.0.11** with MariaDB 11.8, daemon and websocket service (profile
+- **EspoCRM 10.0.13** with MariaDB 11.8, daemon and websocket service (profile
   `websocket`, on by default), published through the core's ingress (host keys
   `crm` and `crm-ws`).
 - **Sign-in through Keycloak** (managed client `espocrm`); the realm roles
@@ -18,7 +18,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   with the roles CRM user and CRM admin.
 - **Tool server espocrm-mcp-rbac 0.1.0** behind the platform's check chain,
   acting in EspoCRM with the caller's token through the module OidcBearer on an
-  internal port only it reaches; the published host strips `X-Oidc-Token`.
+  internal port only it reaches; the published host strips `X-Oidc-Token` in
+  every spelling EspoCRM reads.
 - **Catalog entry `espocrm.crm`** with roles, operations, events, backup items
   and storage declaration; knowledge source for the knowledge map.
 - **Service-account users** from `ESPOCRM_SERVICE_ACCOUNTS` with the role CRM
@@ -30,7 +31,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   version 1). The tool server serves the summary and the export of the records
   a person is assigned to or created (accounts, contacts, opportunities, notes,
   calls, tasks) behind its check chain, on port 8443 with a server certificate
-  of the platform PKI (`pki:`); erasure by request. Needs the pairing
+  of the platform PKI (`pki:`); no erasure there (`erasure: none`), the records
+  are business records. Needs the pairing
   `papaia-me` → `mcp-espocrm` with the effect `r`.
 - **Meine Aufgaben**: the catalog entry `espocrm.tasks` (kind `rest`, audience
   `mcp-espocrm`) declares the tool server's task routes `list_tasks` and

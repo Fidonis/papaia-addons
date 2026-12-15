@@ -2,8 +2,8 @@ name: espocrm image
 
 # Builds, scans, publishes and signs the EspoCRM image of the espocrm add-on,
 # ghcr.io/fidonis/papaia-espocrm:<EspoCRM version>-<add-on version>: the
-# upstream image docker.io/espocrm/espocrm, unmodified, plus the module
-# OidcBearer and the add-on's start script and Apache configuration
+# upstream image docker.io/espocrm/espocrm plus the module OidcBearer, the
+# add-on's start script and Apache configuration, and pinned security updates
 # (espocrm/image/Dockerfile). The same steps as mediawiki-image.yml.
 #
 # The build fetches the module from its own repository
@@ -20,8 +20,8 @@ name: espocrm image
 #   the new tag from a local test registry; main and pull requests into it
 #   refuse that.
 # - test (pull requests and pushes): builds linux/amd64 and linux/arm64,
-#   checks the contents of each build (module, start script, Apache
-#   configuration) and scans it with Trivy; tools/scan_gate.py fails on
+#   checks the contents of each build (espocrm/tests/image_contents.sh)
+#   and scans it with Trivy; tools/scan_gate.py fails on
 #   CRITICAL or HIGH findings with a fix (exceptions: security/exceptions.yaml).
 #   A seeded critical report must fail the same gate, so a broken gate cannot
 #   pass silently.
@@ -49,6 +49,7 @@ on:
       - 'espocrm/docker-compose.yml'
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'
+      - 'espocrm/tests/**'
       - 'tools/image_refs.py'
       - 'kit.lock'
       - 'tools/ci/**'
@@ -63,6 +64,7 @@ on:
       - 'tools/image_refs.py'
       - 'kit.lock'
       - 'tools/ci/**'
+      - 'espocrm/tests/**'
       - '.github/workflows/espocrm-image.yml'
   workflow_dispatch:
 
@@ -184,7 +186,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ env.PYTHON_VERSION }}
@@ -200,26 +202,13 @@ jobs:
           load: true
           tags: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
           labels: de.fidonis.platform-kit=${{ needs.check.outputs.kit }}
-      # The module and its license, the start script behind the upstream
-      # entrypoint's apache2 command, the Apache configuration (headers module
-      # on, no port 443, the published host's header rule included) and socat.
+      # The module with license and source notice, start script, Apache configuration,
+      # the raised PHP libraries against image/vendor.lock, and the published host:
+      # no spelling of the token header EspoCRM's HTTP library accepts may arrive there.
       - name: Image contents
         env:
           TAG: ${{ needs.check.outputs.tag }}
-        run: |
-          set -euo pipefail
-          docker run --rm --entrypoint bash "$IMAGE:$TAG" -c '
-            set -euo pipefail
-            test -f /opt/papaia/OidcBearer/Resources/module.json
-            test -f /opt/papaia/OidcBearer.LICENSE
-            test -x /usr/local/bin/papaia-start.sh
-            test "$(readlink /usr/local/bin/apache2-papaia)" = /usr/local/bin/papaia-start.sh
-            apache2ctl -t
-            apache2ctl -M 2>/dev/null | grep -q headers_module
-            ! grep -q "Listen 443" /etc/apache2/ports.conf
-            grep -q papaia-published.conf /etc/apache2/sites-available/000-default.conf
-            command -v socat >/dev/null
-          '
+        run: espocrm/tests/image_contents.sh "$IMAGE:$TAG"
       - name: Report file name
         id: name
         env:
@@ -251,7 +240,7 @@ jobs:
         run: >-
           uv run --locked python tools/scan_gate.py "$REPORT"
           --platform "$PLATFORM" --no-fix no-fix.txt --summary "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:
           name: ${{ steps.name.outputs.report }}
@@ -288,11 +277,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
           python-version: ${{ env.PYTHON_VERSION }}
-      - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6  # v4.7.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -470,7 +459,7 @@ jobs:
             exit 1
           fi
           echo "::notice::published $IMAGE:$TAG@$DIGEST; pin it as the ESPOCRM_IMAGE default in espocrm/docker-compose.yml"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always() && steps.exists.outputs.published == 'false'
         with:
           name: sbom-espocrm-${{ env.TAG }}

@@ -434,7 +434,7 @@ class PaperlessTests(unittest.TestCase):
         closed = {name for name, schema in ops.items() if schema.get("additionalProperties") is False}
         self.assertEqual(closed, {
             "get_document_content", "download_document", "upload_document", "delete_document",
-            "describe_access", "check_access",
+            "describe_access", "check_access", "list_custom_fields", "add_tags", "remove_tags",
         })
         page = ops["search_documents"]
         self.assertEqual(page["required"], ["count", "results"])
@@ -554,9 +554,12 @@ class PaperlessTests(unittest.TestCase):
                 "list_tags": "read",
                 "list_correspondents": "read",
                 "list_document_types": "read",
+                "list_custom_fields": "read",
                 "get_notes": "read",
                 "upload_document": "write",
                 "update_document": "write",
+                "add_tags": "write",
+                "remove_tags": "write",
                 "delete_document": "delete",
                 "add_note": "write",
                 "create_tag": "write",
@@ -584,6 +587,8 @@ class PaperlessTests(unittest.TestCase):
             "get_notes",
             "upload_document",
             "update_document",
+            "add_tags",
+            "remove_tags",
             "add_note",
             "delete_document",
         ):

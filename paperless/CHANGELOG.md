@@ -19,8 +19,20 @@ operator has to do by hand are listed under `### Upgrade notes`.
   source `mcp-paperless` (README, Audit).
 - **Mein Bereich**: the rights of a person in the archive and, under "My data", counts
   and an export of what the person owns there (README, Personal area).
+- **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
+  `remove_tags` and `list_custom_fields`; `search_documents` also filters by
+  correspondent, document type, tags, time added and inbox.
+- **Retention guard**: `delete_document` refuses while a document's retention date lies
+  ahead (README, Retention dates).
 - **The sign-in client `paperless` comes from the core**: with the bundled Keycloak a new
   installation needs no import and no copied secret.
+
+### Security
+- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+  fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
+  first fixed versions.
+- Known issue: paperless-mcp-rbac 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
+  (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Changed
 - **Document events need no settings of their own.** The core writes the receiver's

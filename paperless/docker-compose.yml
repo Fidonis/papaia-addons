@@ -638,8 +638,6 @@ services:
   #  attaches me-web to the front network. Same token check as the tools, for
   #  persons and the client papaia-me only, one audit row per request with a
   #  valid token.
-  #  paperless-mcp-rbac 0.2.2 ignores ME_TLS_DIR and serves no personal area;
-  #  a release after it reads it.
   #
   #  Audit: one papaia.audit/1 row per tool call goes into the kit writer's
   #  outbox on the volume paperless-mcp-audit and is delivered to the core's
@@ -647,11 +645,10 @@ services:
   #  (networks.attach), over mutual TLS as the source mcp-paperless. The core
   #  issues that certificate to the add-on serving the audience mcp-paperless
   #  into infra/audit/clients/mcp-paperless; paperless-mcp-audit-init copies it
-  #  for the server's account. paperless-mcp-rbac 0.2.2 writes no rows and
-  #  ignores the AUDIT_* settings; a release after it reads them.
+  #  for the server's account.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-mcp-audit-init:
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
     entrypoint: ["/bin/sh", "/etc/paperless-audit/prepare.sh"]
     # 999:999 is the account of the paperless-mcp-rbac image.
     command: ["/audit-client", "/audit-copy/client", "/audit-state", "999:999"]
@@ -688,7 +685,7 @@ services:
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
     # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}
@@ -697,8 +694,7 @@ services:
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}
-      # Read by paperless-mcp-rbac from a release after 0.2.2 on (deletion
-      # refused while a retention date lies ahead); 0.2.2 ignores both.
+      # Deletion is refused while a document's retention date lies ahead.
       PAPERLESS_RETENTION_FIELD:    ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:    /etc/papaia/retention.yaml
       PAPERLESS_USERNAME_CLAIM:     ${PAPERLESS_MCP_USERNAME_CLAIM:-preferred_username}
@@ -711,8 +707,7 @@ services:
       # CA cert for httpx/ssl — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       SSL_CERT_FILE:                /certs/local-ca.crt
-      # Audit rows of every tool call (paperless-mcp-rbac after 0.2.2, the
-      # kit's FileAuditWriter): a copy on standard error and the outbox on
+      # Audit rows of every tool call (the kit's FileAuditWriter): a copy on standard error and the outbox on
       # paperless-mcp-audit, delivered to papaia-audit with the client
       # certificate of the source mcp-paperless. With AUDIT_URL set, a missing
       # or unusable certificate stops the server's start.

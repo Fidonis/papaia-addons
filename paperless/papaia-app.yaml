@@ -66,7 +66,7 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.2.2"
+    version: "0.3.0"
     source: https://github.com/Fidonis/paperless-mcp-rbac
   - id: nginx
     name: nginx
@@ -460,7 +460,7 @@ exposes:
           en: "As Use the archive; Paperless itself grants the administration rights."
     operations:
       - name: search_documents
-        version: 1
+        version: 2
         title: {de: "Dokumente suchen", en: "Search documents"}
         via: tools
         effect: read
@@ -474,6 +474,20 @@ exposes:
             page_size: {type: integer, minimum: 1, maximum: 100}
             # A field name, optionally descending; Paperless checks the field.
             ordering: {type: string, pattern: "^-?[a-z_]{1,40}$"}
+            correspondent: {type: integer, minimum: 1}
+            document_type: {type: integer, minimum: 1}
+            # The document carries all of these tags.
+            tags_all:
+              type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: {type: integer, minimum: 1}
+            # Added to the archive strictly after, strictly before this time.
+            added_after: {type: string, format: date-time, maxLength: 35, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$'}
+            added_before: {type: string, format: date-time, maxLength: 35, pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$'}
+            # true: with an inbox tag, false: without one.
+            inbox: {type: boolean}
         output_schema:
           # Paperless' page of documents, passed through; a full-text search adds __search_hit__ to each.
           type: object
@@ -580,7 +594,7 @@ exposes:
           properties:
             id: {type: integer, minimum: 1}
         output_schema:
-          # Paperless' metadata answer, passed through.
+          # Paperless' metadata answer, passed through, plus the retention date.
           type: object
           required: [original_checksum, original_size, original_mime_type, has_archive_version]
           properties:
@@ -596,6 +610,14 @@ exposes:
             archive_size: {type: [integer, "null"]}
             archive_metadata: {type: [array, "null"]}
             lang: {type: [string, "null"]}
+            # Added by the server: the document's effective retention date.
+            retention:
+              type: object
+              properties:
+                until: {type: [string, "null"], maxLength: 10}
+                source: {type: [string, "null"]}
+                active: {type: boolean}
+                error: {type: [string, "null"]}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -759,6 +781,35 @@ exposes:
         data_class_max: internal
         rights_check: server
         timeout: 30s
+      - name: list_custom_fields
+        version: 1
+        title: {de: "Benutzerdefinierte Felder auflisten", en: "List custom fields"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema:
+          # Built by the server: at most 1000 fields, truncated says when there are more.
+          type: object
+          additionalProperties: false
+          required: [count, results, truncated]
+          properties:
+            count: {type: integer, minimum: 0}
+            results:
+              type: array
+              maxItems: 1000
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, data_type]
+                properties:
+                  id: {type: integer, minimum: 1}
+                  name: {type: string}
+                  data_type: {type: string}
+            truncated: {type: boolean}
+        data_class_max: internal
+        rights_check: server
+        timeout: 30s
       - name: get_notes
         version: 1
         title: {de: "Notizen lesen", en: "Read notes"}
@@ -897,6 +948,70 @@ exposes:
                   field: {type: integer, minimum: 1}
             page_count: {type: [integer, "null"]}
             mime_type: {type: [string, "null"]}
+        data_class_max: professional_secret
+        resource: {type: document, id_field: id}
+        rights_check: server
+        timeout: 30s
+      - name: add_tags
+        version: 1
+        title: {de: "Schlagwörter ergänzen", en: "Add tags"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [id, tags]
+          properties:
+            id: {type: integer, minimum: 1}
+            tags:
+              type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: {type: integer, minimum: 1}
+        output_schema:
+          # Built by the server; task_id names the Paperless task that applies the change.
+          type: object
+          additionalProperties: false
+          required: [id, added, removed]
+          properties:
+            id: {type: integer, minimum: 1}
+            added: {type: array, items: {type: integer, minimum: 1}}
+            removed: {type: array, items: {type: integer, minimum: 1}}
+            task_id: {type: string}
+        data_class_max: professional_secret
+        resource: {type: document, id_field: id}
+        rights_check: server
+        timeout: 30s
+      - name: remove_tags
+        version: 1
+        title: {de: "Schlagwörter entfernen", en: "Remove tags"}
+        via: tools
+        effect: write
+        retry: idempotent
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [id, tags]
+          properties:
+            id: {type: integer, minimum: 1}
+            tags:
+              type: array
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+              items: {type: integer, minimum: 1}
+        output_schema:
+          # Built by the server; task_id names the Paperless task that applies the change.
+          type: object
+          additionalProperties: false
+          required: [id, added, removed]
+          properties:
+            id: {type: integer, minimum: 1}
+            added: {type: array, items: {type: integer, minimum: 1}}
+            removed: {type: array, items: {type: integer, minimum: 1}}
+            task_id: {type: string}
         data_class_max: professional_secret
         resource: {type: document, id_field: id}
         rights_check: server
@@ -1276,8 +1391,7 @@ exposes:
 # person owns and the notes the person wrote, read in Paperless as the person
 # through the gate. Me exchanges the person's token for mcp-paperless after
 # the pairing papaia-me -> mcp-paperless with the effect r (README, Personal
-# area). paperless-mcp-rbac 0.2.2 does not serve it yet; a release after it
-# does. No settings of its own.
+# area). No settings of its own.
 personal_settings:
   api: 1
   module: paperless

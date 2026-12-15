@@ -65,7 +65,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.5.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.2` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.0` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.10-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.1-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
@@ -686,8 +686,7 @@ The MCP server writes one `papaia.audit/1` row per tool call with the kit's audi
 and delivers it to the core's audit store `papaia-audit` as the audit source
 `mcp-paperless`, named after the audience it serves (core: docs/audit.md, "MCP servers
 of add-ons"). Every row also goes to the container log as one JSON line
-(`AUDIT_STDERR`). `paperless-mcp-rbac` 0.2.2, the release the add-on pins, writes no rows
-and ignores the settings below; a later release reads them.
+(`AUDIT_STDERR`).
 
 | Part | What it does |
 |---|---|
@@ -926,9 +925,9 @@ reason and no date is filled until the table is fixed.
 - **Nothing is deleted** when a date has passed: the field shows what may go, people
   decide.
 - **The MCP server** reads the same file and field (`PAPERLESS_RETENTION_TABLE`,
-  `PAPERLESS_RETENTION_FIELD`) from a paperless-mcp-rbac release after 0.2.2 on and then
-  refuses `delete_document` while a document's date lies ahead. The add-on pins 0.2.2,
-  which ignores both; the wiring takes effect with the version bump of the MCP image.
+  `PAPERLESS_RETENTION_FIELD`) and refuses `delete_document` while a document's date lies
+  ahead, and a change of `custom_fields` or `document_type` that would end it earlier.
+  `get_document_metadata` shows the date.
 
 ### Scheduled export
 
@@ -1112,9 +1111,9 @@ yet:
 | Module switcher | the tile `paperless.web` for holders of `paperless-user` or `paperless-admin` | at the https address in `DOCUMENTS_HOST`, or at `PAPERLESS_PUBLIC_URL` while that is empty (see [Catalog entry](#catalog-entry-exposes)) |
 | Model gateway | Paperless' language-model features over `paperless-model-net` | off until `PAPERLESS_AI_ENABLED=true` (see [Language-model features](#language-model-features)) |
 | Manager | the health of every service (see [Health](#health)) | effective |
-| Audit | `papaia.audit/1` rows of every tool call of the MCP server, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows from a `paperless-mcp-rbac` release after 0.2.2 on; the others in the container logs only |
+| Audit | `papaia.audit/1` rows of every tool call of the MCP server, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows in `papaia-audit`; the others in the container logs only |
 | Requests of a person | `person-export`, `transfer-ownership`, `person-erase`, `erasure-replay` | effective (see [Requests of a person](#requests-of-a-person)) |
-| Personal area (Mein Bereich) | "My connections" (`describe_access`) and "My data": counts and export of what the person owns in the archive, over TLS on `paperless-mcp:8443` (see [Personal area](#personal-area)) | after the pairing `papaia-me` → `mcp-paperless` (`r`); "My data" from a `paperless-mcp-rbac` release after 0.2.2 on |
+| Personal area (Mein Bereich) | "My connections" (`describe_access`) and "My data": counts and export of what the person owns in the archive, over TLS on `paperless-mcp:8443` (see [Personal area](#personal-area)) | after the pairing `papaia-me` → `mcp-paperless` (`r`) |
 | Assist | deep links into Paperless | not part of this version |
 | Service accounts through the gate | a consuming module's own identity at the gate | not effective until the core approves them (Fidonis/papaia#619) |
 
@@ -1297,10 +1296,6 @@ alone. The MCP server mounts the folder read-only at `/run/papaia/tls`
 (`ME_TLS_DIR`, `ME_PORT=8443`), waits for the certificate at start and serves a renewed
 one when the file `generation` changes. This certificate is not the audit client
 certificate, which stays with the ingest CA of `papaia-audit`.
-
-> `paperless-mcp-rbac` 0.2.2, the image this add-on pins, ignores `ME_TLS_DIR` and serves
-> no personal area: until a release after it is pinned, Mein Bereich shows the archive
-> under "My data" as unreachable.
 
 ## Security notes
 

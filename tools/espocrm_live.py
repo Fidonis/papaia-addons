@@ -53,8 +53,10 @@ class Stack:
         self.crm = f"{project}-espocrm-1"
         self.db_name = db_name
         self.db_user = "espocrm"
-        self.db_password = secrets.token_urlsafe(24)
-        self.admin_password = secrets.token_urlsafe(24)
+        # Hex, as the core generates them: EspoCRM's `config:set` takes a value with a
+        # leading `-` for an option, and the upstream entrypoint stops.
+        self.db_password = secrets.token_hex(24)
+        self.admin_password = secrets.token_hex(24)
 
     def volume(self, name: str) -> str:
         return f"{self.project}_{name}"

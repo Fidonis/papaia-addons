@@ -111,7 +111,7 @@ def version_of(text: str) -> tuple[int, int, int]:
 
 
 def image_version(image: str) -> tuple[int, int, int]:
-    """`.../papaia-espocrm:10.0.11-0.1.0@sha256:...` -> (10, 0, 11)."""
+    """`.../papaia-espocrm:10.0.13-0.1.0@sha256:...` -> (10, 0, 13)."""
     tag = image.split("@", 1)[0].rsplit("/", 1)[-1].partition(":")[2]
     found = re.match(r"(\d+)\.(\d+)\.(\d+)", tag)
     if not found:
@@ -556,11 +556,13 @@ def run(args: argparse.Namespace) -> list[str]:
     for name in VOLUMES:
         ensure_volume(target, name)
     lines: list[str] = []
+    writing = False
     try:
         start_db(target)
         tables = sql(target, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
         if tables != [["0"]]:
             raise ImportError_("the add-on's database is not empty; the import never overwrites a database")
+        writing = not args.dry_run
         say("loading the dump ...")
         load_dump(target, source)
         say("copying data/, custom/ and client/custom/ ...")
@@ -571,6 +573,16 @@ def run(args: argparse.Namespace) -> list[str]:
         version = migrate(target)
         say(f"EspoCRM is now at {version}")
         lines = checklist(target, source)
+    except ImportError_ as exc:
+        if not writing:
+            raise
+        # Checked above: the volumes held no EspoCRM installation before this run.
+        names = " ".join(target.volume(name) for name in VOLUMES)
+        raise ImportError_(
+            f"{exc}\nThe import stopped half way: the add-on's volumes, which held no installation "
+            "before, now hold an incomplete copy, and a new run refuses them. The source is "
+            f"unchanged. To start again, remove them: docker volume rm {names}"
+        ) from exc
     finally:
         stop(target)
         if args.dry_run:

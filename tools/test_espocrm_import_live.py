@@ -1,22 +1,22 @@
-"""Live test: take over an EspoCRM 9.3.6 instance into the espocrm add-on.
+"""Live test: take over an EspoCRM 9.3.6 and a 10.0.11 instance into the espocrm add-on.
 
 Runs only when both variables are set (and Docker is available):
 
     ESPOCRM_LIVE_PROJECT  a project name of its own, for example `espo-import-test`
     ESPOCRM_LIVE_IMAGE    the add-on's EspoCRM image (espocrm/image), for example a local
-                          build `papaia-espocrm:10.0.11-dev`
+                          build `papaia-espocrm:10.0.13-dev`
 
-    ESPOCRM_LIVE_PROJECT=espo-import-test ESPOCRM_LIVE_IMAGE=papaia-espocrm:10.0.11-dev \\
+    ESPOCRM_LIVE_PROJECT=espo-import-test ESPOCRM_LIVE_IMAGE=papaia-espocrm:10.0.13-dev \\
       python3 -m unittest discover -s tools -p test_espocrm_import_live.py
 
-Phase 1 installs upstream EspoCRM 9.3.6 (pinned by digest) and writes a small synthetic
-dataset: an account, a custom entity with a record, an own role, an API user with it, a
+Once per source version: phase 1 installs that upstream EspoCRM (pinned by digest) and
+writes a small synthetic dataset: an account, a custom entity with a record, an own role, an API user with it, a
 second administrator and an attachment file. It exports what the README's export step
 names: a dump, data/, custom/ and client/custom/. Phase 2 runs
 espocrm/operator/import_instance.py with --dry-run (the add-on's volumes must not appear),
 then for real, then once more (it must refuse). Phase 3 starts the add-on's image on the
 imported volumes and runs provisioning: the data, the API user, the administrators, the
-file and the three keys must be there, EspoCRM at 10.0.11. All containers, networks and
+file and the three keys must be there, EspoCRM at 10.0.13. All containers, networks and
 volumes of the test are removed at the end, also when a phase fails.
 """
 
@@ -40,10 +40,12 @@ import import_instance
 
 PROJECT = os.environ.get("ESPOCRM_LIVE_PROJECT", "")
 IMAGE = os.environ.get("ESPOCRM_LIVE_IMAGE", "")
-OLD_IMAGE = (
-    "docker.io/espocrm/espocrm:9.3.6-apache"
-    "@sha256:c579e193157ebc0b966604fe8a66d85742ca3f67a84f6416710f9d1206c2552a"
-)
+OLD_IMAGES = {
+    "9.3.6": "docker.io/espocrm/espocrm:9.3.6-apache"
+             "@sha256:c579e193157ebc0b966604fe8a66d85742ca3f67a84f6416710f9d1206c2552a",
+    "10.0.11": "docker.io/espocrm/espocrm:10.0.11-apache"
+               "@sha256:8e1c7e97e0a1a08953a86af89c3808cb95410b6a5eb487d1e3475d2c7289357d",
+}
 
 SEED = r"""
 $name = $factory->create(Espo\Tools\EntityManager\EntityManager::class)->create('CProbe', 'Base');
@@ -78,9 +80,16 @@ echo json_encode([
 
 
 @unittest.skipUnless(PROJECT and IMAGE and shutil.which("docker"), "live test: set ESPOCRM_LIVE_*")
-class ImportAnEspoCrm9(unittest.TestCase):
+class ImportAnInstance(unittest.TestCase):
     def test_import_from_9_3_6(self) -> None:
-        old = Stack(f"{PROJECT}-old", OLD_IMAGE)
+        self.take_over("9.3.6")
+
+    def test_import_from_10_0_11(self) -> None:
+        self.take_over("10.0.11")
+
+    def take_over(self, version: str) -> None:
+        old_image = OLD_IMAGES[version]
+        old = Stack(f"{PROJECT}-old", old_image)
         new = Stack(PROJECT, IMAGE)
         for stack in (old, new):
             stack.remove()
@@ -91,11 +100,13 @@ class ImportAnEspoCrm9(unittest.TestCase):
         # Phase 1: the old instance, its whole tree in the container (no volumes).
         old.start_db()
         docker("run", "-d", "--name", old.crm, "--network", old.network,
-               "--network-alias", "espocrm-api", *old.crm_env(), OLD_IMAGE)
-        old.wait(old.crm_ready, "EspoCRM 9.3.6")
+               "--network-alias", "espocrm-api", *old.crm_env(), old_image)
+        old.wait(old.crm_ready, f"EspoCRM {version}")
         seeded = old.php(SEED)
         state_php = STATE.replace("ENTITY", repr(seeded["entity"]))
-        keys = old.php(state_php)["keys"]
+        before = old.php(state_php)
+        self.assertEqual(before["version"], version)
+        keys = before["keys"]
         source = work / "source"
         source.mkdir()
         with (source / "espocrm.sql").open("wb") as dump:
@@ -130,7 +141,7 @@ class ImportAnEspoCrm9(unittest.TestCase):
         new.start_db()
         new.start_crm()
         state = new.php(state_php)
-        self.assertEqual(state["version"], "10.0.11")
+        self.assertEqual(state["version"], "10.0.13")
         self.assertEqual(state["accounts"], 1)
         self.assertEqual(state["probes"], 1)
         self.assertEqual(state["api"], ["api", True])

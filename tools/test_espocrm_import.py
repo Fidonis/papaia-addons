@@ -13,6 +13,7 @@ import gzip
 import io
 import json
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -24,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "espocrm" / "ope
 
 import import_instance as imp
 
-TARGET = (10, 0, 11)
+TARGET = (10, 0, 13)
 STUB = """#!/bin/sh
 echo "$*" >> "$STUB_LOG"
 case "$1 $2" in
@@ -104,7 +105,7 @@ class SourceChecks(unittest.TestCase):
 class Helpers(unittest.TestCase):
     def test_image_version_from_the_tag(self) -> None:
         self.assertEqual(imp.image_version(imp.compose_default("ESPOCRM_IMAGE")), TARGET)
-        self.assertEqual(imp.image_version("papaia-espocrm:10.0.11-dev"), TARGET)
+        self.assertEqual(imp.image_version("papaia-espocrm:10.0.13-dev"), TARGET)
 
     def test_webhook_targets_are_shown_without_path(self) -> None:
         self.assertEqual(imp.origin("https://hooks.example:9102/lead?token=x"), "https://hooks.example:9102")
@@ -155,7 +156,7 @@ class StrictModeWarning(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.source = imp.check_source(write_source(Path(tmp.name) / "src"), TARGET)
-        self.target = imp.Target("espocrm", "papaia-espocrm:10.0.11-dev", "mariadb", "espocrm", "espocrm",
+        self.target = imp.Target("espocrm", "papaia-espocrm:10.0.13-dev", "mariadb", "espocrm", "espocrm",
                                  "db-secret-value-123", "espocrm")
         patcher = mock.patch.object(imp, "sql", return_value=[])
         patcher.start()
@@ -201,6 +202,10 @@ class TargetChecks(unittest.TestCase):
         patcher = mock.patch.dict(os.environ, env)
         patcher.start()
         self.addCleanup(patcher.stop)
+        # Windows does not run the shell stub: without this the import would reach the
+        # real Docker and create the add-on's volumes there.
+        if shutil.which("docker") != str(stub):
+            self.skipTest("the stub docker is not the one found on PATH")
         self.source = write_source(self.dir / "src")
         self.envfile = self.dir / "addon.env"
         self.envfile.write_text("ESPOCRM_DB_PASSWORD=db-secret-value-123\n")
@@ -222,6 +227,19 @@ class TargetChecks(unittest.TestCase):
         self.assertIn("stop the add-on first", text)
         self.assertFalse([c for c in self.calls() if c.split()[:2] in (["volume", "create"], ["run", "-d"])])
 
+    def test_an_import_that_stops_half_way_says_how_to_start_again(self) -> None:
+        failure = imp.ImportError_("loading the dump failed")
+        with mock.patch.object(imp, "start_db"), mock.patch.object(imp, "stop"), \
+                mock.patch.object(imp, "sql", return_value=[["0"]]), \
+                mock.patch.object(imp, "load_dump", side_effect=failure):
+            code, text = self.run_import()
+            self.assertEqual(code, 2)
+            self.assertIn("loading the dump failed", text)
+            self.assertIn("docker volume rm espocrm_espocrm-dbdata espocrm_espocrm-data", text)
+            code, text = self.run_import("--dry-run")
+            self.assertEqual(code, 2)
+            self.assertNotIn("docker volume rm", text)
+
     def test_placeholder_database_password_is_refused(self) -> None:
         self.envfile.write_text("ESPOCRM_DB_PASSWORD=GENERATE_SECRET\n")
         code, text = self.run_import()
@@ -230,7 +248,7 @@ class TargetChecks(unittest.TestCase):
         self.assertEqual(self.calls(), [])
 
     def test_rewriting_the_database_puts_no_password_on_a_command_line(self) -> None:
-        target = imp.plan_target(mock.Mock(image="papaia-espocrm:10.0.11-dev", project="espocrm",
+        target = imp.plan_target(mock.Mock(image="papaia-espocrm:10.0.13-dev", project="espocrm",
                                            dry_run=False),
                                  {"ESPOCRM_DB_PASSWORD": "db-secret-value-123"})
         source = imp.check_source(self.source, TARGET)

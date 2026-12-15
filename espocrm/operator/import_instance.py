@@ -62,9 +62,10 @@ MOUNTS = {
     "espocrm-client-custom": "/var/www/html/client/custom",
 }
 KEYS = ("cryptKey", "passwordSalt", "hashSecretKey")
-# Installations made by EspoCRM 7 and later have no passwordSalt (only older ones hash
-# passwords with it); the other two every installation has.
-REQUIRED_KEYS = ("cryptKey", "hashSecretKey")
+# Every installation has a cryptKey. passwordSalt exists only in installations older than
+# EspoCRM 7, which hash passwords with it. hashSecretKey, the key of the opt-out links in
+# mass e-mails, is written by EspoCRM's web installer, not by its container since 10.0.
+REQUIRED_KEYS = ("cryptKey",)
 MIN_VERSION = (9, 0, 0)
 PLACEHOLDER_PREFIXES = ("CHANGE_ME", "GENERATE_", "REPLACE_WITH_")
 # The add-on's own records, left out of the list of the operator's roles.
@@ -130,6 +131,7 @@ class Source:
     version: tuple[int, int, int]
     client_custom: bool
     custom_entities: list[str] = field(default_factory=list)
+    has_hash_key: bool = True
 
 
 def check_source(root: Path, target: tuple[int, int, int]) -> Source:
@@ -155,11 +157,15 @@ def check_source(root: Path, target: tuple[int, int, int]) -> Source:
             f"the old instance runs EspoCRM {dotted(version)}, newer than the add-on's {dotted(target)}")
     internal = (root / "data" / "config-internal.php").read_text(encoding="utf-8", errors="replace")
     config = (root / "data" / "config.php").read_text(encoding="utf-8", errors="replace")
+    def has(key: str) -> bool:
+        return f"'{key}'" in internal + config or f'"{key}"' in internal + config
+
     for key in REQUIRED_KEYS:
-        if f"'{key}'" not in internal + config and f'"{key}"' not in internal + config:
+        if not has(key):
             raise ImportError_(f"{key} is not in the old configuration; without it encrypted fields break")
     check_dump(dumps[0])
-    return Source(root, dumps[0], version, (root / "client-custom").is_dir(), custom_entities(root / "custom"))
+    return Source(root, dumps[0], version, (root / "client-custom").is_dir(), custom_entities(root / "custom"),
+                  has("hashSecretKey"))
 
 
 def open_dump(path: Path):
@@ -389,10 +395,14 @@ php -r "$1"
 bin/command config:set papaiaAclStrictModeDecided true --type=bool >/dev/null
 """
 
+# The container of EspoCRM 10.0 installs ESPOCRM_DEFAULT_CURRENCY without adding it to the
+# currency list; every rebuild of such an instance fails, so the image's own step that
+# makes the currency settings consistent runs first. It changes nothing otherwise.
 MIGRATE = r"""
 set -eu
 cd /var/www/html
 bin/command clear-cache >/dev/null
+php /opt/papaia/papaia-currency.php
 bin/command migrate
 bin/command rebuild >/dev/null
 chown -R www-data:www-data data custom client/custom
@@ -495,6 +505,10 @@ def checklist(target: Target, source: Source) -> list[str]:
     roles = rows("SELECT name FROM role WHERE deleted = 0 ORDER BY name")
     own = [r[0] for r in roles if r[0] not in ADDON_ROLES]
     lines.append(f"- Own roles ({len(own)}), kept by provisioning: " + (", ".join(own) or "none"))
+    if not source.has_hash_key:
+        lines.append("- The old instance has no hashSecretKey, so its opt-out links in mass e-mails were"
+                     " signed with an empty key. Provisioning sets a key at the first start; opt-out"
+                     " links in mails sent before then no longer work")
     strict = acl_strict_mode(target)
     if strict is True:
         lines.append("- Strict access mode (aclStrictMode) is on and stays on; provisioning does not"

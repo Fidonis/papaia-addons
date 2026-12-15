@@ -58,6 +58,7 @@ use Espo\Core\Utils\Config;
 use Espo\Core\Utils\Config\ConfigWriter;
 use Espo\Core\Utils\Metadata;
 use Espo\Core\Utils\PasswordHash;
+use Espo\Core\Utils\Util;
 use Espo\ORM\Entity;
 use Espo\ORM\EntityManager;
 
@@ -528,8 +529,17 @@ function provision(string $action): void
         $strict = ['aclStrictMode' => true, CONFIG_STRICT_DECIDED => true];
         info('strict access mode switched on (first run)');
     }
+    // The key of the opt-out and tracking links in mass e-mails. The container of EspoCRM 10
+    // sets none and then signs them with an empty key, so anyone who knows an e-mail address
+    // could opt it out. Set once; a key that is there stays.
+    $hashKey = [];
+    if (!hasValue((string) $config->get('hashSecretKey', ''))) {
+        $hashKey = ['hashSecretKey' => Util::generateSecretKey()];
+        info('key of the opt-out links generated');
+    }
     $writer->setMultiple(
         $strict
+        + $hashKey
         + [CONFIG_SERVICE_ACCOUNTS => $serviceAccounts]
         + oidcConfig($usersTeam, $adminsTeam)
         + smtpConfig()

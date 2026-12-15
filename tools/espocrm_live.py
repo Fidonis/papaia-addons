@@ -30,6 +30,7 @@ MOUNTS = {
     "espocrm-client-custom": "/var/www/html/client/custom",
 }
 START_TIMEOUT = 900
+DB_START_TIMEOUT = 180
 
 
 def docker(*args: str, stdin: bytes | None = None, check: bool = True) -> str:
@@ -101,8 +102,16 @@ class Stack:
             "--health-interval", "3s",
             DB_IMAGE,
         )
-        self.wait(lambda: docker(
-            "inspect", "-f", "{{.State.Health.Status}}", self.db).strip() == "healthy", "database")
+        try:
+            self.wait(lambda: docker(
+                "inspect", "-f", "{{.State.Health.Status}}", self.db).strip() == "healthy",
+                "database", DB_START_TIMEOUT)
+        except RuntimeError as e:
+            # The container is removed afterwards; "Access denied for user 'healthcheck'" is the
+            # image's random password for that account, quoted by chance. Run the test again.
+            done = subprocess.run(["docker", "logs", "--tail", "15", self.db], capture_output=True, check=False)
+            log = (done.stdout + done.stderr).decode(errors="replace")
+            raise RuntimeError(f"{e}; its log ends with:\n{log}") from e
 
     def start_crm(self, image: str | None = None) -> None:
         docker(

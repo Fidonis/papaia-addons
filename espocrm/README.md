@@ -129,6 +129,7 @@ administration does not last:
 | Users `service-account-*` named in `ESPOCRM_SERVICE_ACCOUNTS` | regular, active, with the role "CRM automation" added | provision.php |
 | Webhooks to the event relay | after `events-setup` only | provision.php |
 | `Task.assignedUser` not required | written to `custom/` | provision.php |
+| `hashSecretKey`, the key of the opt-out links in mass e-mails | generated **once**, when there is none: EspoCRM's container sets none | provision.php |
 | `aclStrictMode` | `true` **once**, on the first run of a fresh installation | provision.php |
 
 Everything else stays as the administration leaves it. In particular provisioning never
@@ -377,8 +378,8 @@ the audit source `mcp-espocrm`, named after the audience it serves (core: docs/a
 | `espocrm-mcp-audit-init` | Runs before `espocrm-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the tool server's account (uid 10001) into the volume `espocrm-mcp-audit-client`, all three or none, and hands the state folder to that account. Without a usable certificate it removes the old copy and exits 0 |
 | Outbox | `espocrm-mcp-audit` at `/var/lib/espocrm-mcp`, the tool server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/espocrm-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
 | Delivery | `AUDIT_INGEST_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with the copy in `AUDIT_CLIENT_DIR=/run/papaia/audit/client` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_SOURCE=mcp-espocrm`, `AUDIT_WRITER=mcp-espocrm/espocrm-mcp` (`papaia-audit` takes only writers of the certificate's source). `papaia-audit` is reached on the app network `${PAPAIA_PROJECT:-papaia}-espocrm-net`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-espocrm` |
-
 | Update signal | The core's folder `$PAPAIA_CONFIG_DIR/state` is mounted read-only at `PAPAIA_HALT_DIR=/run/papaia-halt`. While `papaia-ctl upgrade` runs, a row `papaia-audit` refuses stays in the outbox and is sent again; otherwise such a row is set aside and a marker row takes its place |
+
 The tool server loads the certificate when it sends, not at start: without one it starts
 all the same, keeps the rows in the outbox and delivers them once the core issued the
 certificate and the next `addon start` copied it. A missing outbox setting, an unusable
@@ -433,8 +434,8 @@ python3 addons/espocrm/operator/import_instance.py --source src \
 `--project` names the add-on's Compose project if it is not `espocrm`. The script:
 
 - checks the source: version 9.0 up to the add-on's EspoCRM version (an older instance
-  is upgraded to 9.x first; a newer one is refused), `cryptKey` and `hashSecretKey`
-  present, a dump of one database;
+  is upgraded to 9.x first; a newer one is refused), `cryptKey` present, a dump of one
+  database;
 - refuses when a container of the project runs, when the volume `espocrm-data` holds a
   configuration or when the add-on's database has a table: it never overwrites an
   installation;
@@ -445,8 +446,13 @@ python3 addons/espocrm/operator/import_instance.py --source src \
   `.env`'s name, user and password) and checks that `cryptKey`, `passwordSalt` (only old
   installations have it) and `hashSecretKey` are unchanged, so encrypted fields, API keys
   and webhook signatures keep working;
+- accepts an instance without `hashSecretKey` (installed by the EspoCRM 10 container): the
+  first start sets one, and opt-out links in mass e-mails sent before then no longer work;
 - marks strict mode as decided, so provisioning leaves `aclStrictMode` as it was
   ([What provisioning owns](#what-provisioning-owns));
+- adds the default currency to the currency list when it is missing there, as after an
+  installation by the EspoCRM 10.0 container with `ESPOCRM_DEFAULT_CURRENCY`: no rebuild
+  works without it;
 - runs EspoCRM's upgrade steps from the old version to the add-on's (`bin/command
   migrate`; it stops with EspoCRM's message when a customization is incompatible) and
   `rebuild`;

@@ -24,7 +24,7 @@ import os
 import shutil
 import unittest
 
-from espocrm_live import Stack
+from espocrm_live import Stack, docker
 
 PROJECT = os.environ.get("ESPOCRM_LIVE_PROJECT", "")
 IMAGE = os.environ.get("ESPOCRM_LIVE_IMAGE", "")
@@ -48,6 +48,7 @@ foreach ($em->getRDBRepository('User')->order('userName')->find() as $u) {
     $out['users'][$u->get('userName')] = [$u->get('type'), (bool) $u->get('isActive'), $roles];
 }
 $out['strict'] = $config->get('aclStrictMode');
+$out['hash_key'] = hash('sha256', (string) $config->get('hashSecretKey'));
 echo json_encode($out);
 """
 
@@ -102,6 +103,11 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
         first = stack.provision(env)
         self.assertIn("strict access mode switched on", first)
         self.assertTrue(stack.php(SNAPSHOT)["strict"])
+        # The container sets no key for the opt-out links; provisioning does, once (the
+        # comparison after the restarts covers "once"), and where only the server reads it.
+        self.assertIn("key of the opt-out links generated", first)
+        self.assertIn("hashSecretKey", docker("exec", stack.crm, "cat", "/var/www/html/data/config-internal.php"))
+        self.assertNotIn("hashSecretKey", docker("exec", stack.crm, "cat", "/var/www/html/data/config.php"))
 
         entity = stack.php(OPERATOR)
         before = stack.php(SNAPSHOT)

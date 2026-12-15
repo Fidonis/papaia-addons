@@ -84,9 +84,15 @@ class SourceChecks(unittest.TestCase):
         self.assertEqual(imp.check_source(root, TARGET).version, (9, 1, 0))
 
     def test_a_missing_key_is_refused(self) -> None:
-        root = write_source(self.root, keys=("cryptKey",))
-        with self.assertRaisesRegex(imp.ImportError_, "hashSecretKey"):
+        root = write_source(self.root, keys=("hashSecretKey",))
+        with self.assertRaisesRegex(imp.ImportError_, "cryptKey"):
             imp.check_source(root, TARGET)
+
+    def test_a_container_installation_without_hash_key_passes(self) -> None:
+        # EspoCRM's container installs without hashSecretKey since 10.0.
+        self.assertTrue(imp.check_source(write_source(self.root / "a"), TARGET).has_hash_key)
+        root = write_source(self.root / "b", version="10.0.11", keys=("cryptKey",))
+        self.assertFalse(imp.check_source(root, TARGET).has_hash_key)
 
     def test_a_dump_that_switches_databases_is_refused(self) -> None:
         for line in (b"CREATE DATABASE `espocrm`;\n", b"USE `espocrm`;\n"):

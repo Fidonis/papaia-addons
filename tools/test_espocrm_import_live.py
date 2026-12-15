@@ -23,6 +23,7 @@ volumes of the test are removed at the end, also when a phase fails.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import io
 import os
 import shutil
@@ -64,6 +65,16 @@ if (file_put_contents('data/upload/' . $att->getId(), 'hello') !== 5) { throw ne
 echo json_encode(['entity' => $name, 'attachment' => $att->getId()]);
 """
 
+# The container of 10.0 installs ESPOCRM_DEFAULT_CURRENCY without adding it to the currency
+# list, and no rebuild works until it is there. The test seeds with a consistent list and
+# puts the installer's list back before the export.
+CURRENCY = r"""
+$writer = $factory->create(Espo\Core\Utils\Config\ConfigWriter::class);
+$writer->setMultiple(['currencyList' => ['CODE'], 'baseCurrency' => 'CODE']);
+$writer->save();
+echo json_encode(true);
+"""
+
 STATE = r"""
 $u = fn ($n) => $em->getRDBRepository('User')->where(['userName' => $n])->findOne();
 echo json_encode([
@@ -75,8 +86,13 @@ echo json_encode([
     'keys' => hash('sha256', json_encode([$config->get('cryptKey'), $config->get('passwordSalt'), $config->get('hashSecretKey')])),
     'db_host' => $config->get('database')['host'] ?? null,
     'strict_decided' => $config->get('papaiaAclStrictModeDecided'),
+    'currency' => [$config->get('defaultCurrency'), $config->get('currencyList')],
+    'hash_key' => hash('sha256', (string) $config->get('hashSecretKey')),
 ]);
 """
+
+
+NO_KEY = hashlib.sha256(b"").hexdigest()
 
 
 @unittest.skipUnless(PROJECT and IMAGE and shutil.which("docker"), "live test: set ESPOCRM_LIVE_*")
@@ -102,11 +118,16 @@ class ImportAnInstance(unittest.TestCase):
         docker("run", "-d", "--name", old.crm, "--network", old.network,
                "--network-alias", "espocrm-api", *old.crm_env(), old_image)
         old.wait(old.crm_ready, f"EspoCRM {version}")
+        installer_list = version.startswith("10.")
+        if installer_list:
+            old.php(CURRENCY.replace("CODE", "EUR"))
         seeded = old.php(SEED)
         state_php = STATE.replace("ENTITY", repr(seeded["entity"]))
         before = old.php(state_php)
         self.assertEqual(before["version"], version)
         keys = before["keys"]
+        if installer_list:
+            old.php(CURRENCY.replace("CODE", "USD"))
         source = work / "source"
         source.mkdir()
         with (source / "espocrm.sql").open("wb") as dump:
@@ -133,6 +154,7 @@ class ImportAnInstance(unittest.TestCase):
             self.assertEqual(import_instance.main(args), 0)
         printed = out.getvalue()
         self.assertNotIn(new.db_password, printed)
+        self.assertEqual("no hashSecretKey" in printed, before["hash_key"] == NO_KEY)
         # EspoCRM installs with strict mode off: the checklist warns.
         self.assertIn("WARNING: strict access mode (aclStrictMode) is OFF", printed)
         self.assertEqual(import_instance.main(args), 2)
@@ -149,6 +171,8 @@ class ImportAnInstance(unittest.TestCase):
         self.assertEqual(state["keys"], keys)
         self.assertEqual(state["db_host"], "espocrm-db")
         self.assertTrue(state["strict_decided"])
+        if installer_list:
+            self.assertEqual(state["currency"], ["EUR", ["EUR"]])
         # The password went to config-internal.php only.
         self.assertNotIn(new.db_password, docker("exec", new.crm, "cat", "/var/www/html/data/config.php"))
         self.assertIn(new.db_password, docker("exec", new.crm, "cat", "/var/www/html/data/config-internal.php"))
@@ -160,6 +184,9 @@ class ImportAnInstance(unittest.TestCase):
         after = new.php(state_php)
         self.assertEqual(after["api"], ["api", True])
         self.assertEqual(after["old_admin"], "admin")
+        self.assertNotEqual(after["hash_key"], NO_KEY)
+        if before["hash_key"] != NO_KEY:
+            self.assertEqual(after["hash_key"], before["hash_key"])
 
 
 if __name__ == "__main__":

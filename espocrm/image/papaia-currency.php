@@ -14,7 +14,8 @@ use Espo\Core\Application;
 use Espo\Core\Utils\Config;
 use Espo\Core\Utils\Config\ConfigWriter;
 
-$container = (new Application())->getContainer();
+$app = new Application();
+$container = $app->getContainer();
 $config = $container->getByClass(Config::class);
 
 $default = (string) $config->get('defaultCurrency', '');
@@ -26,7 +27,8 @@ if ($default === '' || in_array($default, $list, true)) {
     exit(0);
 }
 
-$writer = $container->getByClass(ConfigWriter::class);
+// ConfigWriter is no container service; the injectable factory makes it.
+$writer = $app->getInjectableFactory()->create(ConfigWriter::class);
 
 if ($list === ['USD'] && $base === 'USD') {
     $writer->setMultiple(['currencyList' => [$default], 'baseCurrency' => $default]);

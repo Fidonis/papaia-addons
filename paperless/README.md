@@ -5,7 +5,8 @@ Paperless-ngx document management addon for [papaia](https://github.com/Fidonis/
 Adds Paperless-ngx with full-text search and OCR, an OIDC-secured MCP server for
 AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperless users.
 
-**Requires papaia ≥ 1.11.0** (`addon_api` 21).
+**Requires papaia ≥ 1.14.0** (`addon_api` 24). On an older core the add-on
+stays on version 3.1.0: the core refuses the upgrade before it changes anything.
 
 > **Not a certified archive.** Paperless-ngx is a document management system, not an
 > archive certified for any records-management or retention regulation. The platform adds

@@ -12,8 +12,8 @@ import exposes
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# The generation table of the core's ADDON_API file (papaia 1.13.0), rows 6 to 8,
-# 11 to 16 and 21 to 23.
+# The generation table of the core's ADDON_API file (papaia 1.14.0), rows 6 to 8,
+# 11 to 16 and 21 to 24.
 CORE_ADDON_API = """\
 # Generations (all additive, so `min` stays 1). Binding meaning; the same table
 # is ADDON_API_GENERATIONS in tools/lib/compat.py and in the contract snapshot.
@@ -42,7 +42,14 @@ CORE_ADDON_API = """\
 #   23  event signing secrets: `events.send` and `events.receive`; the core keeps one
 #      secret per provider entry and receiver (`security/events/<entry>/<consumer>/`)
 #      and renders it with the receiver's address into both bundles
-current=23
+#   24  module roles of the papaia-kit 0.4.0 register: an add-on may declare
+#      `espocrm-user`, `espocrm-admin`, `paperless-user` and `paperless-admin` in
+#      `exposes[].roles`, and the realm sync creates them; the tool server client
+#      `mcp-espocrm` and its exchange scope `aud-mcp-espocrm` come from the same register;
+#      every exchange scope carries the flat `roles` claim, so a tool server can check the
+#      module role of an exchanged token; every `mcp-*` audience of the register is an
+#      audit source
+current=24
 min=1
 """
 
@@ -352,7 +359,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23])
+        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -401,16 +408,16 @@ class PaperlessTests(unittest.TestCase):
     def test_declares_the_tool_server_and_the_web_interface(self) -> None:
         self.assertEqual(list(self.entries()), ["paperless.documents", "paperless.web"])
 
-    def test_requires_generation_twenty_three(self) -> None:
-        self.assertEqual(self.manifest["requires"]["addon_api"], [23])
+    def test_requires_generation_twenty_four(self) -> None:
+        self.assertEqual(self.manifest["requires"]["addon_api"], [24])
         for entry in self.entries().values():
-            self.assertEqual(entry["requires"]["addon_api"], [23], entry["id"])
-        self.assertEqual(self.manifest["papaia_compat"], ">=1.13.0")
+            self.assertEqual(entry["requires"]["addon_api"], [24], entry["id"])
+        self.assertEqual(self.manifest["papaia_compat"], ">=1.14.0")
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
         self.assertEqual(
-            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23]
+            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23, 24]
         )
 
     def test_every_operation_has_a_typed_output_schema(self) -> None:

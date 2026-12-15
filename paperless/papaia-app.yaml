@@ -9,8 +9,9 @@ requires:
   # (12), the reserved restore actions (14) and person actions (15), the
   # isolated network to the model gateway (16), the soft docking onto
   # the chat and the workplace's backend `papaia-work-bff` (21), the optional
-  # docking of its event relay onto papaia Flow's module network (22) and the
-  # event signing secret the core provisions (23), and declares 23.
+  # docking of its event relay onto papaia Flow's module network (22), the
+  # event signing secret the core provisions (23) and the module roles
+  # `paperless-user` and `paperless-admin` (24), and declares 24.
   # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
@@ -36,10 +37,17 @@ requires:
   #   23  event signing secrets: `events.send` and `events.receive`; the core keeps one
   #      secret per provider entry and receiver (`security/events/<entry>/<consumer>/`)
   #      and renders it with the receiver's address into both bundles
-  addon_api: [23]
-# Fallback axis for cores that do not read `requires` yet. 1.13.0 is the first
-# core serving addon_api 23.
-papaia_compat: ">=1.13.0"
+  #   24  module roles of the papaia-kit 0.4.0 register: an add-on may declare
+  #      `espocrm-user`, `espocrm-admin`, `paperless-user` and `paperless-admin` in
+  #      `exposes[].roles`, and the realm sync creates them; the tool server client
+  #      `mcp-espocrm` and its exchange scope `aud-mcp-espocrm` come from the same register;
+  #      every exchange scope carries the flat `roles` claim, so a tool server can check the
+  #      module role of an exchanged token; every `mcp-*` audience of the register is an
+  #      audit source
+  addon_api: [24]
+# Fallback axis for cores that do not read `requires` yet. 1.14.0 is the first
+# core serving addon_api 24.
+papaia_compat: ">=1.14.0"
 description: "Paperless-ngx document management + OIDC/RBAC MCP server"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -1124,7 +1132,7 @@ exposes:
             document_id: {type: integer, minimum: 1}
         data_class_max: internal
     requires:
-      addon_api: [23]
+      addon_api: [24]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
     # paths the operator chooses; papaia-ctl backup takes them with the
@@ -1257,7 +1265,7 @@ exposes:
           document: {pattern: "/documents/{document_id}/details"}
         opens_in: new_tab
     requires:
-      addon_api: [23]
+      addon_api: [24]
 
 # The archive in Mein Bereich (generation 8, personal-area contract version 1:
 # the version whose inline endpoint makes core 1.13 hand me-web the CA of an

@@ -521,7 +521,7 @@ class PaperlessTests(unittest.TestCase):
         self.assertEqual(web["identity"], ["person"])
         (item,) = web["ui"]
         self.assertEqual(item["host_key"], "documents")
-        self.assertEqual(item["visible_for_roles"], ["paperless-member", "paperless-admin"])
+        self.assertEqual(item["visible_for_roles"], ["paperless-user", "paperless-admin"])
         self.assertIn("DOCUMENTS_HOST", self.manifest["env_prompts"])
 
     def test_tool_server_entry(self) -> None:
@@ -639,7 +639,7 @@ class PaperlessTests(unittest.TestCase):
 
     def test_declares_the_module_roles_and_no_service_accounts(self) -> None:
         entry = self.entry()
-        self.assertEqual([r["name"] for r in entry["roles"]], ["paperless-member", "paperless-admin"])
+        self.assertEqual([r["name"] for r in entry["roles"]], ["paperless-user", "paperless-admin"])
         for key in ("service_accounts", "delegation", "downstream"):
             self.assertNotIn(key, entry)
 

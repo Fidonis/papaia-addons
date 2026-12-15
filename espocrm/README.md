@@ -10,7 +10,7 @@ EspoCRM's own rights decide every call of a person or a service account (ADR 004
 core). EspoCRM's webhooks become signed catalog events for papaia Flow, and Mein Bereich
 shows each person the CRM records they are assigned to or created, through the same door.
 
-**Requires papaia ≥ 1.13.0** (`addon_api` 23).
+**Requires papaia ≥ 1.14.0** (`addon_api` 24).
 
 ---
 

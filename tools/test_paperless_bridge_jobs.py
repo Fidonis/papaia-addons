@@ -157,6 +157,9 @@ GUARANTEED_BINDS = {
     # The MCP server's certificate of the platform PKI (manifest pki): issued by
     # the core before the add-on starts.
     "${PAPAIA_CONFIG_DIR}/pki/paperless/paperless-mcp",
+    # The halt and the write lock of an upgrade: the folder is made by the core's
+    # render (docs/halt.md), on setup, start and upgrade.
+    "${PAPAIA_CONFIG_DIR}/state",
 }
 
 

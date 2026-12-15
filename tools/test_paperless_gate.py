@@ -226,14 +226,30 @@ class ManifestAndEnv(unittest.TestCase):
 class SignInClient(unittest.TestCase):
     def test_sign_out_may_return_to_paperless(self) -> None:
         # Paperless signs out with post_logout_redirect_uri=<public URL>; Keycloak refuses
-        # an address the client does not list (invalid_redirect_uri).
+        # an address the client does not list ("Invalid redirect uri"). `+` stands for the
+        # redirect URIs, and the only one is the sign-in callback, so it would not cover
+        # the public URL; `/*` is every address under the root URL.
         client = json.loads(
             (ADDON / "integration" / "infra" / "keycloak" / "paperless.json").read_text()
         )
-        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "+")
+        self.assertEqual(client["redirectUris"], ["/accounts/oidc/keycloak/login/callback/"])
+        self.assertTrue(client["rootUrl"].startswith("https://"))
+        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "/*")
         compose = load_compose()["services"]["paperless"]["environment"]
         self.assertIn("post_logout_redirect_uri=${PAPERLESS_PUBLIC_URL}",
                       compose["PAPERLESS_LOGOUT_REDIRECT_URL"])
+
+
+class UpdateSignal(unittest.TestCase):
+    def test_the_audit_outbox_sees_the_state_folder_of_the_core(self) -> None:
+        service = load_compose()["services"]["paperless-mcp"]
+        target = service["environment"]["PAPAIA_HALT_DIR"]
+        (mount,) = [v for v in service["volumes"] if isinstance(v, dict) and v["target"] == target]
+        # The folder and not a file in it, read-only, and never created by Compose.
+        self.assertEqual(mount, {
+            "type": "bind", "source": "${PAPAIA_CONFIG_DIR}/state", "target": "/run/papaia-halt",
+            "read_only": True, "bind": {"create_host_path": False},
+        })
 
 
 class ProxyReference(unittest.TestCase):

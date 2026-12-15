@@ -5,6 +5,33 @@ file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [Unreleased]
+
+### Added
+- The fields of every answer (`output_schema`) in the catalog entry
+  `paperless.documents`.
+- Operations `add_tags`, `remove_tags` and `list_custom_fields`; `search_documents` also
+  filters by correspondent, document type, tags, time added and inbox.
+
+### Changed
+- `delete_document` refuses while the custom field `Retain until` of a document lies in
+  the future, and `update_document` refuses to end that date earlier. Without such a field
+  nothing changes.
+
+### Security
+- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+  fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
+  first fixed versions. The add-on `paperless` pins the same reference.
+- Known issue: 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394 (CRITICAL),
+  for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+- **Upgrade the core to 1.14.0 first.** Core 1.13.0 lists paperless-mcp-rbac 0.2.2 in its
+  suite bill of materials and refuses another tag of a listed repository: `addon upgrade`
+  stops before it changes anything, and 2.2.2 keeps running. With a checkout that already
+  stands on the new release, go back with `git checkout v1.6.0` until the core is upgraded.
+
 ## [2.2.2] - 2026-12-12
 
 ### Security

@@ -82,7 +82,9 @@ services:
       PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:       ${PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS:-true}
       PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM: ${PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS_CLAIM:-groups}
       PAPERLESS_DISABLE_REGULAR_LOGIN:         ${PAPERLESS_DISABLE_REGULAR_LOGIN:-false}
-      PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL: ${PAPERLESS_HTTP_PROTOCOL:-http}
+      # The platform's proxy always serves PAPERLESS_PUBLIC_URL by https; with http
+      # Paperless builds an http sign-in redirect that Keycloak refuses.
+      PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL: ${PAPERLESS_HTTP_PROTOCOL:-https}
       # Reverse-proxy awareness (PAPERLESS_TRUSTED_PROXIES,
       # PAPERLESS_ALLAUTH_TRUSTED_PROXY_COUNT) is opt-in via .env — Paperless
       # parses the count with int(), so an empty value here would abort startup.
@@ -565,19 +567,21 @@ services:
       de.fidonis.role: bridge-lifecycle
 
   # ═══════════════════════════════════════════════════════════════════════════
-  #  BRIDGE — the signing event relay (profile events, off by default)
+  #  BRIDGE — the signing event relay
   #
   #  Takes Paperless' workflow webhook on paperless-bridge-net (token header,
-  #  document id only) and posts one signed CloudEvent to
-  #  PAPERLESS_EVENTS_TARGET_URL (papaia Flow's link receiver). Its own
-  #  minimal image (paperless/bridge/Dockerfile): standard library, no
-  #  package, unprivileged, read-only. It gets only its own settings, not
-  #  the add-on's .env. Turn it on with COMPOSE_PROFILES=events in the
-  #  add-on's .env, then run the action events-setup (README, Events).
+  #  document id only) and posts one signed CloudEvent to the receiver the
+  #  core renders into PAPERLESS_EVENTS_TARGET_URL and PAPERLESS_EVENTS_SECRET
+  #  (events.send, contract generation 23), papaia Flow's link receiver. The
+  #  core docks it onto Flow's module network while Flow is installed
+  #  (networks.join_addons, optional). Sends nothing while the target is
+  #  empty. Its own minimal image (paperless/bridge/Dockerfile): standard
+  #  library, no package, unprivileged, read-only. It gets only its own
+  #  settings, not the add-on's .env. The Paperless workflow that calls it
+  #  exists after the action events-setup (README, Events).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge:
-    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.1.0@sha256:f8a729a6cdec1aac5085975e5618fc7223f2f6a07c6eecc68e9fefbb734e620e}
-    profiles: [events]
+    image: ${PAPERLESS_BRIDGE_IMAGE:-127.0.0.1:5000/unpublished/papaia-paperless-bridge:0.2.0@sha256:569ef502839d2471420d14fc5d641dd72a51c4d2fa884bce36943b036968bde2}
     restart: unless-stopped
     environment:
       PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}
@@ -607,7 +611,9 @@ services:
     networks:
       # Paperless calls it here; internal, nothing else joins.
       - paperless-bridge-net
-      # Its way out to the receiver.
+      # Its way out to a receiver behind the proxy; a receiver of papaia Flow
+      # on the same host is reached on Flow's module network, which the core
+      # adds while Flow is installed.
       - paperless-bridge-out
     labels:
       de.fidonis.module: papaia-paperless
@@ -625,11 +631,61 @@ services:
   #  papaia-paperless-net). It calls Paperless through paperless-gate with its
   #  own secret, read from the paperless-gate-mcp volume. OIDC token
   #  validation reaches Keycloak at OIDC_ISSUER via extra_hosts.
+  #
+  #  Port 8443: the personal area of Mein Bereich (manifest personal_settings)
+  #  over TLS, with the server certificate the platform PKI issues for this
+  #  service (manifest pki); the core hands me-web its CA, and papaia-ctl
+  #  attaches me-web to the front network. Same token check as the tools, for
+  #  persons and the client papaia-me only, one audit row per request with a
+  #  valid token.
+  #
+  #  Audit: one papaia.audit/1 row per tool call goes into the kit writer's
+  #  outbox on the volume paperless-mcp-audit and is delivered to the core's
+  #  papaia-audit, which papaia-ctl attaches to the front network
+  #  (networks.attach), over mutual TLS as the source mcp-paperless. The core
+  #  issues that certificate to the add-on serving the audience mcp-paperless
+  #  into infra/audit/clients/mcp-paperless; paperless-mcp-audit-init copies it
+  #  for the server's account.
   # ═══════════════════════════════════════════════════════════════════════════
+  paperless-mcp-audit-init:
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
+    entrypoint: ["/bin/sh", "/etc/paperless-audit/prepare.sh"]
+    # 999:999 is the account of the paperless-mcp-rbac image.
+    command: ["/audit-client", "/audit-copy/client", "/audit-state", "999:999"]
+    restart: "no"
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
+    healthcheck:
+      disable: true
+    volumes:
+      # The folder of this source only, never infra/audit/clients: that holds
+      # the keys of every other source. Created when missing, so an
+      # installation without the certificate still starts.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-paperless
+        target: /audit-client
+        read_only: true
+        bind:
+          create_host_path: true
+      - paperless-mcp-audit-client:/audit-copy
+      - paperless-mcp-audit:/audit-state
+      - type: bind
+        source: ./audit
+        target: /etc/paperless-audit
+        read_only: true
+    labels:
+      de.fidonis.module: papaia-paperless
+      de.fidonis.role: audit-init
+
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
     # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}
@@ -638,8 +694,7 @@ services:
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}
-      # Read by paperless-mcp-rbac from a release after 0.2.2 on (deletion
-      # refused while a retention date lies ahead); 0.2.2 ignores both.
+      # Deletion is refused while a document's retention date lies ahead.
       PAPERLESS_RETENTION_FIELD:    ${PAPERLESS_RETENTION_FIELD:-Retain until}
       PAPERLESS_RETENTION_TABLE:    /etc/papaia/retention.yaml
       PAPERLESS_USERNAME_CLAIM:     ${PAPERLESS_MCP_USERNAME_CLAIM:-preferred_username}
@@ -652,11 +707,30 @@ services:
       # CA cert for httpx/ssl — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       SSL_CERT_FILE:                /certs/local-ca.crt
+      # Audit rows of every tool call (the kit's FileAuditWriter): a copy on standard error and the outbox on
+      # paperless-mcp-audit, delivered to papaia-audit with the client
+      # certificate of the source mcp-paperless. With AUDIT_URL set, a missing
+      # or unusable certificate stops the server's start.
+      AUDIT_WRITER:                 mcp-paperless
+      AUDIT_STDERR:                 "true"
+      AUDIT_URL:                    https://papaia-audit:8443/v1/ingest
+      AUDIT_CERT_FILE:              /run/papaia/audit/client/client.crt
+      AUDIT_KEY_FILE:               /run/papaia/audit/client/client.key
+      AUDIT_CA_FILE:                /run/papaia/audit/client/ca.crt
+      AUDIT_OUTBOX_FILE:            /var/lib/paperless-mcp/audit/outbox.sqlite3
+      PAPAIA_HALT_DIR:              /run/papaia-halt
+      # The personal area: the PKI folder mounted below, its TLS port.
+      ME_TLS_DIR:                   /run/papaia/tls
+      ME_PORT:                      "8443"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - paperless
-      - paperless-gate
+      paperless:
+        condition: service_started
+      paperless-gate:
+        condition: service_started
+      paperless-mcp-audit-init:
+        condition: service_completed_successfully
     volumes:
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       - type: volume
@@ -667,6 +741,31 @@ services:
         source: ${PAPERLESS_RETENTION_TABLE_FILE:-./retention.yaml}
         target: /etc/papaia/retention.yaml
         read_only: true
+      # The server's state folder with the audit outbox (rows not yet
+      # acknowledged and the source_seq counter), and the copy of the audit
+      # client certificate that paperless-mcp-audit-init makes. Never recreate
+      # this volume while papaia-audit holds rows of mcp-paperless.
+      - paperless-mcp-audit:/var/lib/paperless-mcp
+      - paperless-mcp-audit-client:/run/papaia/audit:ro
+      # The core's state folder: tells the audit outbox that the platform is being
+      # updated, so a row refused meanwhile is held back, not set aside. The folder,
+      # never a file in it, which the core replaces by rename.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/state
+        target: /run/papaia-halt
+        read_only: true
+        bind:
+          # Made by the core's render before the add-on starts.
+          create_host_path: false
+      # Server certificate, key and CA of the platform PKI for this service
+      # (<config>/pki/<add-on>/<service>, owned by the image's uid 999).
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/pki/paperless/paperless-mcp
+        target: /run/papaia/tls
+        read_only: true
+        bind:
+          # Issued by the core before the add-on starts.
+          create_host_path: false
     networks:
       - papaia-paperless-net
       - paperless-front
@@ -839,8 +938,8 @@ networks:
     # A default single-stack host keeps the name papaia-paperless-net.
     name: ${PAPAIA_PROJECT:-papaia}-paperless-net
   # The MCP server's side towards LibreChat and papaia-work. papaia-ctl
-  # attaches librechat and papaia-work-bff here and generates the same
-  # declaration at `addon start`.
+  # attaches librechat, papaia-work-bff and papaia-audit (the MCP server's
+  # audit delivery) here and generates the same declaration at `addon start`.
   paperless-front:
     driver: bridge
     name: ${PAPAIA_PROJECT:-papaia}-paperless-front
@@ -877,3 +976,8 @@ volumes:
   paperless-valkeydata:
   # The MCP server's gate secret, written by paperless-gate.
   paperless-gate-mcp:
+  # The MCP server's state folder /var/lib/paperless-mcp with the audit
+  # outbox: rows not yet acknowledged and the source_seq counter.
+  paperless-mcp-audit:
+  # The copy of the audit client certificate for the MCP server's account.
+  paperless-mcp-audit-client:

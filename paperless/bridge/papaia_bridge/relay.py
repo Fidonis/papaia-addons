@@ -16,8 +16,11 @@ queued; anything else is refused without reading further.
 seconds (default 900) while events were refused, expired or waiting for a retry; the
 first delivery afterwards makes it healthy again.
 
-Outbound: `POST <PAPERLESS_EVENTS_TARGET_URL>`, whose path ends in
-`/links/<link>/events/<event>`, with a structured CloudEvent (ids only):
+Outbound: `POST <PAPERLESS_EVENTS_TARGET_URL>/document.added`. The core renders the
+address (contract generation 23, `events.send` of the manifest) while a receiver such as
+papaia Flow is installed; its path ends in `/links/<link>/events`. An address that names
+the event itself (`/links/<link>/events/<event>`, set by hand before generation 23) is
+posted to as it is. The body is a structured CloudEvent (ids only):
 
     {"specversion": "1.0", "id": "<doc>:added:<h>", "source": "urn:papaia:addon:<link>",
      "type": "<event>", "subject": "<doc>", "time": ..., "datacontenttype":
@@ -35,6 +38,10 @@ PAPERLESS_EVENTS_SECRET (at least 32 bytes after decoding; the core's generated
 48 hex characters are valid base64 and decode to 36 bytes). Redirects are not
 followed. PAPERLESS_EVENTS_CA_FILE names a CA bundle inside the container for an https
 receiver with a private CA.
+
+Without a receiver (PAPERLESS_EVENTS_TARGET_URL empty) the relay sends nothing: it takes
+Paperless' call, answers 202 and counts the event as `no_target`; the signing secret is
+not needed then.
 
 Delivery: 2xx is done. 429, 5xx and network errors are tried again with backoff (and
 `Retry-After`) for up to MAX_AGE; any other answer drops the event and is counted as
@@ -75,9 +82,13 @@ MAX_QUEUE = 10000
 MAX_AGE = 24 * 3600
 TIMEOUT = 10
 BACKOFF = (5, 15, 60, 300, 900)
-# The receiver's path: /links/<link>/events/<event> (Flow, docs/providers/links.md).
+# The one event this relay sends (the catalog entry's `document.added`).
+EVENT = "document.added"
+# The receiver's path (Flow, docs/providers/links.md): /links/<link>/events as the core
+# renders it, the relay appending /<event>; or /links/<link>/events/<event> in full.
 _TARGET_PATH = re.compile(
-    r"/links/(?P<link>[a-z][a-z0-9-]{0,62})/events/(?P<event>[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)\Z"
+    r"/links/(?P<link>[a-z][a-z0-9-]{0,62})/events"
+    r"(?:/(?P<event>[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+))?\Z"
 )
 _DOC_ID = re.compile(r"\A[1-9][0-9]{0,17}\Z")
 _ADDED = re.compile(r"\A[0-9][0-9T:.+\- ]{9,39}\Z")
@@ -90,11 +101,14 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Config:
-    target: urllib.parse.SplitResult
+    # None: no receiver; events are counted as no_target and not sent.
+    target: urllib.parse.SplitResult | None
     link: str
     event: str
     key: bytes
     token: str
+    # The path posted to: the target's path, with /<event> appended when it ends in /events.
+    path: str = ""
     ca_file: str | None = None
     listen_port: int = 8080
     unhealthy_after: int = UNHEALTHY_AFTER
@@ -117,9 +131,18 @@ def _secret(value: str) -> bytes:
 def load_config(environ: dict | None = None) -> Config:
     """The relay's settings; ConfigError names the first one missing or malformed."""
     env = os.environ if environ is None else environ
+    token = env.get("PAPERLESS_EVENTS_TOKEN", "")
+    if len(token) < 32 or token.startswith("GENERATE_"):
+        raise ConfigError("PAPERLESS_EVENTS_TOKEN must be set, at least 32 characters")
+    ca_file = env.get("PAPERLESS_EVENTS_CA_FILE") or None
+    raw = env.get("PAPERLESS_EVENTS_UNHEALTHY_AFTER", "").strip()
+    if raw and (not raw.isdigit() or not 60 <= int(raw) <= 7 * 24 * 3600):
+        raise ConfigError("PAPERLESS_EVENTS_UNHEALTHY_AFTER: whole seconds from 60 to 604800")
+    common = {"token": token, "ca_file": ca_file,
+              "unhealthy_after": int(raw) if raw else UNHEALTHY_AFTER}
     url = env.get("PAPERLESS_EVENTS_TARGET_URL", "").strip()
     if not url:
-        raise ConfigError("PAPERLESS_EVENTS_TARGET_URL is not set")
+        return Config(target=None, link="", event=EVENT, key=b"", **common)
     target = urllib.parse.urlsplit(url)
     if target.scheme not in ("http", "https") or not target.hostname:
         raise ConfigError("PAPERLESS_EVENTS_TARGET_URL must be an http or https address")
@@ -128,21 +151,16 @@ def load_config(environ: dict | None = None) -> Config:
     found = _TARGET_PATH.search(target.path)
     if not found:
         raise ConfigError(
-            "PAPERLESS_EVENTS_TARGET_URL must end in /links/<link>/events/<event>"
+            "PAPERLESS_EVENTS_TARGET_URL must end in /links/<link>/events"
+            " or /links/<link>/events/<event>"
         )
     secret = env.get("PAPERLESS_EVENTS_SECRET", "")
     if not secret or secret.startswith("GENERATE_"):
         raise ConfigError("PAPERLESS_EVENTS_SECRET is not set")
-    token = env.get("PAPERLESS_EVENTS_TOKEN", "")
-    if len(token) < 32 or token.startswith("GENERATE_"):
-        raise ConfigError("PAPERLESS_EVENTS_TOKEN must be set, at least 32 characters")
-    ca_file = env.get("PAPERLESS_EVENTS_CA_FILE") or None
-    raw = env.get("PAPERLESS_EVENTS_UNHEALTHY_AFTER", "").strip()
-    if raw and (not raw.isdigit() or not 60 <= int(raw) <= 7 * 24 * 3600):
-        raise ConfigError("PAPERLESS_EVENTS_UNHEALTHY_AFTER: whole seconds from 60 to 604800")
-    return Config(target=target, link=found["link"], event=found["event"],
-                  key=_secret(secret), token=token, ca_file=ca_file,
-                  unhealthy_after=int(raw) if raw else UNHEALTHY_AFTER)
+    event = found["event"] or EVENT
+    path = target.path if found["event"] else f"{target.path}/{EVENT}"
+    return Config(target=target, link=found["link"], event=event, key=_secret(secret),
+                  path=path, **common)
 
 
 def iso_now(moment: float | None = None) -> str:
@@ -211,6 +229,7 @@ class Counters:
     refused: int = 0
     expired: int = 0
     dropped_full: int = 0
+    no_target: int = 0
     last_status: int | None = None
     # Since when deliveries fail without one succeeding; None while they succeed.
     failing_since: float | None = None
@@ -218,7 +237,8 @@ class Counters:
     def snapshot(self, queued: int) -> dict:
         return {"queued": queued, "received": self.received, "delivered": self.delivered,
                 "retried": self.retried, "refused": self.refused, "expired": self.expired,
-                "dropped_full": self.dropped_full, "last_status": self.last_status}
+                "dropped_full": self.dropped_full, "no_target": self.no_target,
+                "last_status": self.last_status}
 
     def failing(self, now: float) -> None:
         if self.failing_since is None:
@@ -228,6 +248,7 @@ class Counters:
 def post(config: Config, body: bytes, head: dict[str, str]) -> tuple[int | None, float | None]:
     """One POST; (status, Retry-After seconds) or (None, None) on a network error."""
     target = config.target
+    assert target is not None  # Relay.deliver never sends without a receiver
     port = target.port
     if target.scheme == "https":
         context = ssl.create_default_context(cafile=config.ca_file)
@@ -236,7 +257,7 @@ def post(config: Config, body: bytes, head: dict[str, str]) -> tuple[int | None,
     else:
         conn = http.client.HTTPConnection(target.hostname, port, timeout=TIMEOUT)
     try:
-        conn.request("POST", target.path, body=body, headers=head)
+        conn.request("POST", config.path, body=body, headers=head)
         answer = conn.getresponse()
         answer.read(65536)
         retry_after = answer.getheader("Retry-After")
@@ -280,6 +301,10 @@ class Relay:
         return None
 
     def deliver(self, item: Item) -> None:
+        if self.config.target is None:
+            self.counters.no_target += 1
+            emit("no_target", document_id=item.doc_id)
+            return
         now = self.clock()
         body = cloud_event(self.config, item.doc_id, item.created, item.added)
         status, retry_after = self.send(self.config, body,
@@ -429,7 +454,9 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
-    emit("started", link=config.link, event_name=config.event, scheme=config.target.scheme)
+    emit("started", link=config.link or None, event_name=config.event,
+         target=config.target is not None,
+         scheme=config.target.scheme if config.target is not None else None)
     server.serve_forever()
     emit("stopped", **relay.health())
     return 0

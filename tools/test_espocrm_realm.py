@@ -196,6 +196,10 @@ class RealmScript(unittest.TestCase):
         self.assertEqual(crm["rootUrl"], CRM)
         self.assertEqual(fake.secrets[crm["id"]], SECRET)
         self.assertEqual(crm["attributes"]["pkce.code.challenge.method"], "S256")
+        # EspoCRM signs out with post_logout_redirect_uri=<root URL>. `+` stands for the
+        # redirect URIs, and the only one is the sign-in callback, so it would not cover it.
+        self.assertEqual(crm["redirectUris"], ["/oauth-callback.php"])
+        self.assertEqual(crm["attributes"]["post.logout.redirect.uris"], "/*")
         self.assertEqual([m["name"] for m in fake.mappers[crm["id"]]], ["groups"])
 
         mcp = fake.by_client_id("mcp-espocrm")

@@ -16,7 +16,7 @@
   "protocol": "openid-connect",
   "fullScopeAllowed": true,
   "attributes": {
-    "post.logout.redirect.uris": "+",
+    "post.logout.redirect.uris": "/*",
     "pkce.code.challenge.method": "S256"
   },
   "protocolMappers": [

@@ -50,6 +50,7 @@ import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ADDON = Path(__file__).resolve().parent.parent
 COMPOSE = ADDON / "docker-compose.yml"
@@ -393,9 +394,16 @@ def migrate(target: Target) -> str:
 
 
 def origin(url: str) -> str:
-    """Scheme, host and port of a webhook target; its path may carry a token."""
-    found = re.match(r"(https?://[^/?#]+)", url)
-    return found[1] if found else "?"
+    """Scheme, host and port of a webhook target; user info, path and query may carry a token."""
+    try:
+        parts = urlsplit(url.strip())
+        port = parts.port
+    except ValueError:
+        return "?"
+    if parts.scheme.lower() not in ("http", "https") or not parts.hostname:
+        return "?"
+    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+    return f"{parts.scheme.lower()}://{host}{f':{port}' if port is not None else ''}"
 
 
 def checklist(target: Target, source: Source) -> list[str]:

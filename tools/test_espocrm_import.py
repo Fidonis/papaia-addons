@@ -109,6 +109,22 @@ class Helpers(unittest.TestCase):
     def test_webhook_targets_are_shown_without_path(self) -> None:
         self.assertEqual(imp.origin("https://hooks.example:9102/lead?token=x"), "https://hooks.example:9102")
 
+    def test_webhook_targets_are_shown_without_user_info(self) -> None:
+        for url, want in (("https://user:pw-secret@hooks.example:9102/x?t=1", "https://hooks.example:9102"),
+                          ("http://pw-secret@hooks.example/lead", "http://hooks.example"),
+                          ("HTTPS://hooks.example", "https://hooks.example"),
+                          ("https://u:pw-secret@[2001:db8::1]:8443/x", "https://[2001:db8::1]:8443")):
+            with self.subTest(url=url):
+                shown = imp.origin(url)
+                self.assertEqual(shown, want)
+                self.assertNotIn("pw-secret", shown)
+                self.assertNotIn("@", shown)
+
+    def test_unusable_webhook_targets_are_shown_as_unknown(self) -> None:
+        for url in ("ftp://hooks.example/x", "https://hooks.example:99999/x", "not a url", ""):
+            with self.subTest(url=url):
+                self.assertEqual(imp.origin(url), "?")
+
 
 class TargetChecks(unittest.TestCase):
     def setUp(self) -> None:

@@ -207,7 +207,7 @@ server and the proxy belong there.
 The gate needs the proxy's secret before it starts:
 `$PAPAIA_CONFIG_DIR/secrets/paperless-gate/proxy/secret` (one line, 32 to 512
 characters of `A-Z a-z 0-9 . _ ~ + / = -`, directory `0700`, file `0600`) and, beside
-it, `nginx.conf` with `more_set_input_headers "X-Papaia-Gate: <the same value>";`.
+it, `nginx.conf` with `proxy_set_header X-Papaia-Gate "<the same value>";`.
 `papaia-ctl setup` writes both. By hand:
 
 ```bash
@@ -216,7 +216,7 @@ mkdir -p "$dir" && chmod 0700 "$dir"
 umask 077
 secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
 printf '%s\n' "$secret" > "$dir/secret"
-printf 'more_set_input_headers "X-Papaia-Gate: %s";\n' "$secret" > "$dir/nginx.conf"
+printf 'proxy_set_header X-Papaia-Gate "%s";\n' "$secret" > "$dir/nginx.conf"
 unset secret
 ```
 
@@ -378,7 +378,8 @@ two callers reach Paperless:
 | Known names | The MCP server's `X-Papaia-Remote-User` passes only for a name on the list the realm sync writes (see below), compared byte for byte (`Anna` is not `anna`). Any other name is answered with `403` and `{"error":"paperless_unknown_user"}` before Paperless, so Paperless creates no account for it, and the gate prints one `papaia.audit/1` row (event `paperless_unknown_user`, the request's `X-Papaia-Correlation-Id` or a request id, never the name). |
 | Browser path | The proxy clears both headers on every request and sets only its secret, so a browser request never carries an identity: the person signs in to Paperless with Keycloak. |
 | Networks | `papaia-paperless-net`: Paperless, its data services, the MCP server and the proxy. LibreChat and `papaia-work-bff` are only on `papaia-paperless-front` with the MCP server. Gotenberg and Tika are each only on their own internal network with Paperless. |
-| Log | One JSON line per request with the caller (`proxy`, `mcp` or empty) and the status; no path, query, header value or secret. Messages about the name list give the number of names, never a name. |
+| Service accounts | A module's service account that two host accounts approved for Paperless passes by the name its tokens carry, `service-account-<account>`, when the realm sync lists it in `services.json` (see below), compared byte for byte, and only with `GET` or `HEAD`. Any other method (also `OPTIONS` and the `POST` bulk endpoints) is answered with `403` and `{"error":"paperless_service_read_only"}` before Paperless, with one `papaia.audit/1` row (the gate's refusal event `paperless_unknown_user` with error `paperless_service_read_only`, `identity_kind` `service` and the account, never the path). A name on both lists is refused as unknown. |
+| Log | One JSON line per request with the caller (`proxy`, `mcp` or empty) and the status; no path, query, header value or secret. Messages about the name list give the number of names, never a name; those about the service list the number of accounts. |
 
 **Name list.** `papaia-ctl realm sync` (also run on every `start`) writes
 `$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`: the user names of the active
@@ -413,6 +414,47 @@ chmod 0644 "$dir/.users.json.new" && mv -f "$dir/.users.json.new" "$dir/users.js
 
 A listed person still needs permissions in Paperless (groups synced from realm roles,
 see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be named.
+
+**Service accounts.** A module's service account with the audience `mcp-paperless` (for
+example a Flow job that reads documents) is not admitted by its declaration. Two host
+accounts approve it with the core's `papaia-ctl paperless-gate approve --account=<id>`
+(core 1.13.0 and later; the first records the request, a second one approves it, read
+only), and the realm sync then writes
+`$PAPAIA_CONFIG_DIR/security/paperless-gate/services.json` beside the name list:
+
+```json
+{
+  "format": "papaia.paperless-services/1",
+  "services": [
+    {"name": "service-account-svc-flow-events", "account": "svc-flow-events", "effects": ["read"]}
+  ]
+}
+```
+
+- `name` is the user name of the account's service-account user in Keycloak, the
+  `preferred_username` of its tokens; the MCP server forwards it like a person's name.
+- The gate reads the file from the same directory, strictly: exactly the members
+  `format` and `services`, at most 200 services, each with exactly `name`, `account`
+  (`svc-<module>-<purpose>`) and `effects`, the name `service-account-` and the account.
+  Only a service with the effect `read` is admitted, and only with `GET` and `HEAD`; this
+  gate grants no other effect.
+- A missing file admits no service account. A file that is a symbolic link, larger than
+  64 KiB or malformed admits none either and is named in one log line (never an
+  account); persons and the health route are not affected, so a broken service list never
+  holds up a start or an upgrade. `papaia-ctl doctor` checks the file. A changed file is
+  loaded without a restart, like the name list; a revoked account is refused after the
+  next sync.
+- Audit: `papaia.audit/1` has no event of its own for a refused method yet (an
+  `operation` row needs the caller's subject and catalog entry, which the gate does not
+  know). The row carries the gate's refusal event `paperless_unknown_user` and is told
+  apart by `error_code` `paperless_service_read_only`, `identity_kind` `service` and
+  `service_account`; filter on the error code, not on the event alone.
+- Paperless creates the account's Paperless user on its first call, without
+  permissions, as for a person. Grant it read permissions in Paperless (for example a
+  group with the view permissions it needs, or the documents it may see); until then it
+  finds nothing.
+- With an older core, or an external identity provider, there is no `services.json` and
+  nothing changes.
 
 **Rotation.**
 

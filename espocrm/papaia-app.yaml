@@ -65,7 +65,7 @@ components:
     role: primary
     kind: fidonis
     image_var: ESPOCRM_MCP_IMAGE
-    version: "0.1.0"
+    version: "0.1.1"
     source: https://github.com/Fidonis/espocrm-mcp-rbac
   - id: mariadb
     name: MariaDB
@@ -302,7 +302,7 @@ events:
 
 # The one description of what this add-on offers (contract generation 7,
 # schema exposes.v1 of papaia-kit). The entry up to `events` is the file
-# exposes-entry.yaml of espocrm-mcp-rbac 0.1.0, unchanged; `requires`,
+# exposes-entry.yaml of espocrm-mcp-rbac 0.1.1, unchanged; `requires`,
 # `volumes` and `storage` below it belong to the add-on. EspoCRM's own rights
 # decide every call for the person or service account in the token.
 exposes:

@@ -41,7 +41,7 @@ never attached; the chat reaches the tool server through the core's chat relay.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.13-0.1.0` | primary | `ESPOCRM_IMAGE` |
-| [espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac) | `0.1.0` | primary | `ESPOCRM_MCP_IMAGE` |
+| [espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac) | `0.1.1` | primary | `ESPOCRM_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10` | sidecar | `ESPOCRM_DB_IMAGE` |
 | [espocrm-bridge](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge) | `0.1.0` | sidecar | `ESPOCRM_BRIDGE_IMAGE` |
 <!-- components:end -->
@@ -238,7 +238,7 @@ core upgrade.
 ## Catalog entry (`exposes:`)
 
 The entry `espocrm.crm` (kind `mcp`, audience `mcp-espocrm`) is the file
-`exposes-entry.yaml` of espocrm-mcp-rbac 0.1.0, unchanged. The add-on adds `requires`,
+`exposes-entry.yaml` of espocrm-mcp-rbac 0.1.1, unchanged. The add-on adds `requires`,
 `volumes` and `storage`. The tool server reads the azp allow list the core writes to
 `security/addon-azp/mcp-espocrm/` (mounted as a folder, read-only).
 
@@ -378,6 +378,7 @@ the audit source `mcp-espocrm`, named after the audience it serves (core: docs/a
 | Outbox | `espocrm-mcp-audit` at `/var/lib/espocrm-mcp`, the tool server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/espocrm-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
 | Delivery | `AUDIT_INGEST_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with the copy in `AUDIT_CLIENT_DIR=/run/papaia/audit/client` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_SOURCE=mcp-espocrm`, `AUDIT_WRITER=mcp-espocrm/espocrm-mcp` (`papaia-audit` takes only writers of the certificate's source). `papaia-audit` is reached on the app network `${PAPAIA_PROJECT:-papaia}-espocrm-net`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-espocrm` |
 
+| Update signal | The core's folder `$PAPAIA_CONFIG_DIR/state` is mounted read-only at `PAPAIA_HALT_DIR=/run/papaia-halt`. While `papaia-ctl upgrade` runs, a row `papaia-audit` refuses stays in the outbox and is sent again; otherwise such a row is set aside and a marker row takes its place |
 The tool server loads the certificate when it sends, not at start: without one it starts
 all the same, keeps the rows in the outbox and delivers them once the core issued the
 certificate and the next `addon start` copied it. A missing outbox setting, an unusable
@@ -586,9 +587,8 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 - **Opportunity won** needs the account map: an opportunity created before `events-setup`
   ran and won before the next `events-setup` is reported only when the relay knows its
   account; otherwise it is logged as `unresolved`.
-- **Images** of version 0.1.0 are not published yet. Until they are, the defaults of
-  `ESPOCRM_IMAGE`, `ESPOCRM_MCP_IMAGE` and `ESPOCRM_BRIDGE_IMAGE` name release candidates
-  in a local test registry (`127.0.0.1:5000/unpublished/`), pinned by digest. Without that
-  registry, build the images (`image/Dockerfile`, `bridge/Dockerfile`, and the tool server
-  from its repository) and set the three variables in the add-on's `.env`. The release pins
-  the published images.
+- **Images** of EspoCRM and the event relay in version 0.1.0 are not published yet. Until
+  they are, the defaults of `ESPOCRM_IMAGE` and `ESPOCRM_BRIDGE_IMAGE` name release
+  candidates in a local test registry (`127.0.0.1:5000/unpublished/`), pinned by digest.
+  Without that registry, build the images (`image/Dockerfile`, `bridge/Dockerfile`) and set
+  the two variables in the add-on's `.env`. The release pins the published images.

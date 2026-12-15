@@ -16,7 +16,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Sign-in through Keycloak** (managed client `espocrm`); the realm roles
   `espocrm-user` and `espocrm-admin` map to the teams CRM users and CRM admins
   with the roles CRM user and CRM admin.
-- **Tool server espocrm-mcp-rbac 0.1.0** behind the platform's check chain,
+- **Tool server espocrm-mcp-rbac 0.1.1** behind the platform's check chain,
   acting in EspoCRM with the caller's token through the module OidcBearer on an
   internal port only it reaches; the published host strips `X-Oidc-Token` in
   every spelling EspoCRM reads.

@@ -130,7 +130,7 @@ function roleData(array $levels): array
             'read' => $read,
             'edit' => $edit,
             'delete' => $delete,
-            'stream' => $read === 'no' ? 'no' : 'all',
+            'stream' => $read,
         ];
     }
     foreach (BOOLEAN_SCOPES as $scope) {

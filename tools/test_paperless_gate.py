@@ -226,11 +226,15 @@ class ManifestAndEnv(unittest.TestCase):
 class SignInClient(unittest.TestCase):
     def test_sign_out_may_return_to_paperless(self) -> None:
         # Paperless signs out with post_logout_redirect_uri=<public URL>; Keycloak refuses
-        # an address the client does not list (invalid_redirect_uri).
+        # an address the client does not list ("Invalid redirect uri"). `+` stands for the
+        # redirect URIs, and the only one is the sign-in callback, so it would not cover
+        # the public URL; `/*` is every address under the root URL.
         client = json.loads(
             (ADDON / "integration" / "infra" / "keycloak" / "paperless.json").read_text()
         )
-        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "+")
+        self.assertEqual(client["redirectUris"], ["/accounts/oidc/keycloak/login/callback/"])
+        self.assertTrue(client["rootUrl"].startswith("https://"))
+        self.assertEqual(client["attributes"]["post.logout.redirect.uris"], "/*")
         compose = load_compose()["services"]["paperless"]["environment"]
         self.assertIn("post_logout_redirect_uri=${PAPERLESS_PUBLIC_URL}",
                       compose["PAPERLESS_LOGOUT_REDIRECT_URL"])

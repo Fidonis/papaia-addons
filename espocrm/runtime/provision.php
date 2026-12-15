@@ -294,9 +294,10 @@ function oidcConfig(Entity $usersTeam, Entity $adminsTeam): array
 
 /**
  * User type and teams from the realm roles on every sign-in. With the
- * module's RoleUserProvider: the type follows espocrm-admin (not for the
- * break-glass account) and only the add-on's two teams follow the roles, so
- * teams an operator added stay. EspoCRM's own team sync, the fallback of an
+ * module's RoleUserProvider: the type follows espocrm-admin, the break-glass
+ * account cannot sign in through Keycloak at all (oidcRoleKeepUserNames; a
+ * realm user of that name is refused), and only the add-on's two teams
+ * follow the roles, so teams an operator added stay. EspoCRM's own team sync, the fallback of an
  * older module, replaces all teams of the person on every sign-in.
  */
 function roleSyncConfig(Entity $usersTeam, Entity $adminsTeam): array

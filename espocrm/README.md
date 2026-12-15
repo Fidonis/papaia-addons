@@ -86,8 +86,9 @@ user type follows `espocrm-admin`: a person with the role becomes an *administra
 OidcBearer (setting `oidcRoleAdminGroup`, which provisioning writes); its tests cover
 grant, withdrawal and the cases below.
 
-- The break-glass account `ESPOCRM_ADMIN_USER` is never changed (`oidcRoleKeepUserNames`);
-  it signs in with its password. Super-admins, API users and portal users are never
+- The break-glass account `ESPOCRM_ADMIN_USER` is never changed (`oidcRoleKeepUserNames`)
+  and cannot be used via single sign-on: it signs in with its password only, and a realm
+  user of the same name is refused. Super-admins, API users and portal users are never
   changed either.
 - A sign-in whose token carries no claim `groups` at all (the mapper is missing in the
   identity provider) changes nothing and is logged as a warning, so a configuration error

@@ -1373,5 +1373,5 @@ knowledge:
         - "show the invoice from March"
       counter_examples:
         - "how does our approval process work"
-      required_roles: []
+      required_roles: [paperless-member, paperless-admin]
       source_of_truth_for: [docs.archive]

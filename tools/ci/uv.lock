@@ -318,7 +318,7 @@ ci = [
 
 [package.metadata.requires-dev]
 ci = [
-    { name = "papaia-kit", path = "../../vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" },
+    { name = "papaia-kit", path = "../../vendor/papaia-kit/0.4.0/papaia_kit-0.4.0-py3-none-any.whl" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ruff", specifier = "==0.17.5" },
     { name = "yamllint", specifier = "==1.38.0" },
@@ -326,8 +326,8 @@ ci = [
 
 [[package]]
 name = "papaia-kit"
-version = "0.1.0"
-source = { path = "../../vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
+version = "0.4.0"
+source = { path = "../../vendor/papaia-kit/0.4.0/papaia_kit-0.4.0-py3-none-any.whl" }
 dependencies = [
     { name = "cryptography" },
     { name = "jinja2" },
@@ -337,7 +337,7 @@ dependencies = [
     { name = "referencing" },
 ]
 wheels = [
-    { filename = "papaia_kit-0.1.0-py3-none-any.whl", hash = "sha256:e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2" },
+    { filename = "papaia_kit-0.4.0-py3-none-any.whl", hash = "sha256:b303b52b9d0cb2f4fc4def2f4f2800a23052d6a0c710dff00981b714a5d6fc68" },
 ]
 
 [package.metadata]

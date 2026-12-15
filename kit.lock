@@ -6,10 +6,10 @@
 # after its sha256 matches the entry below; tools/test_kit_lock.py checks
 # the file, the wheel and the locked tool set in tools/ci/uv.lock against
 # each other.
-version = "0.1.0"
-commit = "b0d9d819b7eef89ad3efd3c9916d604c776663dc"
-source_date_epoch = 1795884962
+version = "0.4.0"
+commit = "0327a36243ff414018b6253446c5c4c343dc2729"
+source_date_epoch = 1797373050
 
 [[files]]
-path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl"
-sha256 = "e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2"
+path = "vendor/papaia-kit/0.4.0/papaia_kit-0.4.0-py3-none-any.whl"
+sha256 = "b303b52b9d0cb2f4fc4def2f4f2800a23052d6a0c710dff00981b714a5d6fc68"

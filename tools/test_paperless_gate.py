@@ -240,6 +240,18 @@ class SignInClient(unittest.TestCase):
                       compose["PAPERLESS_LOGOUT_REDIRECT_URL"])
 
 
+class UpdateSignal(unittest.TestCase):
+    def test_the_audit_outbox_sees_the_state_folder_of_the_core(self) -> None:
+        service = load_compose()["services"]["paperless-mcp"]
+        target = service["environment"]["PAPAIA_HALT_DIR"]
+        (mount,) = [v for v in service["volumes"] if isinstance(v, dict) and v["target"] == target]
+        # The folder and not a file in it, read-only, and never created by Compose.
+        self.assertEqual(mount, {
+            "type": "bind", "source": "${PAPAIA_CONFIG_DIR}/state", "target": "/run/papaia-halt",
+            "read_only": True, "bind": {"create_host_path": False},
+        })
+
+
 class ProxyReference(unittest.TestCase):
     def test_reference_routes_through_the_gate_with_the_proxy_secret(self) -> None:
         text = (ADDON / "integration" / "infra" / "nginx" / "paperless.conf").read_text()

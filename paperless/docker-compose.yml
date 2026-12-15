@@ -723,6 +723,7 @@ services:
       AUDIT_KEY_FILE:               /run/papaia/audit/client/client.key
       AUDIT_CA_FILE:                /run/papaia/audit/client/ca.crt
       AUDIT_OUTBOX_FILE:            /var/lib/paperless-mcp/audit/outbox.sqlite3
+      PAPAIA_HALT_DIR:              /run/papaia-halt
       # The personal area: the PKI folder mounted below, its TLS port.
       ME_TLS_DIR:                   /run/papaia/tls
       ME_PORT:                      "8443"
@@ -751,6 +752,16 @@ services:
       # this volume while papaia-audit holds rows of mcp-paperless.
       - paperless-mcp-audit:/var/lib/paperless-mcp
       - paperless-mcp-audit-client:/run/papaia/audit:ro
+      # The core's state folder: tells the audit outbox that the platform is being
+      # updated, so a row refused meanwhile is held back, not set aside. The folder,
+      # never a file in it, which the core replaces by rename.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/state
+        target: /run/papaia-halt
+        read_only: true
+        bind:
+          # Made by the core's render before the add-on starts.
+          create_host_path: false
       # Server certificate, key and CA of the platform PKI for this service
       # (<config>/pki/<add-on>/<service>, owned by the image's uid 999).
       - type: bind

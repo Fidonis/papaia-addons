@@ -1407,5 +1407,5 @@ knowledge:
         - "when did we last talk to X"
       counter_examples:
         - "show me the signed contract with X"
-      required_roles: [espocrm-user]
+      required_roles: [espocrm-user, espocrm-admin]
       source_of_truth_for: [crm.accounts, crm.sales]

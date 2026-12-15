@@ -146,6 +146,93 @@ removes or narrows roles, teams, users or API users it did not create:
   Roles you related to such a user stay.
 - **API users and own roles** are not touched.
 
+## External reverse proxy and identity provider
+
+### A reverse proxy on another host
+
+With `REVERSE_PROXY_PROVIDER=external_proxy` (for example Caddy on another host) the core
+creates no proxy host, and no container of the add-on publishes a port. The external proxy
+needs two targets: EspoCRM's published host (port 80 of `espocrm`) and, with the profile
+`websocket`, the websocket service (port 8080 of `espocrm-websocket`).
+
+1. **Host names.** `papaia-ctl proxy list` prints the two names the core gave the add-on,
+   `crm.<domain>` (`CRM_HOST`) and `crm-ws.<domain>` (`CRM_WS_HOST`); `INGRESS_HOST_<KEY>`
+   in the root `.env` renames them. Both need DNS and a certificate at the proxy. Without a
+   second name, switch the websocket off: remove `websocket` from `COMPOSE_PROFILES` in the
+   add-on's `.env`; the interface then polls.
+2. **Publish the two ports on one address.** Put an operator override next to the
+   generated ones; `addon start` picks it up by its name:
+
+   ```yaml
+   # $PAPAIA_CONFIG_DIR/overrides/addons/docker-compose.espocrm-ports.override.yml
+   services:
+     espocrm:
+       ports:
+         - "10.0.0.5:8081:80"      # an address only the proxy reaches
+     espocrm-websocket:
+       ports:
+         - "10.0.0.5:8082:8080"
+   ```
+
+   Never publish on `0.0.0.0`, and let the host firewall admit only the proxy's address
+   to these two ports. Never publish port 8080 of `espocrm`: that is the internal API
+   port, where the header `X-Oidc-Token` signs a person in; it listens only on the
+   network `espocrm-api`. Port 80 removes that header from every request. Carry the hop
+   between the hosts over a private network or a tunnel.
+3. **The proxy.** Caddy, with a body limit like the bundled proxy's (50 MB); Caddy passes
+   websockets on its own:
+
+   ```caddyfile
+   crm.example.org {
+       request_body {
+           max_size 50MB
+       }
+       reverse_proxy 10.0.0.5:8081 {
+           header_up -X-Oidc-Token
+       }
+   }
+   crm-ws.example.org {
+       reverse_proxy 10.0.0.5:8082
+   }
+   ```
+
+### An external identity provider
+
+With `AUTH_PROVIDER=external_oidc` the core manages no realm: it neither imports the
+client file nor runs the realm sync, and it clears the add-on's CA variables
+(`local_ca_env`), so EspoCRM and the tool server trust the system's certificate
+authorities. The core still writes the azp allow list of `mcp-espocrm` from the
+pairings. Create in the identity provider what the core would otherwise create:
+
+| What | Settings |
+|---|---|
+| Realm roles `espocrm-user`, `espocrm-admin` | given to the people of the CRM (see [Sign-in and rights](#sign-in-and-rights)) |
+| Client `espocrm` | as [`integration/infra/keycloak/espocrm.json`](integration/infra/keycloak/espocrm.json): confidential, authorization code with PKCE S256, redirect `/oauth-callback.php`, root URL `CRM_HOST`, secret `KC_ESPOCRM_CLIENT_SECRET`; the mapper `groups` puts the realm roles into ID token and user info |
+| Client `mcp-espocrm` | resource server only: bearer only, no flow, no service account |
+| Client scope `aud-mcp-espocrm` | audience mapper `mcp-espocrm` (access token and introspection), the flat claim `roles` (realm roles of the token scope), role scope `espocrm-user` and `espocrm-admin` |
+| `papaia-me`, `papaia-work` (and the chat relay's client, if the chat calls the CRM) | standard token exchange on, `aud-mcp-espocrm` as an optional scope, and the client mapper `person_id` (user property `id`, access token and introspection only), which the core gives every client that issues tokens for persons |
+| Service clients that call the tool server (for example `flow-engine`) | `aud-mcp-espocrm` as an optional scope; never `person_id`: a token naming a person and a client is refused |
+
+[`operator/realm.py`](operator/realm.py) creates and checks all of this. It reads the
+administrator's credentials from a file only its owner can read and prints neither them
+nor a client secret; it only adds and corrects, never deletes, and reports a missing
+exchange client instead of creating it:
+
+```bash
+install -m 600 /dev/null ~/kc-admin   # then write username=... and password=... into it
+                                      # (or client_id= and client_secret= of a client with
+                                      # manage-clients and manage-realm)
+python3 addons/espocrm/operator/realm.py --url https://auth.example.org --realm example \
+  --credentials ~/kc-admin --env-file "$PAPAIA_CONFIG_DIR/addons/espocrm/.env" \
+  --service-client flow-engine --check     # prints what it would change; exit 1 on drift
+python3 addons/espocrm/operator/realm.py ...same arguments without --check
+```
+
+`--exchange-client` replaces the default `papaia-me` and `papaia-work` (repeatable);
+`--ca-file` names the CA of a privately issued Keycloak certificate. Run it again after
+rotating `KC_ESPOCRM_CLIENT_SECRET` or changing `CRM_HOST`, and with `--check` after a
+core upgrade.
+
 ## Catalog entry (`exposes:`)
 
 The entry `espocrm.crm` (kind `mcp`, audience `mcp-espocrm`) is the file

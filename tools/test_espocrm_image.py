@@ -68,10 +68,13 @@ class EspoCrmImage(unittest.TestCase):
                             self.text, re.MULTILINE)
         self.assertIsNotNone(release)
         self.assertIn(f"(tag {release.group(1)})", self.text)
-        added = re.findall(r"^ADD --checksum=sha256:[0-9a-f]{64} https://raw\.githubusercontent\.com/"
-                           r"espocrm/espocrm/([0-9a-f]{40})/composer\.(json|lock) /$", self.text, re.MULTILINE)
-        self.assertEqual(sorted(name for _, name in added), ["json", "lock"])
-        self.assertEqual(len({commit for commit, _ in added}), 1)
+        self.assertEqual(len(re.findall(
+            r"base=https://raw\.githubusercontent\.com/espocrm/espocrm/[0-9a-f]{40} ", self.text)), 1)
+        fetched = re.findall(r'curl -fsSLO "\$base/(composer\.\w+)"', self.text)
+        checked = re.findall(r"^ +[0-9a-f]{64} (composer\.\w+)", self.text, re.MULTILINE)
+        self.assertEqual(sorted(fetched), ["composer.json", "composer.lock"])
+        self.assertEqual(sorted(checked), sorted(fetched))
+        self.assertIn("&& sha256sum -c SHA256SUMS\n", self.text)
 
     def test_the_published_host_drops_every_spelling_of_the_token_header(self) -> None:
         conf = (IMAGE / "papaia-published.conf").read_text(encoding="utf-8")

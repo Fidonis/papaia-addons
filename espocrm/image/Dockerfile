@@ -48,15 +48,20 @@ ADD ${OIDC_BEARER_REPO}#${OIDC_BEARER_REF} /
 # hadolint ignore=DL3006
 FROM oidc-bearer-${OIDC_BEARER_SOURCE} AS oidc-bearer
 
-# composer.json and composer.lock of the EspoCRM release below (tag 10.0.13): the
-# release image leaves them out, and Composer needs them to change single packages.
-FROM scratch AS espocrm-composer
-# hadolint ignore=DL3020
-ADD --checksum=sha256:b5ff4edd8edb0d2ce75d069a5e8175e4f2d658d39ac2f6ac390b7474bc66f1a0 https://raw.githubusercontent.com/espocrm/espocrm/153e24aaaf6412ffa25729efd325e90b7b164406/composer.json /
-# hadolint ignore=DL3020
-ADD --checksum=sha256:5bebae51fa020601860a686ccaf6a1eb2da91086b481be75e2dad44e6c862d06 https://raw.githubusercontent.com/espocrm/espocrm/153e24aaaf6412ffa25729efd325e90b7b164406/composer.lock /
-
 FROM docker.io/library/composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
+
+# composer.json and composer.lock of the EspoCRM release below (tag 10.0.13), each
+# checked against its SHA-256: the release image leaves them out, and Composer needs
+# them to change single packages.
+FROM composer AS espocrm-composer
+WORKDIR /espocrm
+RUN base=https://raw.githubusercontent.com/espocrm/espocrm/153e24aaaf6412ffa25729efd325e90b7b164406 \
+    && curl -fsSLO "$base/composer.json" \
+    && curl -fsSLO "$base/composer.lock" \
+    && printf '%s  %s\n' \
+        b5ff4edd8edb0d2ce75d069a5e8175e4f2d658d39ac2f6ac390b7474bc66f1a0 composer.json \
+        5bebae51fa020601860a686ccaf6a1eb2da91086b481be75e2dad44e6c862d06 composer.lock > SHA256SUMS \
+    && sha256sum -c SHA256SUMS
 
 FROM docker.io/espocrm/espocrm:10.0.13-apache@sha256:0b9d350078f87272a9e132a60c27893360d44fbf4ad88a4e07170e10bdb95ee8
 
@@ -115,15 +120,16 @@ apache2-utils=2.4.72-1~deb13u1"
 #   symfony/http-foundation   v7.4.21  CVE-2026-108082
 #
 # Composer installs the entries from that file alone (it replaces packagist and
-# EspoCRM's own repositories) and checks each archive against its checksum. Only these packages change; a pin that
-# needs another package changed fails the build. EspoCRM's own composer files are
-# there for this step only. Drop a line and its entry once the EspoCRM release ships
-# that version or a newer one.
-# PHP code in single quotes is meant to reach php unexpanded (SC2016).
-# hadolint ignore=SC2016
+# EspoCRM's own repositories) and checks each archive against its checksum. Only these
+# packages change; a pin that needs another package changed fails the build. EspoCRM's
+# own composer files are there for this step only. Drop a line and its entry once the
+# EspoCRM release ships that version or a newer one.
+# PHP code in single quotes is meant to reach php unexpanded (SC2016); the packages are
+# pinned in DEBIAN_SECURITY_UPGRADES (DL3008); only this step works in the web root (DL3003).
+# hadolint ignore=SC2016,DL3003,DL3008
 RUN --mount=type=bind,source=vendor.lock,target=/tmp/vendor.lock \
     --mount=type=bind,from=composer,source=/usr/bin/composer,target=/usr/local/bin/composer \
-    --mount=type=bind,from=espocrm-composer,source=/,target=/tmp/espocrm-composer \
+    --mount=type=bind,from=espocrm-composer,source=/espocrm,target=/tmp/espocrm-composer \
     apt-get update \
     && read -r -a upgrades <<< "$DEBIAN_SECURITY_UPGRADES" \
     && apt-get install -y --no-install-recommends --only-upgrade "${upgrades[@]}" \

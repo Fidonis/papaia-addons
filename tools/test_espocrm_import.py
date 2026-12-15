@@ -126,6 +126,30 @@ class Helpers(unittest.TestCase):
                 self.assertEqual(imp.origin(url), "?")
 
 
+class ErrorOutput(unittest.TestCase):
+    def test_mariadb_errors_keep_the_code_but_not_the_quoted_data(self) -> None:
+        stderr = (b"ERROR 1064 (42000) at line 17: You have an error in your SQL syntax; check the manual"
+                  b" near 'INSERT INTO `contact` VALUES (1,'secret-row-marker')' at line 1\n"
+                  b"more secret-row-marker\n")
+        self.assertEqual(imp.brief(stderr), "ERROR 1064 (42000) at line 17")
+        self.assertEqual(imp.brief(b"ERROR 1062 (23000): Duplicate entry 'secret-row-marker' for key"),
+                         "ERROR 1062 (23000)")
+
+    def test_other_errors_keep_the_first_line_up_to_a_quote(self) -> None:
+        self.assertEqual(imp.brief(b"docker: Error response from daemon: no such image\nsecond line\n"),
+                         "docker: Error response from daemon: no such image")
+        shown = imp.brief(b"Error: entity 'secret-row-marker' failed\n")
+        self.assertEqual(shown, "Error: entity")
+        self.assertEqual(imp.brief(b""), "")
+        self.assertLessEqual(len(imp.brief(b"x" * 5000)), 200)
+
+    def test_the_database_password_is_read_inside_the_container(self) -> None:
+        self.assertNotIn("database.password", imp.REWRITE)
+        self.assertNotIn("$MARIADB_PASSWORD", imp.REWRITE)
+        self.assertIn("getenv($name)", imp.REWRITE_DATABASE)
+        self.assertIn("'password' => 'MARIADB_PASSWORD'", imp.REWRITE_DATABASE)
+
+
 class TargetChecks(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -171,6 +195,18 @@ class TargetChecks(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("ESPOCRM_DB_PASSWORD", text)
         self.assertEqual(self.calls(), [])
+
+    def test_rewriting_the_database_puts_no_password_on_a_command_line(self) -> None:
+        target = imp.plan_target(mock.Mock(image="papaia-espocrm:10.0.11-dev", project="espocrm",
+                                           dry_run=False),
+                                 {"ESPOCRM_DB_PASSWORD": "db-secret-value-123"})
+        source = imp.check_source(self.source, TARGET)
+        # The stub answers no key hash, so the step ends with its key check.
+        with self.assertRaisesRegex(imp.ImportError_, "changed while rewriting"):
+            imp.rewrite_database(target, source)
+        calls = self.calls()
+        self.assertTrue([c for c in calls if "MARIADB_PASSWORD" in c])
+        self.assertNotIn("db-secret-value-123", self.log.read_text())
 
     def test_a_bad_project_name_is_refused(self) -> None:
         code, text = self.run_import("--project", "Bad Name")

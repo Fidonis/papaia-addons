@@ -32,8 +32,9 @@ What it does, with plain `docker` commands against the add-on's Compose project:
 `--dry-run` does all of it on temporary volumes and removes them: the add-on's volumes are
 only read (the checks of step 2), the dump is really loaded and migrated, and the
 checklist comes from the real data. The source folder is only read. Nothing here prints a
-secret: the database password goes to containers as an environment variable, the three
-keys are compared by their hash. Standard library only; Python 3.11 or later.
+secret: the database password goes to containers as an environment variable and is read
+there from the environment, never from a command line; the three keys are compared by
+their hash; a failed step shows the error code, not the data MariaDB quotes with it. Standard library only; Python 3.11 or later.
 """
 
 from __future__ import annotations
@@ -190,10 +191,26 @@ def custom_entities(custom: Path) -> list[str]:
 
 # --- docker -------------------------------------------------------------------------------
 
+_SQL_ERROR = re.compile(r"^ERROR(?: \d+ \(\w+\))?(?: at line \d+)?")
+_QUOTE = re.compile(r"['\"`]")
+
+
+def brief(stderr: bytes) -> str:
+    """The error of a failed command without data: MariaDB quotes the statement (rows of the
+    dump) after its error code, so only the code and line are kept; otherwise the first line,
+    cut before the first quote."""
+    text = stderr.decode(errors="replace").strip()
+    first = text.splitlines()[0].strip() if text else ""
+    found = _SQL_ERROR.match(first)
+    if found:
+        return found[0]
+    return _QUOTE.split(first, maxsplit=1)[0].strip()[:200]
+
+
 def docker(*args: str, stdin=None, check: bool = True, quiet: bool = False) -> str:
     done = subprocess.run(["docker", *args], stdin=stdin, capture_output=True, check=False)
     if check and done.returncode != 0:
-        detail = "" if quiet else done.stderr.decode(errors="replace").strip()[-1500:]
+        detail = "" if quiet else brief(done.stderr)
         raise ImportError_(f"docker {args[0]} failed{': ' + detail if detail else ''}")
     return done.stdout.decode(errors="replace")
 
@@ -269,7 +286,7 @@ def docker_env(target: Target, *args: str, stdin=None) -> str:
     done = subprocess.run(["docker", *args], stdin=stdin, capture_output=True, check=False,
                           env=run_env(target))
     if done.returncode != 0:
-        raise ImportError_(f"docker {args[0]} failed: {done.stderr.decode(errors='replace').strip()[-1500:]}")
+        raise ImportError_(f"docker {args[0]} failed: {brief(done.stderr)}")
     return done.stdout.decode(errors="replace")
 
 
@@ -298,8 +315,7 @@ def sql(target: Target, query: str) -> list[list[str]]:
          'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb -N -B -u"$MARIADB_USER" "$MARIADB_DATABASE"'],
         input=query.encode(), capture_output=True, check=False)
     if done.returncode != 0:
-        raise ImportError_("query on the add-on's database failed: "
-                           + done.stderr.decode(errors="replace").strip()[-500:])
+        raise ImportError_("query on the add-on's database failed: " + brief(done.stderr))
     return [line.split("\t") for line in done.stdout.decode(errors="replace").splitlines()]
 
 
@@ -318,7 +334,7 @@ def load_dump(target: Target, source: Source) -> None:
              'MYSQL_PWD="$MARIADB_PASSWORD" exec mariadb -u"$MARIADB_USER" "$MARIADB_DATABASE"'],
             stdin=dump, capture_output=True, check=False)
     if done.returncode != 0:
-        raise ImportError_("loading the dump failed: " + done.stderr.decode(errors="replace").strip()[-800:])
+        raise ImportError_("loading the dump failed: " + brief(done.stderr))
 
 
 COPY = r"""
@@ -343,15 +359,33 @@ foreach (['cryptKey', 'passwordSalt', 'hashSecretKey'] as $k) { $v[$k] = $c[$k] 
 echo hash('sha256', json_encode($v));
 """
 
+# The database block of the configuration, written by EspoCRM's ConfigWriter (it goes to
+# config-internal.php) like `config:set database.<name>` does. The values are read from the
+# container's environment, so the password never appears on a command line.
+REWRITE_DATABASE = r"""
+chdir('/var/www/html');
+require 'bootstrap.php';
+$container = (new Espo\Core\Application())->getContainer();
+$config = $container->getByClass(Espo\Core\Utils\Config::class);
+$writer = $container->getByClass(Espo\Core\InjectableFactory::class)
+    ->create(Espo\Core\Utils\Config\ConfigWriter::class);
+$values = ['platform' => 'Mysql', 'host' => 'espocrm-db', 'port' => ''];
+foreach (['dbname' => 'MARIADB_DATABASE', 'user' => 'MARIADB_USER', 'password' => 'MARIADB_PASSWORD'] as $key => $name) {
+    $value = getenv($name);
+    if (!is_string($value) || $value === '') {
+        fwrite(STDERR, "$name is not set\n");
+        exit(1);
+    }
+    $values[$key] = $value;
+}
+$writer->set('database', array_merge((array) ($config->get('database') ?? []), $values));
+$writer->save();
+"""
+
 REWRITE = r"""
 set -eu
 cd /var/www/html
-bin/command config:set database.platform Mysql >/dev/null
-bin/command config:set database.host espocrm-db >/dev/null
-bin/command config:set database.port '' >/dev/null
-bin/command config:set database.dbname "$MARIADB_DATABASE" >/dev/null
-bin/command config:set database.user "$MARIADB_USER" >/dev/null
-bin/command config:set database.password "$MARIADB_PASSWORD" >/dev/null
+php -r "$1"
 bin/command config:set papaiaAclStrictModeDecided true --type=bool >/dev/null
 """
 
@@ -380,7 +414,7 @@ def rewrite_database(target: Target, source: Source) -> None:
     before = key_hash(target, ["-v", f"{source.root.resolve()}:/src:ro"],
                       "/src/data/config-internal.php", "/src/data/config.php")
     docker_env(target, "run", "--rm", "--network", "none", "-u", "www-data", *target.mounts(),
-               *db_env(target), "--entrypoint", "sh", target.image, "-c", REWRITE)
+               *db_env(target), "--entrypoint", "sh", target.image, "-c", REWRITE, "sh", REWRITE_DATABASE)
     after = key_hash(target, target.mounts(),
                      "/var/www/html/data/config-internal.php", "/var/www/html/data/config.php")
     if not before or before != after:

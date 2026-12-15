@@ -244,8 +244,11 @@ class ProxyReference(unittest.TestCase):
         )
         self.assertIn("http://paperless:8001", active)
         self.assertNotIn("paperless:8000", active)
-        self.assertIn('more_clear_input_headers "X-Papaia-Remote-User" "X-Papaia-Gate";', active)
+        self.assertIn('proxy_set_header   X-Papaia-Remote-User "";', active)
         self.assertIn("include /run/papaia/paperless-gate/nginx.conf;", active)
+        # headers-more in the route crashes the proxy next to a server-level auth_request
+        # (Fidonis/papaia#630).
+        self.assertNotIn("more_", active)
 
 
 class GateTemplate(unittest.TestCase):
@@ -301,12 +304,16 @@ class GateTemplate(unittest.TestCase):
     def test_a_name_must_equal_its_listed_spelling_byte_for_byte(self) -> None:
         # nginx compares map strings without regard to case, Paperless does not: "Anna"
         # would match the listed "anna" and Paperless would create an account "Anna".
+        # The same holds for a service account; a name on both lists (in any case) fills
+        # both parts and matches neither rule.
         block = re.search(
-            r'map "\$gate_remote_user:\$gate_listed" \$gate_name_known \{(.*?)\}', self.text, re.DOTALL
+            r'map "\$gate_remote_user:\$gate_listed:\$gate_service" \$gate_name_known \{(.*?)\}',
+            self.text, re.DOTALL,
         )
         self.assertIsNotNone(block)
         lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
-        self.assertEqual(lines, sorted(['default 0;', '":" 1;', r'"~^([^:]+):\1$" 1;']))
+        self.assertEqual(lines, sorted(['default 0;', '"::" 1;', r'"~^([^:]+):\1:$" 1;',
+                                        r'"~^([^:]+)::\1$" 1;']))
 
     def test_an_unknown_name_is_refused_before_paperless(self) -> None:
         server = self.text[self.text.index("server {"):]
@@ -332,6 +339,49 @@ class GateTemplate(unittest.TestCase):
         self.assertIsNotNone(block)
         lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
         self.assertEqual(lines, sorted(['default "";', '10 1;']))
+
+    def test_service_names_are_filled_in_by_the_script(self) -> None:
+        self.assertEqual(self.text.count("# @services@"), 1)
+        block = re.search(r"map \$gate_remote_user \$gate_service \{(.*?)\}", self.text, re.DOTALL)
+        self.assertIsNotNone(block)
+        self.assertEqual(sorted(line.strip() for line in block.group(1).strip().splitlines()),
+                         ['# @services@', 'default "";'])
+
+    def test_a_service_account_may_only_get_and_head(self) -> None:
+        block = re.search(r'map "\$gate_service:\$request_method" \$gate_service_refused \{(.*?)\}',
+                          self.text, re.DOTALL)
+        self.assertIsNotNone(block)
+        lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
+        self.assertEqual(lines, sorted(['default 1;', '"~^:" "";', '"~^[^:]+:(GET|HEAD)$" "";']))
+        server = self.text[self.text.index("server {"):]
+        before = server[: server.index("location / {")]
+        self.assertIn("if ($gate_service_refused) {", before)
+        self.assertIn("""return 403 '{"error":"paperless_service_read_only"}\\n';""", before)
+        # An unknown name is refused as such first.
+        self.assertLess(before.index("$gate_name_known = 0"), before.index("$gate_service_refused"))
+
+    def test_a_refused_service_method_writes_one_audit_row_with_the_account(self) -> None:
+        fmt = re.search(r"log_format gate_service_audit escape=json '(.*?)';", self.text, re.DOTALL)
+        self.assertIsNotNone(fmt)
+        row = re.sub(r"'\s*'", "", fmt.group(1))
+        for field in ('"format":"papaia.audit/1"', '"writer":"paperless/paperless-gate"',
+                      '"identity_kind":"service"', '"service_account":"$gate_service_account"',
+                      '"event":"paperless_unknown_user"', '"operation":"gate.forward"',
+                      '"result":"denied"',
+                      '"error_code":"paperless_service_read_only"',
+                      '"correlation_id":"$gate_correlation_id"'):
+            self.assertIn(field, row)
+        self.assertNotRegex(row, r"\$http_|\$gate_remote_user|\$gate_listed|\$request|\$uri|\$args")
+        self.assertRegex(self.text,
+                         r"(?m)^\s*access_log /dev/stdout gate_service_audit if=\$gate_service_row;$")
+        block = re.search(r'map "\$gate_name_known\$gate_service_refused" \$gate_service_row \{(.*?)\}',
+                          self.text, re.DOTALL)
+        self.assertIsNotNone(block)
+        lines = sorted(line.strip() for line in block.group(1).strip().splitlines())
+        self.assertEqual(lines, sorted(['default "";', '11 1;']))
+        account = re.search(r"map \$gate_service \$gate_service_account \{(.*?)\}", self.text, re.DOTALL)
+        self.assertIsNotNone(account)
+        self.assertIn('"~^service-account-(?<account>svc-[a-z0-9-]+)$" $account;', account.group(1))
 
     def test_health_listens_on_the_loopback_only_and_never_reaches_paperless(self) -> None:
         block = self.text[self.text.index("listen 127.0.0.1:8002;"):]
@@ -399,6 +449,16 @@ class GateScript(unittest.TestCase):
         part.write_text(text, encoding="utf-8")
         part.chmod(0o644)
         part.replace(self.users / "users.json")
+
+    def write_services(self, services: object, raw: str | None = None) -> None:
+        """Writes services.json as the realm sync does: beside the old one, then renamed."""
+        text = raw if raw is not None else json.dumps(
+            {"format": "papaia.paperless-services/1", "services": services}, indent=2
+        ) + "\n"
+        part = self.users / ".services.json.new"
+        part.write_text(text, encoding="utf-8")
+        part.chmod(0o644)
+        part.replace(self.users / "services.json")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp)
@@ -712,6 +772,166 @@ class GateScript(unittest.TestCase):
         self.assertEqual(self.listed(), [])
         self.assertIn("users.json is larger than", result.stderr)
 
+    # --- the service list of the realm sync (Fidonis/papaia#619) ---------------------
+
+    def services(self) -> list[str]:
+        """Service names in the rendered map, in the order written."""
+        text = self.rendered()
+        block = re.search(r"map \$gate_remote_user \$gate_service \{(.*?)\}", text, re.DOTALL)
+        self.assertIsNotNone(block)
+        names = []
+        for line in block.group(1).strip().splitlines():
+            line = line.strip()
+            if line == 'default "";':
+                continue
+            found = re.fullmatch(r'"(service-account-svc-[a-z0-9-]+)" "([^"]+)";', line)
+            self.assertIsNotNone(found, line)
+            self.assertEqual(found.group(1), found.group(2), "a name maps to its own spelling")
+            names.append(found.group(1))
+        self.assertNotIn("# @services@", text)
+        return names
+
+    @staticmethod
+    def service(account: str, effects: list[str] | None = None) -> dict:
+        return {"name": "service-account-" + account, "account": account,
+                "effects": ["read"] if effects is None else effects}
+
+    def test_without_a_service_list_no_service_account_is_admitted(self) -> None:
+        result = run_gate("render", env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.services(), [])
+        self.assertEqual(self.listed(), ["anna"])
+        self.assertIn("service list: 0 service accounts", result.stderr)
+        self.assertNotIn("services.json", result.stderr)
+
+    def test_render_maps_each_reading_service_account_to_its_name(self) -> None:
+        self.write_services([
+            self.service("svc-flow-events"),
+            self.service("svc-flow-notify", ["check", "read"]),
+            self.service("svc-flow-mail", ["send"]),  # nothing this gate grants
+        ])
+        result = run_gate("render", env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.services(),
+                         ["service-account-svc-flow-events", "service-account-svc-flow-notify"])
+        self.assertEqual(self.listed(), ["anna"])
+        self.assertIn("service list: 2 service accounts", result.stderr)
+        self.assertNotIn("svc-flow", result.stdout + result.stderr)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":1}\\n';""")
+
+    def test_the_service_list_is_read_from_the_directory_of_the_name_list(self) -> None:
+        self.write_services([self.service("svc-flow-events")])
+        env = {**self.env, "GATE_SERVICES_FILE": str(self.tmp / "elsewhere.json")}
+        self.assertEqual(run_gate("render", env=env).returncode, 0)
+        self.assertEqual(self.services(), [])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(self.services(), ["service-account-svc-flow-events"])
+
+    def test_a_malformed_service_list_admits_no_service_account_and_keeps_the_gate_healthy(self) -> None:
+        good = {"name": "service-account-svc-flow-events", "account": "svc-flow-events",
+                "effects": ["read"]}
+
+        def doc(**changes: object) -> str:
+            entry = {**good, **changes}
+            entry = {k: v for k, v in entry.items() if v is not None}
+            return json.dumps({"format": "papaia.paperless-services/1", "services": [entry]})
+
+        cases = {
+            "not json": "svc-flow-events\n",
+            "empty file": "",
+            "top level array": json.dumps([good]),
+            "wrong format": json.dumps({"format": "papaia.paperless-services/2", "services": [good]}),
+            "users format": json.dumps({"format": "papaia.paperless-users/1", "services": [good]}),
+            "services missing": '{"format": "papaia.paperless-services/1"}',
+            "unknown field": json.dumps({"format": "papaia.paperless-services/1", "services": [],
+                                         "extra": 1}),
+            "services not a list": '{"format": "papaia.paperless-services/1", "services": {}}',
+            "name as a string": '{"format": "papaia.paperless-services/1", '
+                                '"services": ["service-account-svc-flow-events"]}',
+            "name missing": doc(name=None),
+            "account missing": doc(account=None),
+            "effects missing": doc(effects=None),
+            "unknown member": doc(admin=True),
+            "repeated member": doc()[:-3] + ', "account": "svc-flow-events"}]}',
+            "name not of the account": doc(name="service-account-svc-flow-notify"),
+            "name without prefix": doc(name="svc-flow-events"),
+            "upper case name": doc(name="Service-account-svc-flow-events"),
+            "account not a service account": doc(account="anna", name="service-account-anna"),
+            "account with a dot": doc(account="svc-flow.events", name="service-account-svc-flow.events"),
+            "account too long": doc(account="svc-flow-" + "a" * 60,
+                                    name="service-account-svc-flow-" + "a" * 60),
+            "empty effects": doc(effects=[]),
+            "unknown effect": doc(effects=["read", "admin"]),
+            "repeated effect": doc(effects=["read", "read"]),
+            "effects not a list": doc(effects="read"),
+            "number as effect": doc(effects=[1]),
+            "escape in name": doc()[:-3].replace("service-account-svc", "\\u0073ervice-account-svc") + "}]}",
+            "repeated service": json.dumps({"format": "papaia.paperless-services/1",
+                                            "services": [good, good]}),
+            "too many services": json.dumps({"format": "papaia.paperless-services/1", "services": [
+                {"name": f"service-account-svc-flow-a{i}", "account": f"svc-flow-a{i}",
+                 "effects": ["read"]} for i in range(201)]}),
+            "trailing comma": doc()[:-2] + ",]}",
+            "trailing text": doc() + " x",
+            "unterminated": doc()[:-2],
+        }
+        for why, raw in cases.items():
+            with self.subTest(why):
+                self.write_services(None, raw=raw)
+                result = run_gate("render", env=self.env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.services(), [], why)
+                self.assertIn("services.json is not a valid service list; no service account is admitted",
+                              result.stderr)
+                self.assertNotIn("svc-flow", result.stdout + result.stderr)
+                # Persons and the health route are untouched: no start waits on this list.
+                self.assertEqual(self.listed(), ["anna"])
+                self.assertEqual(self.health(), """return 200 '{"status":"ok","names":1}\\n';""")
+
+    def test_the_valid_form_of_each_malformed_service_case_is_accepted(self) -> None:
+        # Guards the malformed cases above: they fail for their own reason only.
+        self.write_services(None, raw=(
+            '{\n\t"services" : [ {"effects": ["check", "read"], "account": "svc-flow-events",'
+            ' "name": "service-account-svc-flow-events"} ,\r\n'
+            ' {"name": "service-account-svc-flow-a1", "account": "svc-flow-a1", "effects": ["read"]}'
+            ' ] , "format":"papaia.paperless-services/1"}'
+        ))
+        result = run_gate("render", env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(self.services()),
+                         ["service-account-svc-flow-a1", "service-account-svc-flow-events"])
+        self.write_services([self.service(f"svc-flow-a{i}") for i in range(200)])
+        self.assertEqual(run_gate("render", env=self.env).returncode, 0)
+        self.assertEqual(len(self.services()), 200)
+
+    def test_a_symlinked_or_oversized_service_list_admits_no_service_account(self) -> None:
+        target = self.tmp / "elsewhere.json"
+        target.write_text(json.dumps({"format": "papaia.paperless-services/1",
+                                      "services": [self.service("svc-flow-events")]}), encoding="utf-8")
+        (self.users / "services.json").symlink_to(target)
+        result = run_gate("render", env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.services(), [])
+        self.assertIn("services.json is a symbolic link; no service account is admitted", result.stderr)
+        (self.users / "services.json").unlink()
+        self.write_services(None, raw=" " * (64 * 1024 + 1))
+        result = run_gate("render", env=self.env)
+        self.assertEqual(self.services(), [])
+        self.assertIn("services.json is larger than 65536 bytes", result.stderr)
+        self.assertEqual(self.health(), """return 200 '{"status":"ok","names":1}\\n';""")
+
+    def test_a_name_on_both_lists_is_counted_and_stays_in_both_maps(self) -> None:
+        # The template refuses it (byte-for-byte rule); the script only says how many.
+        self.write_users(["anna", "Service-Account-svc-flow-events"])
+        self.write_services([self.service("svc-flow-events"), self.service("svc-flow-notify")])
+        result = run_gate("render", env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("1 names are on both lists; they are refused", result.stderr)
+        self.assertNotIn("svc-flow", result.stdout + result.stderr)
+        self.write_users(["anna"])
+        result = run_gate("render", env=self.env)
+        self.assertNotIn("both lists", result.stderr)
+
     def test_names_are_kept_out_of_the_callers_map(self) -> None:
         self.write_users(["proxy", "mcp"])
         self.assertEqual(run_gate("render", env=self.env).returncode, 0)
@@ -798,6 +1018,17 @@ class GateWatchesTheList(unittest.TestCase):
         (self.script.users / "users.json").unlink()
         self.wait_for(lambda: "reload" in self.calls(), "reload after the list was removed")
         self.assertEqual(self.script.listed(), [])
+
+    def test_a_changed_service_list_is_loaded_and_a_broken_one_closes_it(self) -> None:
+        self.assertEqual(self.script.services(), [])
+        self.script.write_services([GateScript.service("svc-flow-events")])
+        self.wait_for(lambda: self.calls().count("reload") == 1, "reload after a new service list")
+        self.assertEqual(self.script.services(), ["service-account-svc-flow-events"])
+        self.script.write_services(None, raw="{")
+        self.wait_for(lambda: self.calls().count("reload") == 2, "reload after a broken service list")
+        self.assertEqual(self.script.services(), [])
+        self.assertEqual(self.script.listed(), ["anna"])
+        self.assertNotIn("stop", self.calls())
 
     def test_a_render_failure_stops_the_gate(self) -> None:
         # A secret broken on disk must not leave the old names admitted.

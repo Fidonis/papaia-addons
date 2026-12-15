@@ -1,10 +1,8 @@
 """Tests for the pinned CI tool set (kit.lock, tools/ci/uv.lock).
 
-The repository vendors papaia-kit 0.1.0 as published, the kit's first
-release (tag v0.1.0). Earlier builds carried the same version number, so only
-the release record tells them apart: kit commit, SOURCE_DATE_EPOCH and the
-sha256 of the wheel in the release's SHA256SUMS are pinned here, so a
-different build of the same version number cannot slip in.
+The repository vendors papaia-kit 0.4.0 as published (tag v0.4.0). Kit commit,
+SOURCE_DATE_EPOCH and the sha256 of the wheel in the release's SHA256SUMS are
+pinned here, so a different build of the same version number cannot slip in.
 """
 
 from __future__ import annotations
@@ -23,12 +21,12 @@ CI_PROJECT = REPO_ROOT / "tools" / "ci"
 VENDOR = REPO_ROOT / "vendor" / "papaia-kit"
 HASH = re.compile(r"^sha256:[0-9a-f]{64}$")
 
-# Release record of papaia-kit 0.1.0 as published (tag v0.1.0).
-RELEASE_VERSION = "0.1.0"
-RELEASE_COMMIT = "b0d9d819b7eef89ad3efd3c9916d604c776663dc"
-RELEASE_EPOCH = 1795884962
-RELEASE_WHEEL = "papaia_kit-0.1.0-py3-none-any.whl"
-RELEASE_WHEEL_SHA256 = "e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2"
+# Release record of papaia-kit 0.4.0 as published (tag v0.4.0).
+RELEASE_VERSION = "0.4.0"
+RELEASE_COMMIT = "0327a36243ff414018b6253446c5c4c343dc2729"
+RELEASE_EPOCH = 1797373050
+RELEASE_WHEEL = "papaia_kit-0.4.0-py3-none-any.whl"
+RELEASE_WHEEL_SHA256 = "b303b52b9d0cb2f4fc4def2f4f2800a23052d6a0c710dff00981b714a5d6fc68"
 
 # Kit version numbers that were never published: major 0, minor 1 with patch 1
 # to 9 (local cuts, folded into 0.1.0), minor 2 with any patch, and both minor

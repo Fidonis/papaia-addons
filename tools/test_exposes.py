@@ -776,7 +776,8 @@ class PaperlessConnectTests(unittest.TestCase):
 
     def test_operator_docs_name_the_proxy_of_the_customer(self) -> None:
         readme = (self.path / "README.md").read_text(encoding="utf-8")
-        self.assertIn("papaia ≥ 1.10.0", readme)
+        # The contract is older (papaia_compat), the pinned server image needs this core.
+        self.assertIn("papaia ≥ 1.14.0", readme)
         self.assertIn("not part of the acceptance", readme)
         self.assertNotIn("librechat-audience-mapper.json", readme)
         self.assertNotIn("mcp-paperless.json", readme)

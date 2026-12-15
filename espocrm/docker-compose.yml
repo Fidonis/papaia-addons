@@ -5,7 +5,7 @@
 # EspoCRM with Keycloak sign-in in the browser, and one checked door for the
 # platform: the tool server espocrm-mcp, which runs the platform's check chain
 # on every request and then acts in EspoCRM with the caller's own token, so
-# EspoCRM's rights apply to every call (ADR 0040 of the core).
+# EspoCRM's rights apply to every call (ADR 0041 of the core).
 #
 # Networks:
 #   espocrm-net     the add-on's app network: EspoCRM's published host (port
@@ -38,7 +38,7 @@ services:
   #  the proxy) removes X-Oidc-Token from every request.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.11-0.1.0@sha256:cfc69c58ee9c3283600961f0396cafdf9e27ae9b34e493e9e7abb29d335c08fe}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:e91f4d470afd41224a4adf07f8ef6847feecf332409f99e3d5152c333bf95e82}
     restart: unless-stopped
     environment:
       # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
@@ -109,7 +109,7 @@ services:
   #  (provision, events-setup, events-remove; manifest: actions).
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-init:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.11-0.1.0@sha256:cfc69c58ee9c3283600961f0396cafdf9e27ae9b34e493e9e7abb29d335c08fe}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:e91f4d470afd41224a4adf07f8ef6847feecf332409f99e3d5152c333bf95e82}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -154,7 +154,7 @@ services:
   # run espocrm <action>` only (profile `actions`).
   espocrm-actions:
     profiles: [actions]
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.11-0.1.0@sha256:cfc69c58ee9c3283600961f0396cafdf9e27ae9b34e493e9e7abb29d335c08fe}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:e91f4d470afd41224a4adf07f8ef6847feecf332409f99e3d5152c333bf95e82}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -203,7 +203,7 @@ services:
   #  could meet a cache file still owned by root.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-daemon:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.11-0.1.0@sha256:cfc69c58ee9c3283600961f0396cafdf9e27ae9b34e493e9e7abb29d335c08fe}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:e91f4d470afd41224a4adf07f8ef6847feecf332409f99e3d5152c333bf95e82}
     restart: unless-stopped
     entrypoint: ["docker-daemon.sh"]
     command: []
@@ -258,7 +258,7 @@ services:
   #  websocket off; the interface then polls.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-websocket:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.11-0.1.0@sha256:cfc69c58ee9c3283600961f0396cafdf9e27ae9b34e493e9e7abb29d335c08fe}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:e91f4d470afd41224a4adf07f8ef6847feecf332409f99e3d5152c333bf95e82}
     profiles: [websocket]
     restart: unless-stopped
     entrypoint: ["docker-websocket.sh"]
@@ -352,9 +352,7 @@ services:
   #  as the source mcp-espocrm. The core issues that certificate to the add-on
   #  serving the audience mcp-espocrm into infra/audit/clients/mcp-espocrm;
   #  espocrm-mcp-audit-init copies it for the server's account. Without it the
-  #  server still starts and the rows wait in the outbox. espocrm-mcp-rbac
-  #  0.1.0 writes the copy only and ignores the outbox settings; a release
-  #  after it delivers.
+  #  server still starts and the rows wait in the outbox.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-mcp-audit-init:
     image: ${ESPOCRM_MCP_IMAGE:-127.0.0.1:5000/unpublished/espocrm-mcp-rbac:0.1.0@sha256:501de95f78fa323909b16af99c8d76dcf2cb1ca34560924ed128f9dc26090b63}

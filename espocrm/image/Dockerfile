@@ -2,7 +2,7 @@
 # papaia-addon-espocrm — EspoCRM image
 # by Fidonis GmbH · https://fidonis.de
 #
-# The upstream image docker.io/espocrm/espocrm, unmodified, plus:
+# The upstream image docker.io/espocrm/espocrm plus:
 #   - the EspoCRM module OidcBearer (repository Fidonis/espocrm-oidc-bearer,
 #     AGPL-3.0-or-later), fetched at a pinned commit and kept under
 #     /opt/papaia/OidcBearer; the start script copies it into custom/ on every
@@ -11,17 +11,20 @@
 #   - the add-on's start script (papaia-start.sh, linked as apache2-papaia so
 #     the upstream entrypoint still installs or migrates EspoCRM first);
 #   - Apache configuration: the published virtual host on port 80 removes the
-#     header X-Oidc-Token from every request, so the module's sign-in works
-#     only on the internal port 8080 that papaia-start.sh opens on the add-on's
-#     API network alone.
+#     header X-Oidc-Token from every request, in every spelling EspoCRM reads,
+#     so the module's sign-in works only on the internal port 8080 that
+#     papaia-start.sh opens on the add-on's API network alone.
 #
-# No EspoCRM source file is changed. The module source is not part of this
+#   - security updates the base image does not carry yet: Debian packages and
+#     PHP libraries of EspoCRM's vendor directory, each at an exact version.
+#
+# No file of EspoCRM's own code is changed. The module source is not part of this
 # repository; it is fetched from its own repository at OIDC_BEARER_REF.
 #
 # Build (published module, default):
 #   docker build -t papaia-espocrm:<tag> espocrm/image
 # Build against a local checkout of the module (for tests before it is published):
-#   docker build -t papaia-espocrm:10.0.11-dev \
+#   docker build -t papaia-espocrm:10.0.13-dev \
 #     --build-arg OIDC_BEARER_SOURCE=local \
 #     --build-context oidc-bearer-local=<path to espocrm-oidc-bearer> \
 #     espocrm/image
@@ -30,11 +33,13 @@
 # `git` fetches the module from its repository at OIDC_BEARER_REF; `local`
 # takes the named build context oidc-bearer-local instead.
 ARG OIDC_BEARER_SOURCE=git
+ARG OIDC_BEARER_REPO=https://github.com/Fidonis/espocrm-oidc-bearer.git
+# Full commit id of the module release v0.1.0; changing it needs a new image tag.
+ARG OIDC_BEARER_REF=d6e51c60ac6969e76b3661dcb2fb85d1a69378f4
 
 FROM scratch AS oidc-bearer-git
-ARG OIDC_BEARER_REPO=https://github.com/Fidonis/espocrm-oidc-bearer.git
-# Full commit id of the module release; changing it needs a new image tag.
-ARG OIDC_BEARER_REF=c05a80cd779d7dc0d075599dfdce142ab7429d56
+ARG OIDC_BEARER_REPO
+ARG OIDC_BEARER_REF
 # A git source is what ADD exists for (COPY cannot fetch it); without
 # --keep-git-dir the .git directory is left out.
 # hadolint ignore=DL3020
@@ -43,9 +48,20 @@ ADD ${OIDC_BEARER_REPO}#${OIDC_BEARER_REF} /
 # hadolint ignore=DL3006
 FROM oidc-bearer-${OIDC_BEARER_SOURCE} AS oidc-bearer
 
-FROM docker.io/espocrm/espocrm:10.0.11-apache@sha256:8e1c7e97e0a1a08953a86af89c3808cb95410b6a5eb487d1e3475d2c7289357d
+# composer.json and composer.lock of the EspoCRM release below (tag 10.0.13): the
+# release image leaves them out, and Composer needs them to change single packages.
+FROM scratch AS espocrm-composer
+# hadolint ignore=DL3020
+ADD --checksum=sha256:b5ff4edd8edb0d2ce75d069a5e8175e4f2d658d39ac2f6ac390b7474bc66f1a0 https://raw.githubusercontent.com/espocrm/espocrm/153e24aaaf6412ffa25729efd325e90b7b164406/composer.json /
+# hadolint ignore=DL3020
+ADD --checksum=sha256:5bebae51fa020601860a686ccaf6a1eb2da91086b481be75e2dad44e6c862d06 https://raw.githubusercontent.com/espocrm/espocrm/153e24aaaf6412ffa25729efd325e90b7b164406/composer.lock /
 
-ARG OIDC_BEARER_REF=c05a80cd779d7dc0d075599dfdce142ab7429d56
+FROM docker.io/library/composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
+
+FROM docker.io/espocrm/espocrm:10.0.13-apache@sha256:0b9d350078f87272a9e132a60c27893360d44fbf4ad88a4e07170e10bdb95ee8
+
+ARG OIDC_BEARER_REPO
+ARG OIDC_BEARER_REF
 
 LABEL org.opencontainers.image.title="papaia-espocrm" \
       org.opencontainers.image.description="EspoCRM with the OidcBearer module for the papaia add-on espocrm" \
@@ -55,6 +71,72 @@ LABEL org.opencontainers.image.title="papaia-espocrm" \
       de.fidonis.espocrm-oidc-bearer.ref="${OIDC_BEARER_REF}"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Debian security updates that the base digest does not carry yet, each raised to
+# exactly the fixed version (no blanket upgrade). One comment line per pin names
+# the package, the version and the advisory (tools/test_espocrm_image.py holds the
+# lists together):
+#
+#   libzstd1        1.5.7+dfsg-1+deb13u1  CVE-2026-124851
+#   libc6           2.41-12+deb13u6       CVE-2026-136270
+#   libc-bin        2.41-12+deb13u6       CVE-2026-136270
+#   libc-dev-bin    2.41-12+deb13u6       CVE-2026-136270
+#   libc6-dev       2.41-12+deb13u6       CVE-2026-136270
+#   linux-libc-dev  6.12.121-1            CVE-2026-139281 (CRITICAL) and 162 HIGH kernel CVEs
+#   apache2         2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-bin     2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-data    2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#   apache2-utils   2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
+#
+# The build fails on purpose when a pin no longer applies (the Debian mirror keeps
+# only the newest version): re-pin the line to the current fixed version, or drop
+# it once the base image carries that version or a newer one.
+ARG DEBIAN_SECURITY_UPGRADES="\
+libzstd1=1.5.7+dfsg-1+deb13u1 \
+libc6=2.41-12+deb13u6 \
+libc-bin=2.41-12+deb13u6 \
+libc-dev-bin=2.41-12+deb13u6 \
+libc6-dev=2.41-12+deb13u6 \
+linux-libc-dev=6.12.121-1 \
+apache2=2.4.72-1~deb13u1 \
+apache2-bin=2.4.72-1~deb13u1 \
+apache2-data=2.4.72-1~deb13u1 \
+apache2-utils=2.4.72-1~deb13u1"
+
+# PHP libraries of EspoCRM's vendor directory with a published security fix that the
+# EspoCRM release does not ship yet, each raised to exactly the version below; the
+# entries with archive reference and checksum are in vendor.lock:
+#
+#   guzzlehttp/guzzle         7.15.2   CVE-2026-69246
+#   guzzlehttp/promises       2.5.1    needed by guzzlehttp/guzzle 7.15.2 (CVE-2026-69246)
+#   guzzlehttp/psr7           2.13.2   needed by guzzlehttp/guzzle 7.15.2 (CVE-2026-69246)
+#   phpoffice/phpspreadsheet  5.10.0   CVE-2026-59931, CVE-2026-59932, CVE-2026-59933, CVE-2026-108357, CVE-2026-108358, CVE-2026-108359
+#   symfony/http-client       v7.4.23  CVE-2026-121971
+#   symfony/http-foundation   v7.4.21  CVE-2026-108082
+#
+# Composer installs the entries from that file alone (it replaces packagist and
+# EspoCRM's own repositories) and checks each archive against its checksum. Only these packages change; a pin that
+# needs another package changed fails the build. EspoCRM's own composer files are
+# there for this step only. Drop a line and its entry once the EspoCRM release ships
+# that version or a newer one.
+# PHP code in single quotes is meant to reach php unexpanded (SC2016).
+# hadolint ignore=SC2016
+RUN --mount=type=bind,source=vendor.lock,target=/tmp/vendor.lock \
+    --mount=type=bind,from=composer,source=/usr/bin/composer,target=/usr/local/bin/composer \
+    --mount=type=bind,from=espocrm-composer,source=/,target=/tmp/espocrm-composer \
+    apt-get update \
+    && read -r -a upgrades <<< "$DEBIAN_SECURITY_UPGRADES" \
+    && apt-get install -y --no-install-recommends --only-upgrade "${upgrades[@]}" \
+    && rm -rf /var/lib/apt/lists/* \
+    && cd /var/www/html \
+    && cp /tmp/espocrm-composer/composer.json /tmp/espocrm-composer/composer.lock . \
+    && export COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_HOME=/tmp/composer-home COMPOSER_ROOT_VERSION=dev-master \
+    && pins="$(php -r '$l = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR); foreach ($l["packages"] as $p) { echo $p["name"], ":", ltrim($p["version"], "v"), " "; }' /tmp/vendor.lock)" \
+    && read -r -a pins <<< "$pins" \
+    && php -r '$c = json_decode(file_get_contents("composer.json"), false, 512, JSON_THROW_ON_ERROR); $l = json_decode(file_get_contents($argv[1]), false, 512, JSON_THROW_ON_ERROR); $c->repositories = [["type" => "package", "package" => $l->packages], ["packagist.org" => false]]; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));' /tmp/vendor.lock \
+    && composer require --no-plugins --no-scripts --no-update "${pins[@]}" \
+    && composer update --no-dev --no-scripts --no-plugins --no-audit --prefer-dist --no-interaction --no-progress "${pins[@]%%:*}" \
+    && rm -rf composer.json composer.lock /tmp/composer-home
 
 COPY --from=oidc-bearer src/custom/Espo/Modules/OidcBearer /opt/papaia/OidcBearer
 COPY --from=oidc-bearer LICENSE /opt/papaia/OidcBearer.LICENSE
@@ -72,6 +154,11 @@ COPY --chmod=0644 papaia-published.conf /etc/apache2/conf-available/papaia-publi
 RUN apt-get update \
     && apt-get install -y --no-install-recommends socat=1.8.0.3-1+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
+
+# The module's source (AGPL-3.0-or-later, sections 6 and 13): repository and exact
+# commit, next to its license.
+RUN printf 'OidcBearer, AGPL-3.0-or-later\nSource: %s\nCommit: %s\n' \
+        "$OIDC_BEARER_REPO" "$OIDC_BEARER_REF" > /opt/papaia/OidcBearer.SOURCE
 
 RUN test -f /opt/papaia/OidcBearer/Resources/module.json \
     && ln -s /usr/local/bin/papaia-start.sh /usr/local/bin/apache2-papaia \

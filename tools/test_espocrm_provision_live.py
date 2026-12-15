@@ -4,9 +4,9 @@ Runs only when both variables are set (and Docker is available):
 
     ESPOCRM_LIVE_PROJECT  a project name of its own, for example `espo-prov-test`
     ESPOCRM_LIVE_IMAGE    the add-on's EspoCRM image (espocrm/image), for example a local
-                          build `papaia-espocrm:10.0.11-dev`
+                          build `papaia-espocrm:10.0.13-dev`
 
-    ESPOCRM_LIVE_PROJECT=espo-prov-test ESPOCRM_LIVE_IMAGE=papaia-espocrm:10.0.11-dev \\
+    ESPOCRM_LIVE_PROJECT=espo-prov-test ESPOCRM_LIVE_IMAGE=papaia-espocrm:10.0.13-dev \\
       python3 -m unittest discover -s tools -p test_espocrm_provision_live.py
 
 The stack is tools/espocrm_live.py (EspoCRM and MariaDB, no Compose file). After a first

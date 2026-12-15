@@ -22,6 +22,8 @@ volumes of the test are removed at the end, also when a phase fails.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -115,7 +117,13 @@ class ImportAnEspoCrm9(unittest.TestCase):
         code = import_instance.main([*args, "--dry-run"])
         self.assertEqual(code, 0)
         self.assertEqual(docker("volume", "ls", "-q", "--filter", f"name=^{PROJECT}_").strip(), "")
-        self.assertEqual(import_instance.main(args), 0)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(import_instance.main(args), 0)
+        printed = out.getvalue()
+        self.assertNotIn(new.db_password, printed)
+        # EspoCRM installs with strict mode off: the checklist warns.
+        self.assertIn("WARNING: strict access mode (aclStrictMode) is OFF", printed)
         self.assertEqual(import_instance.main(args), 2)
 
         # Phase 3: the add-on on the imported volumes.
@@ -130,6 +138,9 @@ class ImportAnEspoCrm9(unittest.TestCase):
         self.assertEqual(state["keys"], keys)
         self.assertEqual(state["db_host"], "espocrm-db")
         self.assertTrue(state["strict_decided"])
+        # The password went to config-internal.php only.
+        self.assertNotIn(new.db_password, docker("exec", new.crm, "cat", "/var/www/html/data/config.php"))
+        self.assertIn(new.db_password, docker("exec", new.crm, "cat", "/var/www/html/data/config-internal.php"))
         upload = docker("exec", new.crm, "cat", f"/var/www/html/data/upload/{seeded['attachment']}")
         self.assertEqual(upload, "hello")
 

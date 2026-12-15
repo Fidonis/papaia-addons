@@ -150,6 +150,39 @@ class ErrorOutput(unittest.TestCase):
         self.assertIn("'password' => 'MARIADB_PASSWORD'", imp.REWRITE_DATABASE)
 
 
+class StrictModeWarning(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.source = imp.check_source(write_source(Path(tmp.name) / "src"), TARGET)
+        self.target = imp.Target("espocrm", "papaia-espocrm:10.0.11-dev", "mariadb", "espocrm", "espocrm",
+                                 "db-secret-value-123", "espocrm")
+        patcher = mock.patch.object(imp, "sql", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def strict_lines(self, strict: bool | None) -> list[str]:
+        with mock.patch.object(imp, "acl_strict_mode", return_value=strict):
+            return [line for line in imp.checklist(self.target, self.source) if "aclStrictMode" in line]
+
+    def test_strict_mode_off_is_a_warning_with_the_command_to_switch_it_on(self) -> None:
+        [line] = self.strict_lines(False)
+        self.assertIn("WARNING", line)
+        self.assertIn("is OFF", line)
+        self.assertIn("docker exec -u www-data espocrm-espocrm-1 bin/command config:set aclStrictMode true"
+                      " --type=bool", line)
+
+    def test_strict_mode_unreadable_is_a_warning_too(self) -> None:
+        [line] = self.strict_lines(None)
+        self.assertIn("WARNING", line)
+        self.assertIn("could not be read", line)
+
+    def test_strict_mode_on_is_no_warning(self) -> None:
+        [line] = self.strict_lines(True)
+        self.assertNotIn("WARNING", line)
+        self.assertIn("is on", line)
+
+
 class TargetChecks(unittest.TestCase):
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()

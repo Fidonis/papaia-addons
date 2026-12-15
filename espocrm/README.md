@@ -451,7 +451,8 @@ python3 addons/espocrm/operator/import_instance.py --source src \
   `rebuild`;
 - prints a checklist from the imported data, names only: extensions, custom entities,
   active scheduled jobs (`espocrm-daemon` runs them), API users, administrators, webhooks
-  (address without path) and own roles.
+  (scheme, host and port only) and own roles, and a warning with the command to switch
+  strict access mode on when the old instance had it off.
 
 `--dry-run` does all of this on temporary volumes and removes them: the dump is really
 loaded and migrated, the add-on is not changed. The database password reaches the

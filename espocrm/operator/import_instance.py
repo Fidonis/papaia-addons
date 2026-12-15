@@ -421,6 +421,24 @@ def rewrite_database(target: Target, source: Source) -> None:
         raise ImportError_("cryptKey, passwordSalt or hashSecretKey changed while rewriting the configuration")
 
 
+# aclStrictMode as EspoCRM reads it: config-internal.php over config.php, off when unset.
+ACL_STRICT = r"""
+$c = array_merge((array) include $argv[1], (array) include $argv[2]);
+echo empty($c['aclStrictMode']) ? 'off' : 'on';
+"""
+
+
+def acl_strict_mode(target: Target) -> bool | None:
+    """aclStrictMode of the imported configuration; None when it cannot be read."""
+    try:
+        out = docker("run", "--rm", "--network", "none", *target.mounts(), "--entrypoint", "php",
+                     target.image, "-r", ACL_STRICT, "/var/www/html/data/config.php",
+                     "/var/www/html/data/config-internal.php").strip()
+    except ImportError_:
+        return None
+    return {"on": True, "off": False}.get(out)
+
+
 def migrate(target: Target) -> str:
     out = docker("run", "--rm", "--network", target.network, *target.mounts(),
                  "--entrypoint", "sh", target.image, "-c", MIGRATE)
@@ -477,8 +495,18 @@ def checklist(target: Target, source: Source) -> list[str]:
     roles = rows("SELECT name FROM role WHERE deleted = 0 ORDER BY name")
     own = [r[0] for r in roles if r[0] not in ADDON_ROLES]
     lines.append(f"- Own roles ({len(own)}), kept by provisioning: " + (", ".join(own) or "none"))
-    lines.append("- Strict access mode stays as it was in the old instance; provisioning does not"
-                 " switch it on for an imported instance")
+    strict = acl_strict_mode(target)
+    if strict is True:
+        lines.append("- Strict access mode (aclStrictMode) is on and stays on; provisioning does not"
+                     " change it for an imported instance")
+    else:
+        state = "is OFF" if strict is False else "could not be read; check it"
+        lines.append(f"- WARNING: strict access mode (aclStrictMode) {state}. While it is off, every"
+                     " person of the realm who signs in gets a user with access to every scope no"
+                     " role mentions. Provisioning does not switch it on for an imported instance;"
+                     " after checking the roles of the API users, switch it on once the add-on runs:"
+                     f" docker exec -u www-data {target.project}-espocrm-1 bin/command config:set"
+                     " aclStrictMode true --type=bool")
     return lines
 
 

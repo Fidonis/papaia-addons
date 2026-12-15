@@ -1319,7 +1319,7 @@ exposes:
       addon_api: [24]
 
 # The CRM in Mein Bereich (generation 8, personal-area contract version 1:
-# the version whose inline endpoint makes core 1.13 hand me-web the CA of an
+# the version whose inline endpoint makes the core hand me-web the CA of an
 # https endpoint). The tool server serves it on its own TLS port, behind the
 # same check chain as its tools (ADR 0041, one checked door): the summary
 # counts and the export lists the records the person is assigned to or

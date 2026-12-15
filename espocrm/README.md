@@ -322,8 +322,9 @@ which needs the pairing `papaia-me` → `mcp-espocrm` with the effect `r` (insta
 step 3; the same pairing lets Mein Bereich call `describe_access`). The chain checks the
 token as for a tool call, for a person with a module role and the effect `read`; then only
 the client `papaia-me` is admitted. Every request writes one audit row. The module roles
-reach the exchanged token once the realm sync maps the flat `roles` claim into the managed
-`aud-*` scopes (Fidonis/papaia#705); until then Mein Bereich shows "no access".
+reach the exchanged token as the flat claim `roles`, which the realm sync of core 1.14.0
+puts into the scope `aud-mcp-espocrm`; a person without a module role sees "no access" in
+Mein Bereich.
 
 **TLS.** The manifest requests a server certificate of the platform PKI for `espocrm-mcp`
 (`pki:`); the core issues it into `<config>/pki/espocrm/espocrm-mcp/` before the add-on
@@ -582,7 +583,7 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
   the core's revocation list is not mounted into add-ons yet, so a revoked session keeps
   working until its token expires (minutes).
 - **Personal-area contract version 1.** The declaration uses version 1, the one whose
-  inline https endpoint makes core 1.13 hand Mein Bereich the CA. Version 2 takes the
+  inline https endpoint makes the core hand Mein Bereich the CA. Version 2 takes the
   endpoint from an `exposes` entry of kind `me`, and that kind binds its audience to
   persons: on `mcp-espocrm` it would lock out the service accounts. Erasure requests to
   the module itself (`erasure_endpoint`) and per-category deletion come with version 2.

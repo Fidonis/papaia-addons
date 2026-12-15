@@ -4,9 +4,14 @@
   "description": "Paperless document management — OIDC login via Keycloak",
   "enabled": true,
   "clientAuthenticatorType": "client-secret",
-  "secret": "${env.KC_PAPERLESS_CLIENT_SECRET}",
-  "redirectUris": ["*"],
-  "webOrigins": ["+"],
+  "rootUrl": "https://docs.example.com",
+  "baseUrl": "/",
+  "redirectUris": [
+    "/accounts/oidc/keycloak/login/callback/"
+  ],
+  "webOrigins": [
+    "+"
+  ],
   "standardFlowEnabled": true,
   "implicitFlowEnabled": false,
   "directAccessGrantsEnabled": false,
@@ -14,7 +19,7 @@
   "protocol": "openid-connect",
   "fullScopeAllowed": true,
   "attributes": {
-    "post.logout.redirect.uris": "+"
+    "post.logout.redirect.uris": "/*"
   },
   "protocolMappers": [
     {

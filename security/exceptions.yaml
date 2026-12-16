@@ -101,6 +101,56 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97044
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.26.12, 1.27.5, but 3.4.0.0 is the newest Apache Tika release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time when a program converts a very long Unicode host name. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97047
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.26.12, 1.27.5, but 3.4.0.0 is the newest Apache Tika release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time in a Go reverse proxy whose backend sends very many trailers. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97048
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.26.12, 1.27.5, but 3.4.0.0 is the newest Apache Tika release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97049
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.26.12, 1.27.5, but 3.4.0.0 is the newest Apache Tika release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97053
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.26.12, 1.27.5, but 3.4.0.0 is the newest Apache Tika release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-107364
     package: libgssapi-krb5-2
     image: docker.io/gotenberg/gotenberg
@@ -8071,16 +8121,6 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
-  - id: CVE-2026-148088
-    package: chromium
-    image: docker.io/gotenberg/gotenberg
-    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
-    severity: HIGH
-    reason: >-
-      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-16
-    expires: 2026-12-30
-    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-141685
     package: chromium-common
     image: docker.io/gotenberg/gotenberg
@@ -9081,16 +9121,6 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
-  - id: CVE-2026-148088
-    package: chromium-common
-    image: docker.io/gotenberg/gotenberg
-    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
-    severity: HIGH
-    reason: >-
-      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. Resolved by a pin of an upstream build with the fix.
-    added: 2026-12-16
-    expires: 2026-12-30
-    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-143951
     package: dbus
     image: docker.io/gotenberg/gotenberg
@@ -9184,280 +9214,310 @@ exceptions:
   - id: CVE-2025-61726
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.12, 1.25.6, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.24.12, 1.25.6, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2025-61729
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.11, 1.25.5, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.24.11, 1.25.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2025-68121
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: CRITICAL
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. Not reachable: the gosu binary of this image contains no function of crypto/tls, crypto/x509 or net (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there; the scanner goes by the version of the Go standard library alone. gosu only changes the user once, when the container starts. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. Not reachable: the gosu binary of this image contains no function of crypto/tls, crypto/x509 or net (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there; the scanner goes by the version of the Go standard library alone. gosu only changes the user once, when the container starts. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-111943
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.10, 1.27.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.10, 1.27.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-25679
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.8, 1.26.1, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.8, 1.26.1, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-27145
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-32280
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-32281
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-32283
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-33811
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-33814
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-33818
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-39820
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-39821
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-39822
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-39836
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-42499
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-42504
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-56853
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-56858
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-56859
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-56860
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-56862
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-78667
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-78669
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-97031
     package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
-  - id: CVE-2026-136270
-    package: libc-bin
+  - id: CVE-2026-97044
+    package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      libc-bin 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.12, 1.27.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time when a program converts a very long Unicode host name. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
-  - id: CVE-2026-136270
-    package: libc6
+  - id: CVE-2026-97047
+    package: stdlib
     image: docker.io/library/mariadb
-    digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     severity: HIGH
     reason: >-
-      libc6 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.12, 1.27.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time in a Go reverse proxy whose backend sends very many trailers. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97048
+    package: stdlib
+    image: docker.io/library/mariadb
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.12, 1.27.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97049
+    package: stdlib
+    image: docker.io/library/mariadb
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.12, 1.27.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97053
+    package: stdlib
+    image: docker.io/library/mariadb
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10-noble; fixed in 1.26.12, 1.27.5, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9751,6 +9811,76 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: login.defs
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      login.defs 1:4.17.4-2 (debian 13.8) in docker.io/library/postgres:18.7-trixie; fixed in 1:4.17.5-0+deb13u1, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image does not run these tools, and neither does PostgreSQL. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: passwd
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      passwd 1:4.17.4-2 (debian 13.8) in docker.io/library/postgres:18.7-trixie; fixed in 1:4.17.5-0+deb13u1, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image does not run these tools, and neither does PostgreSQL. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97044
+    package: stdlib
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time when a program converts a very long Unicode host name. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97047
+    package: stdlib
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time in a Go reverse proxy whose backend sends very many trailers. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97048
+    package: stdlib
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97049
+    package: stdlib
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97053
+    package: stdlib
+    image: docker.io/library/postgres
+    digest: sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1
+    severity: HIGH
+    reason: >-
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-124851
     package: libzstd1
     image: docker.io/qdrant/qdrant
@@ -10028,6 +10158,26 @@ exceptions:
     severity: HIGH
     reason: >-
       tar 7.5.22 (node-pkg Node.js) in docker.io/qdrant/qdrant:v1.20.4; fixed in 8.0.0, but v1.20.4 is the newest Qdrant release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The package is named only in the bill of materials of the prebuilt web dashboard (/qdrant/static/qdrant-web-ui.spdx.json, the npm dependency tree of its build); the image has no Node.js runtime and serves the dashboard as static files, so no code of the package runs. qdrant: API port behind API key and JWT rules. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: login.defs
+    image: docker.io/qdrant/qdrant
+    digest: sha256:82ffd84c4e2fff9634e7d2ef1e48c17f397585e0f96e6d90362b95c89d8e6439
+    severity: HIGH
+    reason: >-
+      login.defs 1:4.17.4-2 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.4; fixed in 1:4.17.5-0+deb13u1, but v1.20.4 is the newest Qdrant release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image does not run these tools, and neither does Qdrant. qdrant: API port behind API key and JWT rules; parses no documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: passwd
+    image: docker.io/qdrant/qdrant
+    digest: sha256:82ffd84c4e2fff9634e7d2ef1e48c17f397585e0f96e6d90362b95c89d8e6439
+    severity: HIGH
+    reason: >-
+      passwd 1:4.17.4-2 (debian 13.8) in docker.io/qdrant/qdrant:v1.20.4; fixed in 1:4.17.5-0+deb13u1, but v1.20.4 is the newest Qdrant release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image does not run these tools, and neither does Qdrant. qdrant: API port behind API key and JWT rules; parses no documents. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -11981,6 +12131,26 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: login.defs
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056
+    severity: HIGH
+    reason: >-
+      login.defs 1:4.17.4-2 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.1; fixed in 1:4.17.5-0+deb13u1, but 3.6.1 is the newest Paperless-ngx release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. Here only the start script runs these tools, with the numbers USERMAP_UID and USERMAP_GID of the operator's .env and nothing from a document or a user. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: passwd
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056
+    severity: HIGH
+    reason: >-
+      passwd 1:4.17.4-2 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.1; fixed in 1:4.17.5-0+deb13u1, but 3.6.1 is the newest Paperless-ngx release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. Here only the start script runs these tools, with the numbers USERMAP_UID and USERMAP_GID of the operator's .env and nothing from a document or a user. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
   - id: CVE-2026-102276
     package: brace-expansion
     image: ghcr.io/professionalwiki/mediawiki-mcp-server
@@ -13541,3 +13711,93 @@ exceptions:
     added: 2026-12-15
     expires: 2026-12-29
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-150246
+    package: login.defs
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      login.defs 1:4.17.4-2 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1:4.17.5-0+deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. Nothing in this image runs these tools: the service starts as an unprivileged user, without capabilities and with no-new-privileges. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-150246
+    package: passwd
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      passwd 1:4.17.4-2 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1:4.17.5-0+deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. Nothing in this image runs these tools: the service starts as an unprivileged user, without capabilities and with no-new-privileges. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97044
+    package: golang.org/x/net
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      golang.org/x/net v0.62.0 (gobinary usr/bin/gotenberg) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 0.64.0, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs processor time when a program converts a very long Unicode host name. Gotenberg opens no connection to a host named in a request: webhooks and downloads are switched off, and the network has no egress. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97044
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.26.12, 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs processor time when a program converts a very long Unicode host name. Gotenberg opens no connection to a host named in a request: webhooks and downloads are switched off, and the network has no egress. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97047
+    package: golang.org/x/net
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      golang.org/x/net v0.62.0 (gobinary usr/bin/gotenberg) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 0.64.0, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs processor time in a Go reverse proxy whose backend sends very many trailers. Not reachable: the gotenberg and pdfcpu binaries contain no reverse proxy (their Go function tables, checked 2026-12-16 on linux/amd64). paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97047
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.26.12, 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs processor time in a Go reverse proxy whose backend sends very many trailers. Not reachable: the gotenberg and pdfcpu binaries contain no reverse proxy (their Go function tables, checked 2026-12-16 on linux/amd64). paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97048
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.26.12, 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Paperless is the only client; its HTTP library writes these headers itself and escapes the file name, the only part a document's sender can choose. Worst case: the converter reaches its memory limit of 2 GB and restarts. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97049
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.26.12, 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Paperless is the only client; its HTTP library writes these headers itself and escapes the file name, the only part a document's sender can choose. Worst case: the converter reaches its memory limit of 2 GB and restarts. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)
+  - id: CVE-2026-97053
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.26.12, 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. No proxy is set, and the network has no egress. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: pending (ISB, Fidonis GmbH)

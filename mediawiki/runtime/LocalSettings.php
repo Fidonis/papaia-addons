@@ -166,6 +166,23 @@ $wgPluggableAuth_EnableLocalLogin = $papaiaLocalLogin;
 $wgPluggableAuth_EnableAutoLogin = !$papaiaLocalLogin && papaiaEnvBool( 'MW_AUTO_LOGIN', true );
 $wgPluggableAuth_EnableLocalProperties = false;
 
+# The callback of the sign-in has the English page name in every language: the
+# client in Keycloak names that address (integration/infra/keycloak/
+# mediawiki.json), and MediaWiki answers it whatever MW_LANG is. Left alone,
+# the extension asks for the page in the wiki's language, with MW_LANG=de
+# index.php/Spezial:PluggableAuthLogin, which Keycloak refuses. Every other
+# special page keeps its name in the wiki's language.
+$wgHooks['GetFullURL'][] = static function ( $title, &$url, $query ) {
+	if ( $title->isSpecial( 'PluggableAuthLogin' ) ) {
+		$url = str_replace( wfUrlencode( $title->getPrefixedDBkey() ), 'Special:PluggableAuthLogin', $url );
+	}
+};
+# MediaWiki redirects a page to its address in the wiki's language. Here that
+# is the address just asked for, which it reports as a redirect loop.
+$wgHooks['TestCanonicalRedirect'][] = static function ( $request, $title, $output ) {
+	return !$title->isSpecial( 'PluggableAuthLogin' );
+};
+
 # Username from preferred_username; real name and e-mail from the token.
 $wgOpenIDConnect_UseRealNameAsUserName = false;
 $wgOpenIDConnect_UseEmailNameAsUserName = false;

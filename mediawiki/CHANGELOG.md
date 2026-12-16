@@ -7,6 +7,17 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [1.2.2] - 2026-12-16
 
+### Fixed
+- Signing in works with a wiki in another language than English. With `MW_LANG=de` the wiki
+  named its callback `index.php/Spezial:PluggableAuthLogin`, which Keycloak refused with
+  "Invalid parameter: redirect_uri". The wiki now sends the English address the client names,
+  in every language; all other special pages keep their names. Signing in through the MCP
+  server was affected as well (#194).
+
+### Changed
+- The access checks also run with a German wiki, and a new check signs in with and without the
+  automatic redirect and through the MCP server.
+
 ### Security
 - The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
   HIGH; DSA-6714-1), and the kernel headers `linux-libc-dev` to 6.12.122-1 (CVE-2026-145924,
@@ -19,6 +30,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of
   materials and refuses another tag of a listed repository, so a host on it stays on 1.2.1.
 - Configuration, ports, networks, the user and the database volume are unchanged.
+- The client `mediawiki` in Keycloak needs no change. Addresses with `Spezial:` that were added
+  to it because of #194 can stay or go, as long as the English ones are there.
 
 ## [1.2.1] - 2026-12-12
 

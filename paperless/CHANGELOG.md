@@ -37,6 +37,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
+- The relay image `papaia-paperless-bridge` 0.2.1 no longer contains SQLite, which the relay
+  never used (CVE-2026-119586, HIGH).
 - Known issue: paperless-mcp-rbac 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
   (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 

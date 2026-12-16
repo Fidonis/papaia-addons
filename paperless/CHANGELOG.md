@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-16
+
 ### Added
 - **Typed answers.** Every operation of the catalog entry `paperless.documents` names
   the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
@@ -22,6 +24,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
   `remove_tags` and `list_custom_fields`; `search_documents` also filters by
   correspondent, document type, tags, time added and inbox.
+- **Service accounts at the gate, read only.** A module's service account that two host
+  accounts approved for Paperless passes the gate with `GET` and `HEAD`; every other method
+  is refused and audited (README, Service accounts).
 - **Retention guard**: `delete_document` refuses while a document's retention date lies
   ahead (README, Retention dates).
 - **The sign-in client `paperless` comes from the core**: with the bundled Keycloak a new
@@ -46,6 +51,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `/accounts/oidc/keycloak/login/callback/` under `PAPERLESS_PUBLIC_URL`, not `*`.
 - Requires papaia 1.14.0 or later (contract generation 24).
 
+### Fixed
+- The proxy reference (`integration/infra/nginx/paperless.conf`) and the manual secret steps
+  set the gate headers with `proxy_set_header`. The headers-more directives used before
+  crashed the proxy's workers next to the core's start gate (Fidonis/papaia#630).
+
 ### Upgrade notes
 - **Upgrade the core to 1.14.0 first.** Core 1.13.0 refuses this version before it
   changes anything (`missing generation 24`); `paperless` 3.1.0 from papaia-addons 1.6.0
@@ -65,6 +75,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   Keycloak refuses the sign-in with `invalid_redirect_uri`.
 - **Document events.** Remove `COMPOSE_PROFILES=events` from the add-on's `.env`. Without
   papaia Flow, empty `PAPERLESS_EVENTS_TARGET_URL` and `PAPERLESS_EVENTS_SECRET` as well.
+- **Own proxy file.** If you copied the proxy reference or wrote the gate secret by hand,
+  replace the headers-more directives in the Paperless location with the `proxy_set_header`
+  lines of the new reference.
 - **Approve the pairing for Mein Bereich**, when that profile is used: `papaia-ctl pairing
   approve --client papaia-me --audience mcp-paperless --effects r`.
 

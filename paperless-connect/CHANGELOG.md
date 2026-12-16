@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-16
+
 ### Added
 - The fields of every answer (`output_schema`) in the catalog entry
   `paperless.documents`.

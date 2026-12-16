@@ -38,7 +38,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Document events need no settings of their own.** The core writes the receiver's
   address and the signing secret while papaia Flow is installed; the relay
   (`paperless-bridge` 0.2.0) always runs and sends nothing without a receiver. The
-  Compose profile `events` is gone.
+  Compose profile `events` is gone. Its image is
+  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.0` (index `sha256:6c90bcd8…`,
+  linux/amd64 and linux/arm64).
 - `PAPERLESS_HTTP_PROTOCOL` is `https` by default, the scheme the platform's proxy serves.
 - The sign-in client of a new installation admits one redirect address,
   `/accounts/oidc/keycloak/login/callback/` under `PAPERLESS_PUBLIC_URL`, not `*`.

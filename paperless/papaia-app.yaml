@@ -59,7 +59,7 @@ components:
     role: primary
     kind: upstream
     image_var: PAPERLESS_IMAGE
-    version: "3.5.1"
+    version: "3.6.1"
     source: https://github.com/paperless-ngx/paperless-ngx
   - id: paperless-mcp-rbac
     name: paperless-mcp-rbac
@@ -73,21 +73,21 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_GATE_IMAGE
-    version: "1.31.10-alpine-slim"
+    version: "1.31.11-alpine-slim"
     source: https://nginx.org
   - id: valkey
     name: Valkey
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_REDIS_IMAGE
-    version: "9.2.1-alpine"
+    version: "9.2.2-alpine"
     source: https://github.com/valkey-io/valkey
   - id: postgres
     name: PostgreSQL
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_DB_IMAGE
-    version: "18.7"
+    version: "18.7-trixie"
     source: https://www.postgresql.org
   - id: gotenberg
     name: Gotenberg

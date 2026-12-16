@@ -10,7 +10,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Security
 - The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
   HIGH; DSA-6714-1), which no build of the base image carries yet. MediaWiki 1.43.13, the
-  extensions and every other package stay as in 1.2.1.
+  commits of the extensions and every other Debian package stay as in 1.2.1. The extensions
+  name their PHP libraries by range, so the build takes two newer ones: `firebase/php-jwt`
+  7.3.1 (7.3.0 before) and `composer/installers` 2.4.0 (2.3.0 before).
 
 ### Upgrade notes
 - Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of

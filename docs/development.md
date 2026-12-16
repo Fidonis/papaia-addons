@@ -230,6 +230,8 @@ The static conformance suite of papaia-kit reads Python and JavaScript/TypeScrip
 
 The rule holds for every image the repository scans: the pinned image defaults of the delivered add-ons (third-party and own), the mediawiki image build and the CI tool set.
 
+- Each scan loads the current vulnerability database (`cache: 'false'` of the action, which
+  otherwise reuses the first one of the day).
 - Trivy writes the complete JSON report: every severity, fixed and unfixed (no `--ignore-unfixed`, no severity filter). `scan_gate.py` decides from it.
 - A CRITICAL or HIGH finding with a fixed version **fails** the scan unless an approved entry in `security/exceptions.yaml` covers it.
 - A CRITICAL or HIGH finding **without** a fixed version never fails the scan. It is listed and needs no entry; an entry that matches only such a finding waives nothing and the gate reports it for removal.

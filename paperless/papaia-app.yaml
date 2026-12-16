@@ -87,7 +87,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_DB_IMAGE
-    version: "18.7"
+    version: "18.7-trixie"
     source: https://www.postgresql.org
   - id: gotenberg
     name: Gotenberg

@@ -93,7 +93,9 @@ grant, withdrawal and the cases below.
 - A sign-in whose token carries no claim `groups` at all (the mapper is missing in the
   identity provider) changes nothing and is logged as a warning, so a configuration error
   cannot demote every administrator at once. An empty claim does withdraw the role.
-- The change takes effect at the person's next sign-in, not while a session runs.
+- The change takes effect at the person's next sign-in, not while a session runs. A session
+  has no fixed end: EspoCRM closes it after 48 hours without use. To end one at once, set it
+  inactive under *Administration → Auth Tokens*.
 - EspoCRM's audit log of the user does not show the change: the sign-in saves it without
   EspoCRM's save hooks, as EspoCRM's own single sign-on does. Who gave or withdrew the role
   is recorded in the identity provider.
@@ -101,7 +103,10 @@ grant, withdrawal and the cases below.
   their first sign-in, or they become regular users (see
   [Take over an existing EspoCRM](#take-over-an-existing-espocrm)).
 
-The tool server cannot act as an administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`.
+The tool server cannot act as an administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`. Its
+tools therefore refuse every call of a person with `espocrm-admin`, with "The content does
+not exist or is not shared with you.", and the same for a person with `papaia-admin`, which
+contains that role.
 
 `ESPOCRM_LOCAL_LOGIN` decides who may still sign in with a password: `admin` (default,
 the break-glass account `ESPOCRM_ADMIN_USER`), `all` or `none`.

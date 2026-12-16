@@ -1,33 +1,44 @@
 #!/usr/bin/env bash
 # ═══════════════════════════════════════════════════════════════════════════
-# papaia-addon-mediawiki — access-tier test run
+# papaia-addon-mediawiki — access-tier and sign-in test run
 # by Fidonis GmbH · https://fidonis.de
 #
 # Starts the wiki and its database from the add-on's own docker-compose.yml
 # under a throw-away project, with local login on and a placeholder identity
 # provider, plus a Mailpit mail catcher as the wiki's relay, seeds three users
-# and runs tier_check.py and service_check.py against it. Everything
-# is removed afterwards, volumes included, unless --keep is given.
+# and runs tier_check.py and service_check.py against it. Then local login
+# goes off, tools/oidc_provider.py stands in for Keycloak on --provider-port,
+# and signin_check.py signs in with and without the automatic redirect and
+# through the MCP server. Everything is removed afterwards, volumes included,
+# unless --keep is given.
 #
-#   tests/run.sh [--port=18020] [--keep]
+#   tests/run.sh [--port=18020] [--provider-port=18443] [--lang=en] [--keep]
+#
+# --lang is the wiki's MW_LANG (en, de): MediaWiki names special pages and
+# namespaces in that language, so both the access and the sign-in checks run
+# once per language in CI.
 #
 # The image is MEDIAWIKI_IMAGE from the environment, else the default
 # docker-compose.yml names. A reference without a digest is built from image/
 # when it is not present locally; a digest-pinned default must be pullable,
 # because a local build never carries that digest. To test a local build,
 # pass its tag: MEDIAWIKI_IMAGE=<tag> tests/run.sh. Run it after every change
-# to the tier hooks in runtime/LocalSettings.php and after a MediaWiki or
-# extension bump.
+# to the tier hooks or the sign-in in runtime/LocalSettings.php and after a
+# MediaWiki or extension bump.
 # ═══════════════════════════════════════════════════════════════════════════
 set -euo pipefail
 
 port=18020
+provider_port=18443
+lang=en
 keep=false
 for arg in "$@"; do
     case "$arg" in
         --port=*) port="${arg#--port=}" ;;
+        --provider-port=*) provider_port="${arg#--provider-port=}" ;;
+        --lang=*) lang="${arg#--lang=}" ;;
         --keep) keep=true ;;
-        *) echo "usage: $0 [--port=N] [--keep]" >&2; exit 2 ;;
+        *) echo "usage: $0 [--port=N] [--provider-port=N] [--lang=en|de] [--keep]" >&2; exit 2 ;;
     esac
 done
 
@@ -46,6 +57,7 @@ PAPAIA_CONFIG_DIR=$work/config
 HOST_IP=127.0.0.1
 MEDIAWIKI_EXT_PORT=$port
 MW_SERVER=https://127.0.0.1:$port
+MW_LANG=$lang
 OIDC_ISSUER=https://idp.invalid/realms/test
 KC_MEDIAWIKI_CLIENT_SECRET=unused
 MW_SECRET_KEY=$(openssl rand -hex 32)
@@ -61,13 +73,16 @@ MW_NAMESPACES=Internal:3000,Management:3002,Operations:3004
 MW_NAMESPACE_READ_GROUPS=Internal=internal,management,papaia-admin;Management=management,papaia-admin;Operations=papaia-admin
 MW_SYSOP_GROUPS=papaia-admin
 MEDIAWIKI_MCP_SIGNING_KEY=$(openssl rand -hex 32)
+MEDIAWIKI_MCP_ALLOWED_REDIRECTS=http://localhost:3080/api/mcp/MediaWiki/oauth/callback
 EOF
 
 compose() {
     docker compose -p "$project" --env-file "$work/.env" -f "$addon_dir/docker-compose.yml" "$@"
 }
 
+provider=
 cleanup() {
+    [[ -z "$provider" ]] || kill "$provider" 2>/dev/null || true
     if [[ "$keep" == true ]]; then
         echo "kept: project $project, env $work/.env (docker compose -p $project ... down -v)"
         return
@@ -78,7 +93,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "starting the wiki (project $project, https://127.0.0.1:$port)"
+# <variable> <value>: changes a line of the .env; the next `compose up` applies it.
+setting() { sed -i.bak "s|^$1=.*|$1=$2|" "$work/.env"; }
+
+echo "starting the wiki (project $project, https://127.0.0.1:$port, MW_LANG=$lang)"
 compose up -d --wait mediawiki
 # Watchlist notifications are checked at the relay: the wiki resolves the
 # catcher by name on its own network when it sends.
@@ -165,3 +183,36 @@ compose up -d --wait mediawiki
 python3 "$addon_dir/tests/service_check.py" --base "https://127.0.0.1:$port" \
     --login "$service_login" --password "" --admin-password "$admin_password" \
     --rejected "$service_login" "$service_password" --rejected "$former_login" "$service_password"
+
+# ── Sign-in, with local login off ─────────────────────────────────────────
+# The stand-in provider runs on this machine; the containers reach it as
+# host.docker.internal, like the bundled Keycloak of a local installation.
+echo "signing in through an identity provider"
+provider_host=host.docker.internal
+provider_secret="$(openssl rand -hex 24)"
+mkdir -p "$work/provider"
+python3 "$addon_dir/../tools/oidc_provider.py" --host "$provider_host" --port "$provider_port" \
+    --folder "$work/provider" --client-file "$addon_dir/integration/infra/keycloak/mediawiki.json" \
+    --secret "$provider_secret" --root-url "https://127.0.0.1:$port" --user uwe --groups management &
+provider=$!
+for _ in $(seq 1 60); do
+    [[ -e "$work/provider/ready" ]] && break
+    sleep 0.5
+done
+[[ -e "$work/provider/ready" ]] || { echo "FAIL  the stand-in identity provider did not start"; exit 1; }
+cp "$work/provider/ca.crt" "$work/config/certs/local-ca.crt"
+setting OIDC_ISSUER "https://$provider_host:$provider_port/realms/papaia"
+setting KC_MEDIAWIKI_CLIENT_SECRET "$provider_secret"
+setting MW_ENABLE_LOCAL_LOGIN false
+
+failed=false
+signin_check() {
+    python3 "$addon_dir/tests/signin_check.py" --base "https://127.0.0.1:$port" \
+        --provider-host "$provider_host" --user uwe --groups management --lang "$lang" "$@" || failed=true
+}
+compose up -d --wait mediawiki
+signin_check --mode=button
+setting MW_AUTO_LOGIN true
+compose up -d --wait mediawiki mediawiki-mcp
+signin_check --mode=auto --mcp
+[[ "$failed" == false ]]

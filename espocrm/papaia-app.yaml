@@ -1,5 +1,5 @@
 name: espocrm
-version: 0.1.0
+version: 0.1.1
 addon_repo: papaia-addon-espocrm
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -72,7 +72,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: ESPOCRM_DB_IMAGE
-    version: "11.8.10"
+    version: "11.8.10-noble"
     source: https://mariadb.org
   # The signing event relay (espocrm/bridge).
   - id: espocrm-bridge
@@ -1185,7 +1185,7 @@ exposes:
         reason:
           de: "Kopie des Audit-Zertifikats des Werkzeugservers; wird bei jedem Start aus der Konfiguration des Kerns neu angelegt."
           en: "Copy of the tool server's audit certificate; made again from the core's configuration on every start."
-    # Made by hand in 0.1.0 (README, Exit): database dump and volumes with an
+    # Made by hand (README, Exit): database dump and volumes with an
     # index.json the schema describes.
     export:
       exit: {format: espocrm.exit/1, schema: schemas/espocrm-exit-1.json}
@@ -1372,7 +1372,7 @@ actions:
       Deletes the webhooks events-setup created; no other webhook is touched.
     destructive: false
   # Reserved (generation 15): run by `papaia-ctl person export` for a
-  # person. Not supported in 0.1.0: it fails with a message, so the export
+  # person. Not supported yet: it fails with a message, so the export
   # names the add-on as missing (README, Requests of a person).
   person-export:
     service: espocrm-actions

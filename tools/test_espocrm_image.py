@@ -106,6 +106,15 @@ class EspoCrmImage(unittest.TestCase):
     def test_the_image_job_checks_the_built_contents(self) -> None:
         self.assertIn('run: espocrm/tests/image_contents.sh "$IMAGE:$TAG"', WORKFLOW.read_text(encoding="utf-8"))
 
+    def test_the_image_job_signs_people_in(self) -> None:
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("ESPOCRM_LIVE_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}\n", workflow)
+        self.assertIn("unittest discover -v -s tools -p test_espocrm_signin_live.py\n", workflow)
+        # A change of the test, of what it starts or of the provisioning runs the workflow.
+        for path in ("espocrm/runtime/**", "tools/espocrm_live.py", "tools/oidc_provider.py",
+                     "tools/test_espocrm_signin_live.py"):
+            self.assertEqual(workflow.count(f"      - '{path}'\n"), 2, path)
+
 
 if __name__ == "__main__":
     unittest.main()

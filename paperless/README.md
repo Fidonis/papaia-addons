@@ -563,7 +563,8 @@ folder of the installed version.
 
 2. Set the three variables as above and start the add-on again. Open a document that was
    there before, and check the archive: the second command names each document whose file
-   is missing (`original_missing`).
+   is missing (`original_missing`) and then ends with an error. `"documents": 0` in its
+   output means no document with a finding, not an empty archive.
 
    ```bash
    papaia-ctl addon start paperless

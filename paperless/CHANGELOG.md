@@ -7,6 +7,67 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Added
+- **Typed answers.** Every operation of the catalog entry `paperless.documents` names
+  the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
+  them without guessing.
+- **Module roles `paperless-user` and `paperless-admin`.** Their holders, and only they,
+  are on the gate's name list and reach Paperless through the MCP server.
+- **A tile in the module switcher** (`paperless.web`) for holders of these roles, at
+  `PAPERLESS_PUBLIC_URL` or, when set, at `DOCUMENTS_HOST`.
+- **Audit rows of the MCP server** in the core's audit store `papaia-audit`, as the
+  source `mcp-paperless` (README, Audit).
+- **Mein Bereich**: the rights of a person in the archive and, under "My data", counts
+  and an export of what the person owns there (README, Personal area).
+- **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
+  `remove_tags` and `list_custom_fields`; `search_documents` also filters by
+  correspondent, document type, tags, time added and inbox.
+- **Retention guard**: `delete_document` refuses while a document's retention date lies
+  ahead (README, Retention dates).
+- **The sign-in client `paperless` comes from the core**: with the bundled Keycloak a new
+  installation needs no import and no copied secret.
+
+### Security
+- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+  fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
+  first fixed versions.
+- Known issue: paperless-mcp-rbac 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
+  (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
+
+### Changed
+- **Document events need no settings of their own.** The core writes the receiver's
+  address and the signing secret while papaia Flow is installed; the relay
+  (`paperless-bridge` 0.2.0) always runs and sends nothing without a receiver. The
+  Compose profile `events` is gone. Its image is
+  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.0` (index `sha256:6c90bcd8…`,
+  linux/amd64 and linux/arm64).
+- `PAPERLESS_HTTP_PROTOCOL` is `https` by default, the scheme the platform's proxy serves.
+- The sign-in client of a new installation admits one redirect address,
+  `/accounts/oidc/keycloak/login/callback/` under `PAPERLESS_PUBLIC_URL`, not `*`.
+- Requires papaia 1.14.0 or later (contract generation 24).
+
+### Upgrade notes
+- **Upgrade the core to 1.14.0 first.** Core 1.13.0 refuses this version before it
+  changes anything (`missing generation 24`); `paperless` 3.1.0 from papaia-addons 1.6.0
+  keeps running there. With a checkout that already stands on the new release, go back
+  with `git checkout v1.6.0` until the core is upgraded.
+- **Give people a role.** Everyone who uses the archive through the chat, the workplace or
+  Mein Bereich needs the realm role `paperless-user` or `paperless-admin`; run
+  `papaia-ctl realm sync` after assigning them. Signing in to Paperless in the browser is
+  not affected.
+- **Check the sign-in client.** The core leaves the addresses of an existing client
+  `paperless` as they are. One with the redirect URI `<PAPERLESS_PUBLIC_URL>/*` keeps
+  working. One with only `*` does not, since the realm hardening of the core removes that
+  entry: set the root URL, the redirect URI and the post logout redirect URI in Keycloak
+  (README, Register Keycloak clients).
+- **Check `PAPERLESS_HTTP_PROTOCOL`.** An existing `.env` keeps its value. When it says
+  `http` and `PAPERLESS_PUBLIC_URL` starts with `https://`, set it to `https`; otherwise
+  Keycloak refuses the sign-in with `invalid_redirect_uri`.
+- **Document events.** Remove `COMPOSE_PROFILES=events` from the add-on's `.env`. Without
+  papaia Flow, empty `PAPERLESS_EVENTS_TARGET_URL` and `PAPERLESS_EVENTS_SECRET` as well.
+- **Approve the pairing for Mein Bereich**, when that profile is used: `papaia-ctl pairing
+  approve --client papaia-me --audience mcp-paperless --effects r`.
+
 ## [3.1.0] - 2026-12-12
 
 ### Added

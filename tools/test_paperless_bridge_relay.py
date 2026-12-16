@@ -33,7 +33,10 @@ from papaia_bridge import relay
 
 SECRET = base64.b64encode(bytes(range(32))).decode()
 TOKEN = "t" * 40
-TARGET = "http://127.0.0.1:{port}/links/paperless-documents/events/document.added"
+# The address as the core renders it (events.send): the relay appends /document.added.
+TARGET = "http://127.0.0.1:{port}/links/paperless-documents/events"
+# An address set by hand before contract generation 23, naming the event itself.
+FULL_TARGET = "http://127.0.0.1:{port}/links/paperless-documents/events/document.added"
 
 
 def env(**changes: str) -> dict:
@@ -60,19 +63,34 @@ def flow_verifies(key: bytes, link: str, event: str, head: dict, body: bytes,
 
 
 class Config(unittest.TestCase):
-    def test_link_and_event_come_from_the_path(self) -> None:
+    def test_link_comes_from_the_path_and_the_event_is_appended(self) -> None:
         config = relay.load_config(env())
         self.assertEqual((config.link, config.event), ("paperless-documents", "document.added"))
+        self.assertEqual(config.path, "/links/paperless-documents/events/document.added")
         self.assertEqual(config.source, "urn:papaia:addon:paperless-documents")
         self.assertEqual(config.key, bytes(range(32)))
 
+    def test_an_address_naming_the_event_is_taken_as_it_is(self) -> None:
+        config = relay.load_config(env(PAPERLESS_EVENTS_TARGET_URL=FULL_TARGET.format(port=9)))
+        self.assertEqual((config.link, config.event), ("paperless-documents", "document.added"))
+        self.assertEqual(config.path, "/links/paperless-documents/events/document.added")
+
+    def test_without_a_receiver_the_relay_runs_without_a_secret(self) -> None:
+        # The core empties both keys while no receiver is installed.
+        config = relay.load_config(env(PAPERLESS_EVENTS_TARGET_URL="", PAPERLESS_EVENTS_SECRET=""))
+        self.assertIsNone(config.target)
+        self.assertEqual(config.event, "document.added")
+
     def test_refusals(self) -> None:
         cases = {
-            "no target": env(PAPERLESS_EVENTS_TARGET_URL=""),
             "other path": env(PAPERLESS_EVENTS_TARGET_URL="https://flow.example/hooks/x"),
             "ftp": env(PAPERLESS_EVENTS_TARGET_URL="ftp://flow.example/links/a/events/b.c"),
             "query": env(PAPERLESS_EVENTS_TARGET_URL=TARGET.format(port=1) + "?x=1"),
             "user": env(PAPERLESS_EVENTS_TARGET_URL="https://u:p@flow.example/links/a/events/b.c"),
+            "events without link": env(PAPERLESS_EVENTS_TARGET_URL="https://flow.example/events"),
+            "no secret": env(PAPERLESS_EVENTS_SECRET=""),
+            "no token without a receiver": env(PAPERLESS_EVENTS_TARGET_URL="",
+                                               PAPERLESS_EVENTS_TOKEN=""),
             "short secret": env(PAPERLESS_EVENTS_SECRET=base64.b64encode(b"x" * 31).decode()),
             "not base64": env(PAPERLESS_EVENTS_SECRET="not base64!"),
             "placeholder secret": env(PAPERLESS_EVENTS_SECRET="GENERATE_EVENTS_SECRET"),
@@ -227,6 +245,15 @@ class Delivery(unittest.TestCase):
         for bad in ("10", "x", "700000"):
             with self.assertRaises(relay.ConfigError):
                 relay.load_config(env(PAPERLESS_EVENTS_UNHEALTHY_AFTER=bad))
+
+    def test_without_a_receiver_nothing_is_sent(self) -> None:
+        self.relay.config = relay.load_config(env(PAPERLESS_EVENTS_TARGET_URL=""))
+        self.relay.accept(5)
+        self.step()
+        self.assertEqual(self.sent, [])
+        found = self.relay.health()
+        self.assertEqual((found["no_target"], found["delivered"], found["queued"]), (1, 0, 0))
+        self.assertEqual(found["status"], "ok")
 
     def test_a_full_queue_refuses(self) -> None:
         original = relay.MAX_QUEUE

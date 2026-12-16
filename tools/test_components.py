@@ -270,6 +270,12 @@ class CheckTests(unittest.TestCase):
         addon = self.edited(components.COMPOSE, "${DEMO_URL:-http://demo}", "${DEMO_SECRET}")
         self.assertEqual(components.check_addon(addon), [])
 
+    def test_active_image_line_in_the_env_example_is_reported(self) -> None:
+        addon = self.edited(components.ENV_EXAMPLE, "# DEMO_IMAGE=", "DEMO_IMAGE=")
+        self.assertEqual(
+            components.check_addon(addon), [".env.example:3: DEMO_IMAGE must stay commented out"]
+        )
+
     def test_missing_changelog_is_reported(self) -> None:
         addon = make_addon(self.root)
         (addon / components.CHANGELOG).unlink()

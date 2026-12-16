@@ -12,7 +12,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
   them without guessing.
 - **Module roles `paperless-user` and `paperless-admin`.** Their holders, and only they,
-  are on the gate's name list and reach Paperless through the MCP server.
+  are on the gate's name list and reach Paperless through the MCP server. The tools also
+  look for one of the roles in the person's token, so they refuse a person from the next
+  token on after the role is withdrawn (README, Withdraw access). With an external identity
+  provider the name list alone decides.
 - **A tile in the module switcher** (`paperless.web`) for holders of these roles, at
   `PAPERLESS_PUBLIC_URL` or, when set, at `DOCUMENTS_HOST`.
 - **Audit rows of the MCP server** in the core's audit store `papaia-audit`, as the
@@ -79,7 +82,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   with `git checkout v1.6.0` until the core is upgraded.
 - **Give people a role.** Everyone who uses the archive through the chat, the workplace or
   Mein Bereich needs the realm role `paperless-user` or `paperless-admin`; run
-  `papaia-ctl realm sync` after assigning them. Signing in to Paperless in the browser is
+  `papaia-ctl realm sync` after assigning them. Run it after withdrawing one, too: the
+  tools refuse the person by themselves, Mein Bereich follows with the sync. Signing in to Paperless in the browser is
   not affected.
 - **Check the sign-in client.** The core leaves the addresses of an existing client
   `paperless` as they are. One with the redirect URI `<PAPERLESS_PUBLIC_URL>/*` keeps

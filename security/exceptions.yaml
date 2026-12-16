@@ -9187,7 +9187,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.12, 1.25.6, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.12, 1.25.6, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9197,7 +9197,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.11, 1.25.5, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.11, 1.25.5, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9207,7 +9207,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: CRITICAL
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9217,7 +9217,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.10, 1.27.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.10, 1.27.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9227,7 +9227,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.8, 1.26.1, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.8, 1.26.1, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9237,7 +9237,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9247,7 +9247,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9257,7 +9257,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9267,7 +9267,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.9, 1.26.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9277,7 +9277,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9287,7 +9287,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9297,7 +9297,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9307,7 +9307,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9317,7 +9317,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9327,7 +9327,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9337,7 +9337,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9347,7 +9347,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.10, 1.26.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9357,7 +9357,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.11, 1.26.4, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9367,7 +9367,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9377,7 +9377,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9387,7 +9387,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9397,7 +9397,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9407,7 +9407,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9417,7 +9417,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9427,7 +9427,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9437,7 +9437,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/mariadb:11.8.10; fixed in 1.26.9, 1.27.2, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9447,7 +9447,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      libc-bin 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      libc-bin 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)
@@ -9457,7 +9457,7 @@ exceptions:
     digest: sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
     severity: HIGH
     reason: >-
-      libc6 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db: no published port, reached only by the wiki. Resolved by a pin of an upstream build with the fix.
+      libc6 2.39-0ubuntu8.12 (ubuntu 24.04) in docker.io/library/mariadb:11.8.10; fixed in 2.39-0ubuntu8.13, but 11.8.10 is the newest MariaDB 11.8 release and its pinned build does not ship it. Upstream rebuilt the tag on 2026-12-16 for linux/arm64 only (sha256:3027babb60ead4a511daf9d219c9fbe0501aea5c3ced5d690d7e0c189cee14a5, checked the same day); linux/amd64 is still the pinned build, so no build with the fix exists for both platforms yet. The flaw lets a local process raise its privileges by starting a setuid or setgid program with a crafted OUTPUT_CHARSET environment variable; it is not reachable over the network. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: pending (ISB, Fidonis GmbH)

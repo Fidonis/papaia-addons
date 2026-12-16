@@ -82,14 +82,23 @@ class EspoCrmImage(unittest.TestCase):
         wanted = [f"{p}X{a}Oidc{b}Token" for p in ("", "HTTP-", "HTTP_") for a in "-_" for b in "-_"]
         self.assertEqual(sorted(dropped), sorted(wanted))
 
-    def test_the_source_notice_names_the_built_sources(self) -> None:
-        notice = (IMAGE / "about-source.md").read_text(encoding="utf-8")
+    def test_the_source_offer_names_what_is_built(self) -> None:
         base = re.search(r"^FROM docker\.io/espocrm/espocrm:([0-9.]+)-apache@", self.text, re.MULTILINE)
-        self.assertIsNotNone(base)
-        self.assertEqual(set(re.findall(r"EspoCRM ([0-9.]+[0-9])", notice)), {base[1]})
-        self.assertIn(f"https://github.com/espocrm/espocrm/tree/{base[1]}\n", notice)
-        # Filled in at build time: the module's commit and this repository's.
-        self.assertEqual(sorted(re.findall(r"@[A-Z_]+@", notice)), ["@OIDC_BEARER_URL@", "@RECIPE_REF@"])
+        module = re.search(r"^ARG OIDC_BEARER_REF=([0-9a-f]{40})$", self.text, re.MULTILINE)
+        self.assertTrue(base and module)
+        # The page the links lead to: no other version, no other commit.
+        page = (IMAGE / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(set(re.findall(r"\b\d+\.\d+\.\d+\b", page)), {base[1]})
+        self.assertIn(f"https://github.com/espocrm/espocrm/tree/{base[1]})", page)
+        self.assertEqual(re.findall(r"espocrm-oidc-bearer/tree/([0-9a-f]+)", page), [module[1]])
+        self.assertIn(f"`{module[1][:7]}`", page)
+        # Link and text carry no version of their own; the build fills them in and
+        # tests/image_contents.sh compares them with the built image.
+        for name in ("about-source.md", "PapaiaSource/footer-link.js"):
+            with self.subTest(file=name):
+                text = (IMAGE / name).read_text(encoding="utf-8")
+                self.assertEqual(text.count("@RECIPE_URL@"), 1)
+                self.assertNotRegex(text, r"\d+\.\d+\.\d+|/tree/(main|[0-9a-f]{7,40}|v?\d)")
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertEqual(workflow.count("docker/build-push-action@"),
                          workflow.count("build-args: RECIPE_REF=${{ github.sha }}\n"))

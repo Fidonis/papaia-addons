@@ -35,9 +35,6 @@ test -f /opt/papaia/OidcBearer/Resources/module.json
 test -f /opt/papaia/OidcBearer.LICENSE
 grep -Eq "^Source: https://github.com/" /opt/papaia/OidcBearer.SOURCE
 grep -Eq "^Commit: [0-9a-f]{40}$" /opt/papaia/OidcBearer.SOURCE
-grep -q "^## Source code of this installation$" /opt/papaia/about-source.md
-grep -Eq "/espocrm-oidc-bearer/tree/[0-9a-f]{40}$" /opt/papaia/about-source.md
-grep -Eq "/papaia-addons/tree/(main|[0-9a-f]{40})/espocrm/image$" /opt/papaia/about-source.md
 test -x /usr/local/bin/papaia-start.sh
 test "$(readlink /usr/local/bin/apache2-papaia)" = /usr/local/bin/papaia-start.sh
 apache2ctl -t
@@ -48,6 +45,32 @@ grep -q papaia-published.conf /etc/apache2/sites-available/000-default.conf
 command -v socat >/dev/null
 test ! -e /var/www/html/composer.json
 test ! -e /var/www/html/composer.lock
+EOS
+
+# The offer of the source, in the footer and on the page About, names what is in this
+# image: EspoCRM's own version number, the module's commit, the commit in the label.
+echo "== source offer"
+revision="$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")"
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo "FAIL the revision label is '$revision', not a commit" >&2; exit 1; }
+version="$(run php "$image" -r '$c = include "/var/www/html/application/Espo/Resources/defaults/config.php"; echo $c["version"];')"
+tag="${image##*:}"
+[[ "$tag" == "$version"-* ]] || { echo "FAIL tag $tag does not start with EspoCRM's version $version" >&2; exit 1; }
+recipe="https://github.com/Fidonis/papaia-addons/tree/$revision/espocrm/image"
+run bash "$image" -s "$version" "$recipe" <<'EOS'
+set -euo pipefail
+notice=/opt/papaia/about-source.md
+grep -qF "modified version of EspoCRM $1 " "$notice"
+grep -qxF -- "- EspoCRM $1: https://github.com/espocrm/espocrm/tree/$1" "$notice"
+commit="$(sed -n 's/^Commit: //p' /opt/papaia/OidcBearer.SOURCE)"
+grep -q "^- OidcBearer: https://github.com/.*/tree/$commit$" "$notice"
+test "$(grep -cF "$2" "$notice")" = 1
+grep -qxF "        link.href = '$2';" /opt/papaia/PapaiaSource/footer-link.js
+# What the link and the text hook into; gone after a new EspoCRM release, this fails.
+cd /var/www/html
+grep -q "views/site/footer" client/lib/espo-main.js
+grep -q "espocrm.com" client/res/templates/site/footer.tpl
+grep -q "texts/about.md" application/Espo/Tools/App/Api/GetAbout.php
+echo "EspoCRM $1, $2"
 EOS
 
 echo "== vendor/composer/installed.json: base image -> $image ($platform)"

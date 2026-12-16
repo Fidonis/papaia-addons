@@ -41,7 +41,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   server admits `papaia-me` (`TASK_CLIENTS`). Uses the pairing `papaia-me` →
   `mcp-espocrm` of the personal area; needs a tool server image with the task
   routes and a Mein Bereich with papaia-kit's catalog-based task sources.
-- **Source notice** on EspoCRM's page "About": links to the source of EspoCRM, of the
-  module OidcBearer and of the build recipe (AGPL, section 13).
+- **Offer of the source code** (AGPL, section 13) to everyone signed in: a link in
+  EspoCRM's footer and a section on its page "About", both to the build files at the
+  commit of the running image.
 - **System mail** through the platform relay `smtp-relay`.
 - Reserved action `person-export` as a documented stub that fails.

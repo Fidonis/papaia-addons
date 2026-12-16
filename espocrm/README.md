@@ -540,9 +540,7 @@ repository. It runs software under other licenses:
   espocrm.com in the user interface must be kept. The add-on changes no file of EspoCRM's
   own code and does not remove the notice; the image adds files next to it and raises
   Debian packages and bundled PHP libraries (MIT) with published security fixes
-  (`image/Dockerfile`, `image/vendor.lock`). If you change
-  EspoCRM's code and let people use it over a network, AGPL section 13 asks you to offer
-  them its source.
+  (`image/Dockerfile`, `image/vendor.lock`).
 - **The module OidcBearer** ([espocrm-oidc-bearer](https://github.com/Fidonis/espocrm-oidc-bearer))
   is AGPL-3.0-or-later as well. Its source is that repository at the commit the image was
   built from, for `10.0.13-0.1.0`
@@ -550,13 +548,18 @@ repository. It runs software under other licenses:
   (release v0.1.0). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
   repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label
   `de.fidonis.espocrm-oidc-bearer.ref`.
-- The derived image `papaia-espocrm` therefore is a combined work under the AGPL; its build
-  recipe is [`image/`](image/). People who use the CRM find the source on its page "About"
-  (`#About`): the start step appends links to EspoCRM's release, the module's commit and the
-  build recipe to EspoCRM's own text, which stays unchanged
-  (`custom/Espo/Custom/Resources/texts/about.md`). An `about.md` of your own without that
-  notice is left alone and the log says so; add the text of `/opt/papaia/about-source.md`
-  to it.
+- The derived image `papaia-espocrm` therefore is a combined work, a modified version of
+  EspoCRM, under the AGPL. Its source is listed in [`image/README.md`](image/README.md), next
+  to the build files.
+- **Offer of the source (AGPL, section 13).** Everyone signed in to the CRM is offered it: a
+  link "Source code" in the footer, behind EspoCRM's own line, and a section on the page
+  "About" in the user menu, below EspoCRM's own text. Both link this repository's folder
+  `espocrm/image` at the commit the image was built from, which answers without an account.
+  The footer link is the module PapaiaSource of the image, the text is
+  `custom/Espo/Custom/Resources/texts/about.md`; no file of EspoCRM is changed. An
+  `about.md` of your own is left alone; the log says when it lacks the link of the running
+  image, then add the text of `/opt/papaia/about-source.md`. If you change the image or the
+  modules, offer your own source there.
 - The provisioning script `runtime/provision.php` talks to EspoCRM through its public
   PHP API at run time and is mounted, not built in, following the MediaWiki add-on's
   runtime directory.

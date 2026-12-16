@@ -121,6 +121,11 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
         own = docker("exec", stack.crm, "cat", "/var/www/html/application/Espo/Resources/texts/about.md")
         notice = docker("exec", stack.crm, "cat", "/opt/papaia/about-source.md")
         self.assertEqual(stack.php(ABOUT), f"{own}\n---\n\n{notice}")
+        # The link in the footer: the page loads the script, and Apache serves it.
+        script = "client/custom/modules/papaia-source/footer-link.js"
+        self.assertIn(f'src="{script}?r=', docker("exec", stack.crm, "curl", "-fsS", "http://127.0.0.1/"))
+        self.assertEqual(docker("exec", stack.crm, "curl", "-fsS", f"http://127.0.0.1/{script}"),
+                         docker("exec", stack.crm, "cat", "/opt/papaia/PapaiaSource/footer-link.js"))
 
         entity = stack.php(OPERATOR)
         before = stack.php(SNAPSHOT)
@@ -148,13 +153,14 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
         self.assertFalse(users["service-account-flow-engine"][1])
         self.assertTrue(users["service-account-ops"][1])
 
-        # A text of the operator without the notice stays; the log names what is missing.
-        docker("exec", "-u", "www-data", stack.crm, "sh", "-c",
-               "echo '## Our CRM' > /var/www/html/custom/Espo/Custom/Resources/texts/about.md")
-        stack.restart_crm()
-        self.assertEqual(stack.php(ABOUT), "## Our CRM\n")
-        log = subprocess.run(["docker", "logs", stack.crm], capture_output=True, check=True, text=True).stderr
-        self.assertIn("lacks the source notice", log)
+        # A text of the operator stays, with the notice or without; without it the log says so.
+        about = "/var/www/html/custom/Espo/Custom/Resources/texts/about.md"
+        for text, warned in (("## Our CRM\n", True), (f"## Our CRM\n\n{notice}", False)):
+            docker("exec", "-i", "-u", "www-data", stack.crm, "sh", "-c", f"cat > {about}", stdin=text.encode())
+            stack.restart_crm()
+            self.assertEqual(stack.php(ABOUT), text)
+            log = subprocess.run(["docker", "logs", stack.crm], capture_output=True, check=True, text=True).stderr
+            self.assertEqual("lacks the source notice" in log, warned)
         self.assertTrue(users["api-ops"][1])
 
 

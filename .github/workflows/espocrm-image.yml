@@ -295,6 +295,13 @@ jobs:
           else
             echo "published=false" >> "$GITHUB_OUTPUT"
           fi
+      # The image offers its source at this commit (AGPL, section 13): people who use
+      # the CRM must reach it without an account, or the image is not published.
+      - name: The source link answers without sign-in
+        if: steps.exists.outputs.published == 'false'
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 -o /dev/null \
+            "https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/espocrm/image"
       - name: Require the signing key
         env:
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}

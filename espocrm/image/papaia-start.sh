@@ -6,8 +6,9 @@
 # applies the ESPOCRM_CONFIG_* variables. Then, as root:
 #   1. trust the CA named by ESPOCRM_OIDC_CA_FILE, so EspoCRM's server-side
 #      calls to the identity provider (sign-in, key set) verify its certificate;
-#   2. copy the module OidcBearer from the image into custom/ and rebuild, and
-#      name the source code on EspoCRM's page "About";
+#   2. copy the modules OidcBearer and PapaiaSource (the link to the source in
+#      the footer) from the image into custom/ and rebuild, and name the source
+#      code on EspoCRM's page "About";
 #   3. switch EspoCRM's websocket on while the compose profile `websocket`
 #      runs the websocket service (ESPOCRM_PROFILES, the add-on's
 #      COMPOSE_PROFILES), off otherwise;
@@ -57,14 +58,23 @@ if [[ "$oidc_host" == *.localhost ]]; then
     fi
 fi
 
-# ── 2. Module OidcBearer ──────────────────────────────────────────────────
+# ── 2. Modules OidcBearer and PapaiaSource ────────────────────────────────
 # Copied on every start, so an image update brings the module's new release;
-# a module someone changed inside the volume is replaced.
+# a module someone changed inside the volume is replaced. The browser's part of
+# PapaiaSource belongs below client/custom, the other volume.
 module_dir=custom/Espo/Modules/OidcBearer
+source_dir=custom/Espo/Modules/PapaiaSource
 mkdir -p custom/Espo/Modules
-rm -rf "$module_dir"
+rm -rf "$module_dir" "$source_dir"
 cp -a /opt/papaia/OidcBearer "$module_dir"
+mkdir "$source_dir"
+cp -a /opt/papaia/PapaiaSource/Resources "$source_dir/"
 chown -R www-data:www-data custom/Espo/Modules
+client_dir=client/custom/modules/papaia-source
+if ! as_www "mkdir -p $client_dir && rm -rf $client_dir/footer-link.js && cp /opt/papaia/PapaiaSource/footer-link.js $client_dir/"; then
+    log "ERROR: cannot write $client_dir"
+    exit 1
+fi
 # The installer leaves the default currency outside the currency list, which
 # makes the rebuild fail; set it consistently first.
 if ! as_www "php /opt/papaia/papaia-currency.php"; then
@@ -75,23 +85,33 @@ if ! as_www "php command.php rebuild" >/dev/null; then
     log "ERROR: rebuild with the module OidcBearer failed; details in data/logs/"
     exit 1
 fi
-log "module OidcBearer installed"
+log "modules OidcBearer and PapaiaSource installed"
 
 # ── 2b. Source notice ─────────────────────────────────────────────────────
-# Who uses the CRM over the network finds its source on the page "About" (AGPL,
-# section 13): EspoCRM's own text, unchanged, followed by the notice of this
-# image. EspoCRM reads the file in custom/ in place of its own. An about.md of
-# the operator without the notice stays as it is. Written as www-data, which
-# owns the volume, so a link in there cannot lead a write of root elsewhere.
-about=custom/Espo/Custom/Resources/texts/about.md
-notice=/opt/papaia/about-source.md
-if as_www "test -e $about" && ! as_www "grep -qxF \"\$(head -n 1 $notice)\" $about"; then
-    log "WARNING: $about is the operator's own and lacks the source notice; add the text of $notice"
-elif as_www "mkdir -p ${about%/*} && { cat application/Espo/Resources/texts/about.md; printf '\n---\n\n'; cat $notice; } > $about"; then
-    log "source notice on the page About"
-else
-    log "ERROR: cannot write $about"
+# The page "About" offers the source as well: EspoCRM's own text, unchanged,
+# followed by the notice of this image. EspoCRM reads the file in custom/ in
+# place of its own. Only a file this step wrote (its checksum is kept next to
+# it) is replaced; an about.md of the operator stays as it is. Runs as
+# www-data, which owns the volume, so a link in there leads no write of root.
+# shellcheck disable=SC2016
+if ! about="$(as_www '
+    set -e
+    dir=custom/Espo/Custom/Resources/texts
+    notice=/opt/papaia/about-source.md
+    if [[ -e $dir/about.md ]] && ! sha256sum --status -c "$dir/.about.papaia" 2>/dev/null; then
+        link="$(grep -o -m 1 "https://[^ ]*/espocrm/image$" "$notice")"
+        if grep -qF "$link" "$dir/about.md"; then echo own; else echo outdated; fi
+        exit 0
+    fi
+    mkdir -p "$dir"
+    { cat application/Espo/Resources/texts/about.md; printf "\n---\n\n"; cat "$notice"; } > "$dir/about.md"
+    sha256sum "$dir/about.md" > "$dir/.about.papaia"
+    echo written')"; then
+    log "ERROR: cannot write the source notice of the page About"
     exit 1
+fi
+if [[ "$about" == outdated ]]; then
+    log "WARNING: your own text of the page About lacks the source notice of this image; add the text of /opt/papaia/about-source.md"
 fi
 
 # ── 3. Websocket ──────────────────────────────────────────────────────────

@@ -16,15 +16,17 @@
 #     papaia-start.sh opens on the add-on's API network alone.
 #
 #   - security updates the base image does not carry yet: Debian packages and
-#     PHP libraries of EspoCRM's vendor directory, each at an exact version.
+#     PHP libraries of EspoCRM's vendor directory, each at an exact version;
+#   - the offer of the source: the module PapaiaSource (a link in the footer) and
+#     a text for the page "About". README.md in this folder lists every source.
 #
 # No file of EspoCRM's own code is changed. The module source is not part of this
 # repository; it is fetched from its own repository at OIDC_BEARER_REF.
 #
 # Build (published module, default):
-#   docker build -t papaia-espocrm:<tag> espocrm/image
+#   docker build -t papaia-espocrm:<tag> --build-arg RECIPE_REF="$(git rev-parse HEAD)" espocrm/image
 # Build against a local checkout of the module (for tests before it is published):
-#   docker build -t papaia-espocrm:10.0.13-dev \
+#   docker build -t papaia-espocrm:10.0.13-dev --build-arg RECIPE_REF="$(git rev-parse HEAD)" \
 #     --build-arg OIDC_BEARER_SOURCE=local \
 #     --build-context oidc-bearer-local=<path to espocrm-oidc-bearer> \
 #     espocrm/image
@@ -72,7 +74,6 @@ LABEL org.opencontainers.image.title="papaia-espocrm" \
       org.opencontainers.image.description="EspoCRM with the OidcBearer module for the papaia add-on espocrm" \
       org.opencontainers.image.vendor="Fidonis GmbH" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-      org.opencontainers.image.source="https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image" \
       de.fidonis.espocrm-oidc-bearer.ref="${OIDC_BEARER_REF}"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -166,14 +167,23 @@ RUN apt-get update \
 RUN printf 'OidcBearer, AGPL-3.0-or-later\nSource: %s\nCommit: %s\n' \
         "$OIDC_BEARER_REPO" "$OIDC_BEARER_REF" > /opt/papaia/OidcBearer.SOURCE
 
-# The same for the people who use the CRM: papaia-start.sh appends this text to
-# EspoCRM's page "About". RECIPE_REF is the commit of this repository the image is
-# built from; the workflow sets it.
-ARG RECIPE_REF=main
+# The same for the people who use the CRM (section 13): the module PapaiaSource
+# links this folder in EspoCRM's footer, and papaia-start.sh appends
+# about-source.md to the page "About". Both name the exact version: EspoCRM's
+# from the base image, the module's commit, and RECIPE_REF, the commit of this
+# repository the image is built from. Without that commit the build stops.
+ARG RECIPE_REF
+COPY PapaiaSource /opt/papaia/PapaiaSource
 COPY --chmod=0644 about-source.md /opt/papaia/about-source.md
-RUN sed -i -e "s|@OIDC_BEARER_URL@|${OIDC_BEARER_REPO%.git}/tree/${OIDC_BEARER_REF}|" \
-        -e "s|@RECIPE_REF@|${RECIPE_REF}|" /opt/papaia/about-source.md \
-    && ! grep -q '@[A-Z_]*@' /opt/papaia/about-source.md
+RUN [[ "$RECIPE_REF" =~ ^[0-9a-f]{40}$ ]] \
+        || { echo "set --build-arg RECIPE_REF to the commit this image is built from" >&2; exit 1; } \
+    && sed -i -e "s|@ESPOCRM_VERSION@|${ESPOCRM_VERSION}|g" \
+        -e "s|@OIDC_BEARER_URL@|${OIDC_BEARER_REPO%.git}/tree/${OIDC_BEARER_REF}|g" \
+        -e "s|@RECIPE_URL@|https://github.com/Fidonis/papaia-addons/tree/${RECIPE_REF}/espocrm/image|g" \
+        /opt/papaia/about-source.md /opt/papaia/PapaiaSource/footer-link.js \
+    && ! grep -rq '@[A-Z_]*@' /opt/papaia/about-source.md /opt/papaia/PapaiaSource
+LABEL org.opencontainers.image.revision="${RECIPE_REF}" \
+      org.opencontainers.image.source="https://github.com/Fidonis/papaia-addons/tree/${RECIPE_REF}/espocrm/image"
 
 RUN test -f /opt/papaia/OidcBearer/Resources/module.json \
     && ln -s /usr/local/bin/papaia-start.sh /usr/local/bin/apache2-papaia \

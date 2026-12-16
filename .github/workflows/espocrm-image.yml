@@ -20,8 +20,10 @@ name: espocrm image
 #   the new tag from a local test registry; main and pull requests into it
 #   refuse that.
 # - test (pull requests and pushes): builds linux/amd64 and linux/arm64,
-#   checks the contents of each build (espocrm/tests/image_contents.sh)
-#   and scans it with Trivy; tools/scan_gate.py fails on
+#   checks the contents of each build (espocrm/tests/image_contents.sh), signs
+#   people in to the amd64 build as a browser does, against a stand-in for the
+#   identity provider (tools/test_espocrm_signin_live.py), and scans each
+#   build with Trivy; tools/scan_gate.py fails on
 #   CRITICAL or HIGH findings with a fix (exceptions: security/exceptions.yaml).
 #   A seeded critical report must fail the same gate, so a broken gate cannot
 #   pass silently.
@@ -50,6 +52,10 @@ on:
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'
       - 'espocrm/tests/**'
+      - 'espocrm/runtime/**'
+      - 'tools/espocrm_live.py'
+      - 'tools/oidc_provider.py'
+      - 'tools/test_espocrm_signin_live.py'
       - 'tools/image_refs.py'
       - 'kit.lock'
       - 'tools/ci/**'
@@ -65,6 +71,10 @@ on:
       - 'kit.lock'
       - 'tools/ci/**'
       - 'espocrm/tests/**'
+      - 'espocrm/runtime/**'
+      - 'tools/espocrm_live.py'
+      - 'tools/oidc_provider.py'
+      - 'tools/test_espocrm_signin_live.py'
       - '.github/workflows/espocrm-image.yml'
   workflow_dispatch:
 
@@ -210,6 +220,14 @@ jobs:
         env:
           TAG: ${{ needs.check.outputs.tag }}
         run: espocrm/tests/image_contents.sh "$IMAGE:$TAG"
+      # New users and changed roles, against a provider on a port other than 443. The
+      # arm64 build has the same scripts and modules and would run emulated.
+      - name: Sign-in
+        if: matrix.platform == 'linux/amd64'
+        env:
+          ESPOCRM_LIVE_PROJECT: espo-signin
+          ESPOCRM_LIVE_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
+        run: uv run --locked python -m unittest discover -v -s tools -p test_espocrm_signin_live.py
       - name: Report file name
         id: name
         env:

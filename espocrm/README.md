@@ -94,6 +94,9 @@ grant, withdrawal and the cases below.
   identity provider) changes nothing and is logged as a warning, so a configuration error
   cannot demote every administrator at once. An empty claim does withdraw the role.
 - The change takes effect at the person's next sign-in, not while a session runs.
+- EspoCRM's audit log of the user does not show the change: the sign-in saves it without
+  EspoCRM's save hooks, as EspoCRM's own single sign-on does. Who gave or withdrew the role
+  is recorded in the identity provider.
 - An instance taken over with existing administrators: give them `espocrm-admin` before
   their first sign-in, or they become regular users (see
   [Take over an existing EspoCRM](#take-over-an-existing-espocrm)).
@@ -497,8 +500,8 @@ made since the import.
 ## Requests of a person
 
 A person sees and exports their own CRM records in Mein Bereich (above). The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
-only the user name, so the reserved action `person-export` cannot find the person yet: in
-0.1.0 it fails with a message, and `papaia-ctl person export` names the add-on as
+only the user name, so the reserved action `person-export` cannot find the person yet: for
+now it fails with a message, and `papaia-ctl person export` names the add-on as
 missing. Information and erasure for users, contacts and leads are done by the CRM
 administration in EspoCRM (export, delete). `person-erase` and `transfer-ownership` are
 not declared.
@@ -516,7 +519,7 @@ start.
 ## Exit
 
 The exit export (`espocrm.exit/1`, [`schemas/espocrm-exit-1.json`](schemas/espocrm-exit-1.json))
-is made by hand in 0.1.0, with the add-on stopped except its database:
+is made by hand, with the add-on stopped except its database:
 
 ```bash
 # In the add-on's rendered compose project (papaia-ctl addon status espocrm names it)
@@ -575,7 +578,7 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 
 ## Known limitations
 
-- **Open EspoCRM advisories.** Version 0.1.0 runs EspoCRM 10.0.13, the newest release of
+- **Open EspoCRM advisories.** The add-on runs EspoCRM 10.0.13, the newest release of
   the 10.0 line. Four advisories rated medium are fixed in EspoCRM 10.1 only:
   [GHSA-h9ff-3q26-2v3h](https://github.com/espocrm/espocrm/security/advisories/GHSA-h9ff-3q26-2v3h)
   (stream filters reveal values of fields hidden by field-level rights),

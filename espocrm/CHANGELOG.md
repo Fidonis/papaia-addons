@@ -7,6 +7,26 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+The first version in a release of this repository; 0.1.0 exists as an image only.
+
+### Fixed
+- Signing in through Keycloak no longer fails when a role changes the person's user type or
+  teams. Before, an administrator's first sign-in always ended with an error, and so did
+  every sign-in after a role was given or withdrawn (module OidcBearer 0.1.1).
+- On a local installation (names below `.localhost`) whose proxy has a port other than 443
+  (`INGRESS_HTTPS_EXT_PORT`), EspoCRM reaches the identity provider: the image forwards the
+  port of the issuer's address instead of always 443. Before, nobody could sign in there.
+
+### Changed
+- The image's workflow signs people in on every build: new users and changed roles, through
+  an identity provider on a port other than 443.
+
+### Security
+- The image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246, HIGH).
+  No other package changes.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

@@ -42,7 +42,7 @@ RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
     && apk del --no-network .python-rundeps \
     && rm /tmp/needed /tmp/kept \
     && ! apk info -e sqlite-libs \
-    && ! find / -xdev \( -name 'libsqlite3*' -o -name '_sqlite3*' -o -path '*/python3*/sqlite3' \) | grep . \
+    && [ -z "$(find / -xdev \( -name 'libsqlite3*' -o -name '_sqlite3*' -o -path '*/python3*/sqlite3' \) -print)" ] \
     && ! python3 -c "import sqlite3" 2>/dev/null \
     && python3 -c "import hashlib, http.server, json, ssl, uuid"
 

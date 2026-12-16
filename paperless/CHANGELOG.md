@@ -22,7 +22,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
   source `mcp-paperless` (README, Audit).
 - **Mein Bereich**: the rights of a person in the archive and, under "My data", counts
   and an export of what the person owns there (README, Personal area).
-- **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
+- **New operations** of the MCP server (paperless-mcp-rbac 0.3.1): `add_tags`,
   `remove_tags` and `list_custom_fields`; `search_documents` also filters by
   correspondent, document type, tags, time added and inbox.
 - **Retention guard**: `delete_document` refuses while a document's retention date lies
@@ -34,10 +34,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Paperless-ngx 3.5.1 -> 3.6.1 (index `sha256:8e9c6b70…`), the newest release. It leaves
   195 of 405 CRITICAL and HIGH findings with a fix and adds none; 10 of the 14 CRITICAL
   ones are gone (Django, nltk and the MariaDB client).
-- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+- paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
-- Known issue: paperless-mcp-rbac 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
+- Known issue: paperless-mcp-rbac 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
   (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Changed

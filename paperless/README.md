@@ -65,7 +65,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.0` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
@@ -441,12 +441,12 @@ A listed person still needs permissions in Paperless (groups synced from realm r
 see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be named.
 
 **Withdraw access.** After `paperless-user` and `paperless-admin` are withdrawn, the tools
-refuse the person from the next access token on, at most four minutes later with the bundled
-Keycloak: the MCP server reads the roles in the token (`OIDC_REQUIRED_ROLES`). The name
-list, and with it the archive in Mein Bereich, follows with `papaia-ctl realm sync` or the
-next `start`. Signing in to Paperless in the browser does not depend on these roles: to
-block it, clear *Active* for the user in Paperless (*Users & Groups*), which also ends
-running sessions and refuses the tools at once.
+refuse the person with `role_missing` from the next access token on, at most four minutes
+later with the bundled Keycloak: the MCP server reads the roles in the token
+(`OIDC_REQUIRED_ROLES`). The name list, and with it the archive in Mein Bereich, follows
+with `papaia-ctl realm sync` or the next `start`. Signing in to Paperless in the browser
+does not depend on these roles: to block it, clear *Active* for the user in Paperless
+(*Users & Groups*), which also ends running sessions and refuses the tools at once.
 
 **Service accounts.** A module's service account with the audience `mcp-paperless` (for
 example a Flow job that reads documents) is not admitted by its declaration. Two host

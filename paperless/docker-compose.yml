@@ -36,7 +36,7 @@ services:
   #  can reach Keycloak's external port for OIDC token validation and login.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
     restart: unless-stopped
     env_file:
       - ./.env
@@ -293,7 +293,7 @@ services:
   #  errors the sanity check finds in the archive are reported, not failed.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-jobs:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
     restart: unless-stopped
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -378,7 +378,7 @@ services:
   #  Paperless' settings and the papaia_bridge package, like the jobs.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-actions:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -460,7 +460,7 @@ services:
   # supplementary group, and only then loads Paperless
   # (paperless/bridge/papaia_bridge/privileges.py).
   paperless-bridge-lifecycle:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.5.1@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret

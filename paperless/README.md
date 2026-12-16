@@ -64,7 +64,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.5.1` | primary | `PAPERLESS_IMAGE` |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
 | [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.0` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |

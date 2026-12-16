@@ -36,8 +36,8 @@
 # takes the named build context oidc-bearer-local instead.
 ARG OIDC_BEARER_SOURCE=git
 ARG OIDC_BEARER_REPO=https://github.com/Fidonis/espocrm-oidc-bearer.git
-# Full commit id of the module release v0.1.0; changing it needs a new image tag.
-ARG OIDC_BEARER_REF=d6e51c60ac6969e76b3661dcb2fb85d1a69378f4
+# Full commit id of the module release v0.1.1; changing it needs a new image tag.
+ARG OIDC_BEARER_REF=81875c74d6b5be05ee7445d049dfb5b05bc9c27c
 
 FROM scratch AS oidc-bearer-git
 ARG OIDC_BEARER_REPO

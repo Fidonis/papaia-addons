@@ -103,11 +103,7 @@ class Stack:
             "-e", f"MARIADB_PASSWORD={self.db_password}",
             "-e", "MARIADB_RANDOM_ROOT_PASSWORD=yes", "-e", "MARIADB_AUTO_UPGRADE=1",
             "-v", f"{self.volume('espocrm-dbdata')}:/var/lib/mysql",
-            # As the add-on's user over TCP, which the image's first-start server does not
-            # offer. Not the image's healthcheck.sh: its own account has a random password
-            # that a quoting error now and then makes unusable.
-            "--health-cmd", 'mariadb -h 127.0.0.1 -u"$MARIADB_USER" -p"$MARIADB_PASSWORD"'
-                            ' -e "select 1" "$MARIADB_DATABASE"',
+            "--health-cmd", "healthcheck.sh --connect --innodb_initialized",
             "--health-interval", "3s",
             DB_IMAGE,
         )
@@ -116,7 +112,8 @@ class Stack:
                 "inspect", "-f", "{{.State.Health.Status}}", self.db).strip() == "healthy",
                 "database", DB_START_TIMEOUT)
         except RuntimeError as e:
-            # The container is removed afterwards, its log with it.
+            # The container is removed afterwards; "Access denied for user 'healthcheck'" is the
+            # image's random password for that account, quoted by chance. Run the test again.
             done = subprocess.run(["docker", "logs", "--tail", "15", self.db], capture_output=True, check=False)
             log = (done.stdout + done.stderr).decode(errors="replace")
             raise RuntimeError(f"{e}; its log ends with:\n{log}") from e

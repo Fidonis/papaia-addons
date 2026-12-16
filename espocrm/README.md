@@ -546,9 +546,9 @@ repository. It runs software under other licenses:
   (`image/Dockerfile`, `image/vendor.lock`).
 - **The module OidcBearer** ([espocrm-oidc-bearer](https://github.com/Fidonis/espocrm-oidc-bearer))
   is AGPL-3.0-or-later as well. Its source is that repository at the commit the image was
-  built from, for `10.0.13-0.1.0`
-  [`d6e51c6`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/d6e51c60ac6969e76b3661dcb2fb85d1a69378f4)
-  (release v0.1.0). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
+  built from, for `10.0.13-0.1.1`
+  [`81875c7`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/81875c74d6b5be05ee7445d049dfb5b05bc9c27c)
+  (release v0.1.1). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
   repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label
   `de.fidonis.espocrm-oidc-bearer.ref`.
 - The derived image `papaia-espocrm` therefore is a combined work, a modified version of

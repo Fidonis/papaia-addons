@@ -28,6 +28,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   installation needs no import and no copied secret.
 
 ### Security
+- Paperless-ngx 3.5.1 -> 3.6.1 (index `sha256:8e9c6b70…`), the newest release. It leaves
+  195 of 405 CRITICAL and HIGH findings with a fix and adds none; 10 of the 14 CRITICAL
+  ones are gone (Django, nltk and the MariaDB client).
 - paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
@@ -35,6 +38,15 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Changed
+- **OCR templates.** Paperless-ngx 3.6 fills fields from fixed regions of a page. Nobody but
+  a superuser sees the feature until a group gets its permissions (*OCR template*).
+  `transfer-ownership` hands a person's templates to the new owner, and `person-erase`
+  refuses while the person owns one.
+- `person-export` also names the values of the two new interface settings
+  `tags.show_hierarchy` and `whats_new.last_seen_version`.
+- **"What's new".** Paperless shows a dialog with its release notes after an update. It
+  fetches them from `api.github.com` only for a person who has switched update checking on
+  (README, Outbound traffic).
 - **Document events need no settings of their own.** The core writes the receiver's
   address and the signing secret while papaia Flow is installed; the relay
   (`paperless-bridge` 0.2.0) always runs and sends nothing without a receiver. The
@@ -47,6 +59,20 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Requires papaia 1.14.0 or later (contract generation 24).
 
 ### Upgrade notes
+- **The first start rebuilds the search index.** Paperless-ngx 3.6 has a new index format;
+  the start does this by itself, and the web interface answers only afterwards. Measured on
+  an SSD with documents of two to three pages: 13 seconds for 10 000 documents, 42 seconds
+  for 40 000, so about one minute for every 50 000. Longer documents and slower disks take a
+  multiple of that. An archive that needs more than 15 minutes outlasts the health check's
+  start period: `papaia-ctl` then reports Paperless as unhealthy while the rebuild goes on.
+  Wait until `docker compose logs paperless` shows `[init-complete]` and start the add-on
+  again.
+- **Back up first.** The first start also changes the database (the tables of the OCR
+  templates). Going back to Paperless-ngx 3.5.1 means restoring that backup.
+- Tested on the same volumes from 3.5.1 to 3.6.1 (`tools/test_paperless_upgrade_live.py`):
+  documents with their files, notes, custom fields and tags, search, users, groups and
+  permissions are unchanged; so are the sign-in, the gate, every operation of the MCP
+  server, the document events, the retention date at filing and the bridge jobs.
 - **Upgrade the core to 1.14.0 first.** Core 1.13.0 refuses this version before it
   changes anything (`missing generation 24`); `paperless` 3.1.0 from papaia-addons 1.6.0
   keeps running there. With a checkout that already stands on the new release, go back

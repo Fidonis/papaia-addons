@@ -17,7 +17,7 @@ RELAY_URL = "http://paperless-bridge:8080/paperless/document-added"
 TOKEN_HEADER = "X-Papaia-Bridge-Token"
 # `added` makes the event id unique across restores (relay.py).
 PARAMS = {"doc_id": "{{ doc_id }}", "added": "{{ added }}"}
-# Paperless' choices (documents/models.py of Paperless-ngx 3.5.1).
+# Paperless' choices (documents/models.py of Paperless-ngx 3.6.1).
 TRIGGER_DOCUMENT_ADDED = 2
 ACTION_WEBHOOK = 4
 

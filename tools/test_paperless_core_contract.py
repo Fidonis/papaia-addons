@@ -2,7 +2,7 @@
 the core and of the kit.
 
 The fixtures in tools/fixtures/paperless-actions/ are the unchanged answers of the
-bridge's actions against Paperless-ngx 3.5.1, written by
+bridge's actions against Paperless-ngx 3.6.1, written by
 tools/test_paperless_bridge_orm_live.py (PAPERLESS_ORM_LIVE=1
 PAPERLESS_ORM_LIVE_FIXTURES=1): one person erased into a fresh journal, under the test key
 below. The receipt and the replay row name the same positions.
@@ -193,7 +193,7 @@ class WithCore(unittest.TestCase):
 
     def test_transfer_receipt_is_accepted(self) -> None:
         self.assertEqual(self.result["transfer"],
-                         {"module": "paperless", "transferred": 2, "halted": 2})
+                         {"module": "paperless", "transferred": 3, "halted": 2})
         self.assertEqual(self.result["transfer_rows"], [["ownership_transferred", None]])
 
     def test_erase_receipt_names_journal_entries_of_this_person(self) -> None:

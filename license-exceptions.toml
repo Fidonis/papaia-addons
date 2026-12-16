@@ -16,7 +16,7 @@ scope = "service"
 reason = "Separately running wiki service. MediaWiki's own code is unmodified; bundled vendor packages are only raised to published fixed releases. The image build names the upstream image and every extension commit (mediawiki/image/Dockerfile) and every raised package (mediawiki/image/core-vendor.lock), so the corresponding source stays available from upstream."
 adr = "docs/development.md#licenses"
 expires = 2027-05-21
-approved_by = "pending (owner approval)"
+approved_by = "owner (Marko Boehm, 2026-12-16)"
 
 # Base of the espocrm add-on's image: EspoCRM's official image, pinned by digest.
 # The add-on runs it only inside the derived image below. AGPL-3.0-or-later with

@@ -126,6 +126,12 @@ papaia-addons 1.5.0. Add-on versions: `mediawiki` 1.2.1, `paperless` 3.1.0,
   8.40.0 is the newest Gotenberg 8 release, and Paperless-ngx 3.6.0 still
   ships the affected version. 38 new entries cover these findings until
   2026-12-26; the security officer countersigned every one of them.
+- **Scan exceptions for the Gotenberg findings of 2026-12-15.** A newer
+  vulnerability database finds 85 more HIGH findings with a fix (43 CVEs) in
+  Gotenberg 8.40.0: Chromium 156.0.8078.129 and 156.0.8078.149 and the
+  GStreamer base plugins. The tag is not rebuilt with the fixes and 8.40.0 is
+  still the newest Gotenberg 8 release. 85 new entries cover these findings
+  until 2026-12-29; the security officer countersigned every one of them.
 - **Known issue: python-jose in paperless-mcp-rbac.** paperless-mcp-rbac 0.2.2
   in `paperless` and `paperless-connect` ships python-jose 3.5.0, as 0.2.1
   did, with CVE-2026-85394 (CRITICAL). Trivy names no fixed version, so the

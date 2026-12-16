@@ -5,6 +5,18 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.2.2] - 2026-12-16
+
+### Security
+- The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
+  HIGH; DSA-6714-1), which no build of the base image carries yet. MediaWiki 1.43.13, the
+  extensions and every other package stay as in 1.2.1.
+
+### Upgrade notes
+- Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of
+  materials and refuses another tag of a listed repository, so a host on it stays on 1.2.1.
+- Configuration, ports, networks, the user and the database volume are unchanged.
+
 ## [1.2.1] - 2026-12-12
 
 ### Changed

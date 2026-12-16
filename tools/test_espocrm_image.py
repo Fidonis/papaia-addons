@@ -82,6 +82,18 @@ class EspoCrmImage(unittest.TestCase):
         wanted = [f"{p}X{a}Oidc{b}Token" for p in ("", "HTTP-", "HTTP_") for a in "-_" for b in "-_"]
         self.assertEqual(sorted(dropped), sorted(wanted))
 
+    def test_the_source_notice_names_the_built_sources(self) -> None:
+        notice = (IMAGE / "about-source.md").read_text(encoding="utf-8")
+        base = re.search(r"^FROM docker\.io/espocrm/espocrm:([0-9.]+)-apache@", self.text, re.MULTILINE)
+        self.assertIsNotNone(base)
+        self.assertEqual(set(re.findall(r"EspoCRM ([0-9.]+[0-9])", notice)), {base[1]})
+        self.assertIn(f"https://github.com/espocrm/espocrm/tree/{base[1]}\n", notice)
+        # Filled in at build time: the module's commit and this repository's.
+        self.assertEqual(sorted(re.findall(r"@[A-Z_]+@", notice)), ["@OIDC_BEARER_URL@", "@RECIPE_REF@"])
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertEqual(workflow.count("docker/build-push-action@"),
+                         workflow.count("build-args: RECIPE_REF=${{ github.sha }}\n"))
+
     def test_the_image_job_checks_the_built_contents(self) -> None:
         self.assertIn('run: espocrm/tests/image_contents.sh "$IMAGE:$TAG"', WORKFLOW.read_text(encoding="utf-8"))
 

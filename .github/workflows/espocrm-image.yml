@@ -201,6 +201,7 @@ jobs:
           pull: true
           load: true
           tags: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
+          build-args: RECIPE_REF=${{ github.sha }}
           labels: de.fidonis.platform-kit=${{ needs.check.outputs.kit }}
       # The module with license and source notice, start script, Apache configuration,
       # the raised PHP libraries against image/vendor.lock, and the published host:
@@ -340,6 +341,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           pull: true
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          build-args: RECIPE_REF=${{ github.sha }}
           labels: |
             de.fidonis.platform-kit=${{ needs.check.outputs.kit }}
             org.opencontainers.image.version=${{ env.TAG }}

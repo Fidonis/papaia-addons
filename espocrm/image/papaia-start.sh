@@ -6,7 +6,8 @@
 # applies the ESPOCRM_CONFIG_* variables. Then, as root:
 #   1. trust the CA named by ESPOCRM_OIDC_CA_FILE, so EspoCRM's server-side
 #      calls to the identity provider (sign-in, key set) verify its certificate;
-#   2. copy the module OidcBearer from the image into custom/ and rebuild;
+#   2. copy the module OidcBearer from the image into custom/ and rebuild, and
+#      name the source code on EspoCRM's page "About";
 #   3. switch EspoCRM's websocket on while the compose profile `websocket`
 #      runs the websocket service (ESPOCRM_PROFILES, the add-on's
 #      COMPOSE_PROFILES), off otherwise;
@@ -75,6 +76,23 @@ if ! as_www "php command.php rebuild" >/dev/null; then
     exit 1
 fi
 log "module OidcBearer installed"
+
+# ── 2b. Source notice ─────────────────────────────────────────────────────
+# Who uses the CRM over the network finds its source on the page "About" (AGPL,
+# section 13): EspoCRM's own text, unchanged, followed by the notice of this
+# image. EspoCRM reads the file in custom/ in place of its own. An about.md of
+# the operator without the notice stays as it is. Written as www-data, which
+# owns the volume, so a link in there cannot lead a write of root elsewhere.
+about=custom/Espo/Custom/Resources/texts/about.md
+notice=/opt/papaia/about-source.md
+if as_www "test -e $about" && ! as_www "grep -qxF \"\$(head -n 1 $notice)\" $about"; then
+    log "WARNING: $about is the operator's own and lacks the source notice; add the text of $notice"
+elif as_www "mkdir -p ${about%/*} && { cat application/Espo/Resources/texts/about.md; printf '\n---\n\n'; cat $notice; } > $about"; then
+    log "source notice on the page About"
+else
+    log "ERROR: cannot write $about"
+    exit 1
+fi
 
 # ── 3. Websocket ──────────────────────────────────────────────────────────
 # The browser reaches the websocket service at its own host name

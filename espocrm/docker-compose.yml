@@ -38,7 +38,7 @@ services:
   #  the proxy) removes X-Oidc-Token from every request.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:80ae4eaea908b8246994fc6be615dcfc0c19c3a05c26e50784f61fa114e5dfa3}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:caa53ce88c6e3eb850d3212f2a27080df5e61e41a406d0b13c73e9cd7a987543}
     restart: unless-stopped
     environment:
       # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
@@ -109,7 +109,7 @@ services:
   #  (provision, events-setup, events-remove; manifest: actions).
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-init:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:80ae4eaea908b8246994fc6be615dcfc0c19c3a05c26e50784f61fa114e5dfa3}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:caa53ce88c6e3eb850d3212f2a27080df5e61e41a406d0b13c73e9cd7a987543}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -154,7 +154,7 @@ services:
   # run espocrm <action>` only (profile `actions`).
   espocrm-actions:
     profiles: [actions]
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:80ae4eaea908b8246994fc6be615dcfc0c19c3a05c26e50784f61fa114e5dfa3}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:caa53ce88c6e3eb850d3212f2a27080df5e61e41a406d0b13c73e9cd7a987543}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -203,7 +203,7 @@ services:
   #  could meet a cache file still owned by root.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-daemon:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:80ae4eaea908b8246994fc6be615dcfc0c19c3a05c26e50784f61fa114e5dfa3}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:caa53ce88c6e3eb850d3212f2a27080df5e61e41a406d0b13c73e9cd7a987543}
     restart: unless-stopped
     entrypoint: ["docker-daemon.sh"]
     command: []
@@ -258,7 +258,7 @@ services:
   #  websocket off; the interface then polls.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-websocket:
-    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:80ae4eaea908b8246994fc6be615dcfc0c19c3a05c26e50784f61fa114e5dfa3}
+    image: ${ESPOCRM_IMAGE:-127.0.0.1:5000/unpublished/papaia-espocrm:10.0.13-0.1.0@sha256:caa53ce88c6e3eb850d3212f2a27080df5e61e41a406d0b13c73e9cd7a987543}
     profiles: [websocket]
     restart: unless-stopped
     entrypoint: ["docker-websocket.sh"]

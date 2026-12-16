@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import unittest
 
 from espocrm_live import Stack, docker
@@ -82,6 +83,13 @@ echo json_encode($name);
 """
 
 
+# What the page About shows: read as EspoCRM's own GetAbout does.
+ABOUT = r"""
+$reader = $factory->create(Espo\Core\Utils\Resource\FileReader::class);
+echo json_encode($reader->read('texts/about.md', Espo\Core\Utils\Resource\FileReader\Params::create()));
+"""
+
+
 @unittest.skipUnless(PROJECT and IMAGE and shutil.which("docker"), "live test: set ESPOCRM_LIVE_*")
 class ProvisionKeepsOperatorObjects(unittest.TestCase):
     def test_two_restarts_change_nothing_of_the_operator(self) -> None:
@@ -109,6 +117,11 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
         self.assertIn("hashSecretKey", docker("exec", stack.crm, "cat", "/var/www/html/data/config-internal.php"))
         self.assertNotIn("hashSecretKey", docker("exec", stack.crm, "cat", "/var/www/html/data/config.php"))
 
+        # The page About: EspoCRM's own text, unchanged, then the source notice, once.
+        own = docker("exec", stack.crm, "cat", "/var/www/html/application/Espo/Resources/texts/about.md")
+        notice = docker("exec", stack.crm, "cat", "/opt/papaia/about-source.md")
+        self.assertEqual(stack.php(ABOUT), f"{own}\n---\n\n{notice}")
+
         entity = stack.php(OPERATOR)
         before = stack.php(SNAPSHOT)
         self.assertIn(entity, before["roles"]["CRM user"]["data"])
@@ -118,6 +131,7 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
             stack.provision(env)
         after = stack.php(SNAPSHOT)
         self.assertEqual(before, after)
+        self.assertEqual(stack.php(ABOUT), f"{own}\n---\n\n{notice}")
         self.assertFalse(after["strict"])
         self.assertIn("Ops role", after["teams"]["CRM users"])
         self.assertEqual(after["users"]["api-ops"], ["api", True, ["Ops role"]])
@@ -133,6 +147,14 @@ class ProvisionKeepsOperatorObjects(unittest.TestCase):
         users = stack.php(SNAPSHOT)["users"]
         self.assertFalse(users["service-account-flow-engine"][1])
         self.assertTrue(users["service-account-ops"][1])
+
+        # A text of the operator without the notice stays; the log names what is missing.
+        docker("exec", "-u", "www-data", stack.crm, "sh", "-c",
+               "echo '## Our CRM' > /var/www/html/custom/Espo/Custom/Resources/texts/about.md")
+        stack.restart_crm()
+        self.assertEqual(stack.php(ABOUT), "## Our CRM\n")
+        log = subprocess.run(["docker", "logs", stack.crm], capture_output=True, check=True, text=True).stderr
+        self.assertIn("lacks the source notice", log)
         self.assertTrue(users["api-ops"][1])
 
 

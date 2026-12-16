@@ -166,6 +166,15 @@ RUN apt-get update \
 RUN printf 'OidcBearer, AGPL-3.0-or-later\nSource: %s\nCommit: %s\n' \
         "$OIDC_BEARER_REPO" "$OIDC_BEARER_REF" > /opt/papaia/OidcBearer.SOURCE
 
+# The same for the people who use the CRM: papaia-start.sh appends this text to
+# EspoCRM's page "About". RECIPE_REF is the commit of this repository the image is
+# built from; the workflow sets it.
+ARG RECIPE_REF=main
+COPY --chmod=0644 about-source.md /opt/papaia/about-source.md
+RUN sed -i -e "s|@OIDC_BEARER_URL@|${OIDC_BEARER_REPO%.git}/tree/${OIDC_BEARER_REF}|" \
+        -e "s|@RECIPE_REF@|${RECIPE_REF}|" /opt/papaia/about-source.md \
+    && ! grep -q '@[A-Z_]*@' /opt/papaia/about-source.md
+
 RUN test -f /opt/papaia/OidcBearer/Resources/module.json \
     && ln -s /usr/local/bin/papaia-start.sh /usr/local/bin/apache2-papaia \
     && a2enmod -q headers \

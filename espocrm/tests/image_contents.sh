@@ -35,6 +35,9 @@ test -f /opt/papaia/OidcBearer/Resources/module.json
 test -f /opt/papaia/OidcBearer.LICENSE
 grep -Eq "^Source: https://github.com/" /opt/papaia/OidcBearer.SOURCE
 grep -Eq "^Commit: [0-9a-f]{40}$" /opt/papaia/OidcBearer.SOURCE
+grep -q "^## Source code of this installation$" /opt/papaia/about-source.md
+grep -Eq "/espocrm-oidc-bearer/tree/[0-9a-f]{40}$" /opt/papaia/about-source.md
+grep -Eq "/papaia-addons/tree/(main|[0-9a-f]{40})/espocrm/image$" /opt/papaia/about-source.md
 test -x /usr/local/bin/papaia-start.sh
 test "$(readlink /usr/local/bin/apache2-papaia)" = /usr/local/bin/papaia-start.sh
 apache2ctl -t

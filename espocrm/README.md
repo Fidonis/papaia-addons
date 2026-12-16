@@ -551,7 +551,12 @@ repository. It runs software under other licenses:
   repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label
   `de.fidonis.espocrm-oidc-bearer.ref`.
 - The derived image `papaia-espocrm` therefore is a combined work under the AGPL; its build
-  recipe is [`image/`](image/).
+  recipe is [`image/`](image/). People who use the CRM find the source on its page "About"
+  (`#About`): the start step appends links to EspoCRM's release, the module's commit and the
+  build recipe to EspoCRM's own text, which stays unchanged
+  (`custom/Espo/Custom/Resources/texts/about.md`). An `about.md` of your own without that
+  notice is left alone and the log says so; add the text of `/opt/papaia/about-source.md`
+  to it.
 - The provisioning script `runtime/provision.php` talks to EspoCRM through its public
   PHP API at run time and is mounted, not built in, following the MediaWiki add-on's
   runtime directory.

@@ -591,9 +591,11 @@ networks:
 
     @classmethod
     def mcp(cls, calls: list[tuple[str, dict]], username: str = PERSON,
-            audience: str = "mcp-paperless") -> list[dict] | dict:
+            audience: str = "mcp-paperless", roles: tuple[str, ...] = ("paperless-user",),
+            ) -> list[dict] | dict:
         job = {"claims": {"sub": f"sub-{username}", "preferred_username": username,
-                          "aud": audience, "azp": "upgrade-test"}, "calls": calls}
+                          "aud": audience, "azp": "upgrade-test", "roles": roles},
+               "calls": calls}
         result = cls.compose("exec", "-T", "probe-mcp", "python", "-c", MCP, stdin=json.dumps(job))
         return json.loads(result.stdout.strip().splitlines()[-1])
 
@@ -965,8 +967,10 @@ networks:
         else:
             if got[1]["result"]["title"] != "upgrade document 7 changed":
                 findings.append("the title was not changed")
-            if "from the MCP server" not in json.dumps(got[3]["result"]):
-                findings.append("the note is missing")
+            # Paperless-ngx 3.6 answers the write with the notes from before.
+            for call in (2, 3):
+                if "from the MCP server" not in json.dumps(got[call]["result"]):
+                    findings.append(f"{calls[call][0]}: the note is missing")
         # Paperless changes tags in a task: wait for each change.
         for operation, carried in (("add_tags", True), ("remove_tags", False)):
             answer = self.mcp([(operation, {"id": own, "tags": [tag]})])[0]
@@ -981,6 +985,11 @@ networks:
         stranger = self.mcp([("get_document", {"id": own})], username=STRANGER)
         if isinstance(stranger, list) and not stranger[0]["error"]:
             findings.append("a person who is not on the gate's list reads a document")
+        # The person is on the gate's list, so only the MCP server can refuse here.
+        refused, access = self.mcp([("get_document", {"id": own}), ("describe_access", {})],
+                                   roles=("default-roles-papaia",))
+        if not str(refused["error"]).startswith("role_missing") or access["error"]:
+            findings.append("a token without a module role is not refused as expected")
         audience = self.mcp([("get_document", {"id": own})], audience="paperless")
         if audience != {"status": 401}:
             findings.append("a token for another audience is taken")

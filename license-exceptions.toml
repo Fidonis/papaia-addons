@@ -10,7 +10,7 @@ version = 1
 # applies, where GPL passes only with its obligations met.
 [[exception]]
 package = "docker.io/library/mediawiki"
-version = "1.43.11"
+version = "1.43.13"
 license = "GPL-2.0-or-later"
 scope = "service"
 reason = "Separately running wiki service, upstream code unmodified; the image build (mediawiki/image/Dockerfile) names the upstream image and every extension commit, so the corresponding source stays available from upstream."

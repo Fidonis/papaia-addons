@@ -10,12 +10,14 @@ mapper, the add-on ships no integration file and puts nothing of the core on its
 network, and `addon check` reports the add-on compatible.
 
 `PaperlessConnectChatOptInTests` then runs the operator's opt-in as the README
-describes it: `addon chat allow paperless-connect` by one host account waits (the add-on
-writes and deletes), a second host account approves it, and only then the chat entry
+describes it with `approvals.four_eyes` on: `addon chat allow paperless-connect` by one
+host account waits, a second host account approves it, and only then the chat entry
 `mcp-paperless` exists and points to the core's chat relay, the relay's list names the
 add-on's catalog entry and tools, and the relay alone joins the add-on's network; the
 `librechat` client still carries no `mcp-paperless` audience. `addon chat revoke` removes
 all of it again. Every decision is one audit row.
+`PaperlessConnectChatOptInFourEyesOffTests` runs it with the setting off: the host account
+that asks allows it alone, and the audit row carries `selbstfreigabe` (Fidonis/papaia#808).
 
 It needs a checkout of the core (papaia 1.10.0 or newer, with its tool environment) and
 runs only when the variable names one:
@@ -148,6 +150,7 @@ class PaperlessConnectChatOptInTests(unittest.TestCase):
 
     def test_the_addon_runs_before_the_opt_in(self) -> None:
         self.assertEqual(self.steps["running"], 0)
+        self.assertEqual(self.steps["four_eyes"], 0)
 
     def test_show_names_the_audience_the_tools_the_cap_and_the_second_person(self) -> None:
         code, out = self.steps["show"]
@@ -157,7 +160,7 @@ class PaperlessConnectChatOptInTests(unittest.TestCase):
         self.assertIn(f"up to {CAP}", out)
         for tool, effect in declared_tools().items():
             self.assertRegex(out, rf"\n  {tool} +{effect} ", tool)
-        self.assertIn("A second host account must approve this opt-in (it writes or deletes)", out)
+        self.assertIn("A second host account must approve this opt-in", out)
 
     def test_an_approval_for_another_audience_allows_nothing(self) -> None:
         code, out = self.steps["allow_wrong_audience"]
@@ -259,6 +262,47 @@ class PaperlessConnectChatOptInTests(unittest.TestCase):
         ids = [r["correlation_id"] for r in decisions]
         self.assertEqual(len(set(ids)), len(ids))
         self.assertTrue(all(ids))
+
+
+@unittest.skipUnless(CORE, "set PAPAIA_CORE_CHECKOUT to a core checkout to run this test")
+class PaperlessConnectChatOptInFourEyesOffTests(unittest.TestCase):
+    """The opt-in with approvals.four_eyes off: one host account allows it alone."""
+
+    steps: dict
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.steps = install_on_core(cls, ADDON, opt_in=True, four_eyes=False)["optin"]
+
+    def test_the_setting_is_off(self) -> None:
+        self.assertEqual(self.steps["running"], 0)
+        self.assertEqual(self.steps["four_eyes"], 0)
+
+    def test_show_asks_for_no_second_host_account(self) -> None:
+        code, out = self.steps["show"]
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("second host account", out)
+
+    def test_the_account_that_asks_allows_it_alone(self) -> None:
+        code, out = self.steps["allow"]
+        self.assertEqual(code, 0, out)
+        entry = self.steps["allowed"]["servers"][AUDIENCE]
+        self.assertEqual(entry["url"], RELAY_URL)
+        code, out = self.steps["list"]
+        self.assertEqual(code, 0, out)
+        [row] = json.loads(out)["addons"]
+        self.assertEqual((row["state"], row["requested_by"], row["confirmed_by"]),
+                         ("allowed", "host:anna", "host:anna"))
+
+    def test_the_self_approval_is_audited(self) -> None:
+        decisions = [r for r in self.steps["audit"]
+                     if r["operation"] in ("chat_relay.allow", "chat_relay.approve")]
+        self.assertEqual(
+            [(r["operation"], r["result"], r["sub"]) for r in decisions],
+            [("chat_relay.allow", "allowed", "host:anna")],
+        )
+        # The add-on writes and deletes: the allowing row is a self-approval.
+        self.assertEqual(decisions[0]["detail"], {"selbstfreigabe": True})
 
 
 if __name__ == "__main__":

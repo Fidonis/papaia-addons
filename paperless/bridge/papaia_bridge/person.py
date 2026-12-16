@@ -25,10 +25,11 @@ changed by her (`changed`), annotated by her (`note`), or, only with
 PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true, with a correspondent carrying her name
 (`candidate`); each with id, date, document type, the correspondent only when it is her,
 the names (not values) of the custom fields of a document filed under her, and why it
-matched. A second person reviews them (Art. 15(4) GDPR) and assembles the copy (Art.
-15(3)) as the README describes.
+matched. A reviewer checks them (Art. 15(4) GDPR) and assembles the copy (Art.
+15(3)) as the README describes; whether that must be a second person follows the
+installation's four-eyes setting (approvals.four_eyes), as for every approval.
 
-After review, a second person may release single documents of `needs_review` for one
+After review, the reviewer may release single documents of `needs_review` for one
 request in a release file (release.py): only those documents then come with title,
 content, custom field values, original and the person's note texts on them. A release is
 for one subject, expires, and is used by one successful export; one that cannot be used
@@ -296,7 +297,7 @@ REVIEW_NOTE = (
     "texts that may name others) and references to the documents linked to her (filed "
     "under her account, changed or annotated by her): id, date, type, the reasons, no "
     "title, no content, no original. Filed under her account does not mean about her. A "
-    "second person reviews every reference (Art. 15(4) GDPR) and assembles the copy "
+    "reviewer checks every reference (Art. 15(4) GDPR) and assembles the copy "
     "(README, Requests of a person); a release (README) adds single documents in full."
 )
 

@@ -16,7 +16,7 @@
       "properties": {
         "format": {"const": "papaia.paperless-person-export/1"},
         "review": {
-          "description": "The answer is a draft: a second person reviews it (Art. 15(4) GDPR) before it reaches the person.",
+          "description": "The answer is a draft: it is reviewed (Art. 15(4) GDPR) before it reaches the person; by a second person while the installation's four-eyes setting approvals.four_eyes is on. required names that rule.",
           "type": "object",
           "required": ["state", "required", "content", "note"],
           "additionalProperties": false,

@@ -1,8 +1,9 @@
 """The per-request release of a person export (README, Requests of a person).
 
 By default person-export hands out no title, content or original of any document. After
-review, a second person releases single documents for one export request of the core in
-a release file:
+review, the reviewer releases single documents for one export request of the core in a
+release file (whether the reviewer must be a second person follows the installation's
+four-eyes setting, approvals.four_eyes):
 
     <RELEASE_DIR>/<sha256 of the person's sub, hex>.json
     {

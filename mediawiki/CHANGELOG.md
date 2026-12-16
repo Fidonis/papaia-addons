@@ -9,7 +9,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ### Security
 - The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
-  HIGH; DSA-6714-1), which no build of the base image carries yet. MediaWiki 1.43.13, the
+  HIGH; DSA-6714-1), and the kernel headers `linux-libc-dev` to 6.12.122-1 (CVE-2026-145924,
+  CRITICAL, and 14 HIGH). No build of the base image carries them yet. MediaWiki 1.43.13, the
   commits of the extensions and every other Debian package stay as in 1.2.1. The extensions
   name their PHP libraries by range, so the build takes two newer ones: `firebase/php-jwt`
   7.3.1 (7.3.0 before) and `composer/installers` 2.4.0 (2.3.0 before).

@@ -558,7 +558,9 @@ What Paperless needs outside the host is small: the mail servers of its mail acc
 (IMAP, usually port 993), the mail server above (SMTP), and the sign-in service at
 `OIDC_ISSUER` (token and key requests, also from `paperless-mcp`). OCR, conversion, text
 extraction, the event relay's receiver and the model gateway run inside the host on
-internal networks.
+internal networks. For a person who has switched update checking on in Paperless' settings,
+Paperless also asks `api.github.com` for its newest release and for the release notes of
+the dialog "What's new"; both may stay without an answer.
 
 **Why the add-on does not use `papaia-egress` yet.** The exit only tunnels HTTP
 `CONNECT host:port`, and its allow lists come only from the add-on manifests (core
@@ -594,7 +596,7 @@ has IPv6. A blocked connection shows in Paperless' mail log as a timeout.
 
 ## Language-model features
 
-Paperless-ngx 3.5 can suggest titles, tags and correspondents, answer questions about
+Paperless-ngx can suggest titles, tags and correspondents, answer questions about
 documents and keep an embedding index of them. The add-on wires these features to the
 platform's model gateway and keeps them **off**: `PAPERLESS_AI_ENABLED=false` until the
 operator sets `true` in the add-on's `.env` and restarts it.
@@ -726,7 +728,7 @@ and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
 | Action | What it does |
 |---|---|
 | `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. In Paperless the owner of a document is whoever filed it (a clerk, the owner of a mail rule), not the person it is about, so **by default the answer holds no title, no content and no original of any document**. Its `manifest` holds what Paperless keeps about the person, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, interface settings (the keys Paperless' web app writes with their values; others, such as the default owner and viewers of new documents, by key name only), saved views, share links (without their address), mail accounts (without password and tokens), mail rules, processed mails (without subjects), tasks (without inputs), her notes (without text) and the history she caused (fields, not values). `needs_review` lists **every document linked to her** as a reference: id, date, document type id, the correspondent id only when it carries her name, the names (not values) of the custom fields of a document filed under her, and why (`owner`: filed under her account; `changed`; `note`; with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name). Single documents come in full only when a second person released them for this request (below). `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
-| `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
+| `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, OCR templates, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
 | `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects others work with, a workflow assigns documents to her or a rule of another owner uses her mail account. Otherwise deletes the account with sign-in links, tokens and multi-factor devices; her settings, saved views, share links (for good: Paperless' share links are only marked deleted by default), mail accounts, mail rules and processed mails; her tasks; her notes with their history; pseudonymises the change history she caused; writes one journal entry per category, and prints the receipt. Notes on a document whose retention date lies ahead stay until that date (`kept`, `legal_obligation`). A second run changes nothing. |
 
 **The export is a draft.** It is marked `review.state: draft`, `review.required:
@@ -1057,7 +1059,7 @@ probes, so the flags alone are tested too. No probe may see a request; `webhookU
 `downloadFrom` naming a probe are refused; a script writes nothing into the PDF; the
 converters reach neither the database, Valkey, the other converter nor an outside
 address. Paperless then consumes a `.docx`, `.xlsx`, `.odt` and an `.eml` (HTML body and
-attachment), and full-text search finds each. Paperless-ngx 3.5.1 takes no stand-alone
+attachment), and full-text search finds each. Paperless-ngx 3.6.1 takes no stand-alone
 `.html` file from the consume directory; HTML reaches the converters as a mail body. It needs Docker and runs
 only when asked for:
 
@@ -1230,10 +1232,12 @@ The exit export is the directory written by Paperless-ngx's own exporter
 describes its `manifest.json`.
 
 **Upgrade test.** `tools/test_paperless_upgrade_live.py` installs the add-on with
-Paperless-ngx 3.4.2, writes synthetic documents, users, groups and permissions,
+Paperless-ngx 3.5.1, writes synthetic documents, users, groups and permissions,
 switches to the add-on's default image on the same volumes and checks that files,
-tag tree, search, users, permissions and the gate are unchanged. It needs Docker and
-runs only when asked for:
+tag tree, search, users, permissions and the gate are unchanged, that the start alone
+rebuilt the search index, and that the sign-in, the MCP server, the event relay and the
+bridge jobs work. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
+the rebuild. It needs Docker and runs only when asked for:
 
 ```bash
 PAPERLESS_UPGRADE_LIVE_PROJECT=paperless-upgrade \

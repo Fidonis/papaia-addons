@@ -19,7 +19,7 @@ HEX = "0123456789abcdef" * 4
 def snapshot() -> dict:
     return {
         "format": pu.SNAPSHOT_FORMAT,
-        "version": "3.4.2",
+        "version": "3.5.1",
         "documents": [
             {
                 "id": 1, "title": "upgrade doc 1", "original": HEX, "archive": HEX[::-1],
@@ -94,7 +94,7 @@ class ParseSnapshotTest(unittest.TestCase):
             ("searches", {"bad key!": []}),
             ("visible", {"upgrade-a": [0]}),
             ("visible", {"x" * 300: []}),
-            ("version", "3.4.2; rm"),
+            ("version", "3.5.1; rm"),
         ]
         for key, value in cases:
             with self.subTest(key=key, value=str(value)[:30]):
@@ -138,7 +138,7 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.changed(lambda raw: None), [])
 
     def test_the_version_is_not_compared(self) -> None:
-        self.assertEqual(self.changed(lambda raw: raw.update(version="3.5.1")), [])
+        self.assertEqual(self.changed(lambda raw: raw.update(version="3.6.1")), [])
 
     def test_each_document_field_is_checked(self) -> None:
         changes = {

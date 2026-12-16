@@ -139,7 +139,8 @@ services:
     # the sign-in service and so depends on Keycloak. The login page needs the
     # database and the web server; 200, or 302 with the SSO redirect, is
     # healthy. Host: localhost because Paperless refuses the name 127.0.0.1.
-    # The first start migrates the database, hence the long start period.
+    # The first start migrates the database, and one after an update may rebuild the
+    # search index before the web server starts, hence the long start period.
     healthcheck:
       test:
         - CMD

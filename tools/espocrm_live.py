@@ -1,7 +1,7 @@
 """A small EspoCRM stack in Docker for the live tests of the espocrm add-on.
 
-Used by tools/test_espocrm_provision_live.py and tools/test_espocrm_import_live.py; not a
-test itself. Plain `docker` commands, no Compose file and no `.env`: one internal network,
+Used by the live tests tools/test_espocrm_*_live.py; not a test itself. Plain `docker`
+commands, no Compose file and no `.env`: one network (internal unless asked otherwise),
 MariaDB with the alias `espocrm-db`, EspoCRM with the alias `espocrm-api`, named volumes
 `<project>_espocrm-*` like the add-on's Compose project, and one-off containers for
 `runtime/provision.php` and PHP snippets. Every name starts with the project, so a test
@@ -46,7 +46,12 @@ def docker(*args: str, stdin: bytes | None = None, check: bool = True) -> str:
 class Stack:
     """EspoCRM `image` with its database under the project name `project`."""
 
-    def __init__(self, project: str, image: str, db_name: str = "espocrm") -> None:
+    def __init__(self, project: str, image: str, db_name: str = "espocrm", *,
+                 internal: bool = True, crm_options: tuple[str, ...] = ()) -> None:
+        # `internal` False lets EspoCRM reach the Docker host; `crm_options` are further
+        # options of its `docker run`, such as a host entry or a mount.
+        self.internal = internal
+        self.crm_options = crm_options
         self.project = project
         self.image = image
         self.network = f"{project}-espocrm-net"
@@ -90,7 +95,7 @@ class Stack:
     # --- lifecycle ---------------------------------------------------------------------
 
     def start_db(self) -> None:
-        docker("network", "create", "--internal", self.network)
+        docker("network", "create", *(["--internal"] if self.internal else []), self.network)
         docker(
             "run", "-d", "--name", self.db, "--network", self.network,
             "--network-alias", "espocrm-db",
@@ -117,7 +122,7 @@ class Stack:
         docker(
             "run", "-d", "--name", self.crm, "--network", self.network,
             "--network-alias", "espocrm-api", *self.crm_env(), *self.mounts(),
-            image or self.image,
+            *self.crm_options, image or self.image,
         )
         self.wait(self.crm_ready, "EspoCRM")
 

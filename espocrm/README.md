@@ -93,12 +93,20 @@ grant, withdrawal and the cases below.
 - A sign-in whose token carries no claim `groups` at all (the mapper is missing in the
   identity provider) changes nothing and is logged as a warning, so a configuration error
   cannot demote every administrator at once. An empty claim does withdraw the role.
-- The change takes effect at the person's next sign-in, not while a session runs.
+- The change takes effect at the person's next sign-in, not while a session runs. A session
+  has no fixed end: EspoCRM closes it after 48 hours without use. To end one at once, set it
+  inactive under *Administration → Auth Tokens*.
+- EspoCRM's audit log of the user does not show the change: the sign-in saves it without
+  EspoCRM's save hooks, as EspoCRM's own single sign-on does. Who gave or withdrew the role
+  is recorded in the identity provider.
 - An instance taken over with existing administrators: give them `espocrm-admin` before
   their first sign-in, or they become regular users (see
   [Take over an existing EspoCRM](#take-over-an-existing-espocrm)).
 
-The tool server cannot act as an administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`.
+The tool server cannot act as an administrator unless `ESPOCRM_BEARER_ALLOW_ADMIN=true`. Its
+tools therefore refuse every call of a person with `espocrm-admin`, with "The content does
+not exist or is not shared with you.", and the same for a person with `papaia-admin`, which
+contains that role.
 
 `ESPOCRM_LOCAL_LOGIN` decides who may still sign in with a password: `admin` (default,
 the break-glass account `ESPOCRM_ADMIN_USER`), `all` or `none`.
@@ -497,8 +505,8 @@ made since the import.
 ## Requests of a person
 
 A person sees and exports their own CRM records in Mein Bereich (above). The core names a person by the subject (`sub`) of the identity provider. EspoCRM keeps
-only the user name, so the reserved action `person-export` cannot find the person yet: in
-0.1.0 it fails with a message, and `papaia-ctl person export` names the add-on as
+only the user name, so the reserved action `person-export` cannot find the person yet: for
+now it fails with a message, and `papaia-ctl person export` names the add-on as
 missing. Information and erasure for users, contacts and leads are done by the CRM
 administration in EspoCRM (export, delete). `person-erase` and `transfer-ownership` are
 not declared.
@@ -516,7 +524,7 @@ start.
 ## Exit
 
 The exit export (`espocrm.exit/1`, [`schemas/espocrm-exit-1.json`](schemas/espocrm-exit-1.json))
-is made by hand in 0.1.0, with the add-on stopped except its database:
+is made by hand, with the add-on stopped except its database:
 
 ```bash
 # In the add-on's rendered compose project (papaia-ctl addon status espocrm names it)
@@ -543,9 +551,9 @@ repository. It runs software under other licenses:
   (`image/Dockerfile`, `image/vendor.lock`).
 - **The module OidcBearer** ([espocrm-oidc-bearer](https://github.com/Fidonis/espocrm-oidc-bearer))
   is AGPL-3.0-or-later as well. Its source is that repository at the commit the image was
-  built from, for `10.0.13-0.1.0`
-  [`d6e51c6`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/d6e51c60ac6969e76b3661dcb2fb85d1a69378f4)
-  (release v0.1.0). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
+  built from, for `10.0.13-0.1.1`
+  [`81875c7`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/81875c74d6b5be05ee7445d049dfb5b05bc9c27c)
+  (release v0.1.1). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
   repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label
   `de.fidonis.espocrm-oidc-bearer.ref`.
 - The derived image `papaia-espocrm` therefore is a combined work, a modified version of
@@ -575,7 +583,7 @@ The license exceptions are recorded in [`license-exceptions.toml`](../license-ex
 
 ## Known limitations
 
-- **Open EspoCRM advisories.** Version 0.1.0 runs EspoCRM 10.0.13, the newest release of
+- **Open EspoCRM advisories.** The add-on runs EspoCRM 10.0.13, the newest release of
   the 10.0 line. Four advisories rated medium are fixed in EspoCRM 10.1 only:
   [GHSA-h9ff-3q26-2v3h](https://github.com/espocrm/espocrm/security/advisories/GHSA-h9ff-3q26-2v3h)
   (stream filters reveal values of fields hidden by field-level rights),

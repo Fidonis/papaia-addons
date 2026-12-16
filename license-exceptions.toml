@@ -38,7 +38,7 @@ approved_by = "owner (Marko Boehm, 2026-12-16)"
 # espocrm/image/README.md lists the source of every part.
 [[exception]]
 package = "ghcr.io/fidonis/papaia-espocrm"
-version = "10.0.13-0.1.0"
+version = "10.0.13-0.1.1"
 license = "AGPL-3.0-or-later"
 scope = "service"
 reason = "Separately running CRM service, a modified version of EspoCRM 10.0.13: the modules OidcBearer and PapaiaSource are added, six bundled PHP libraries (MIT) and Debian packages are raised to fixed releases; no file of EspoCRM's own code is changed. The footer and the page About offer everyone signed in the source at the commit the image was built from (AGPL section 13): espocrm/image, EspoCRM's tag and the repository Fidonis/espocrm-oidc-bearer."

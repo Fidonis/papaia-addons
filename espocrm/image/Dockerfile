@@ -36,8 +36,8 @@
 # takes the named build context oidc-bearer-local instead.
 ARG OIDC_BEARER_SOURCE=git
 ARG OIDC_BEARER_REPO=https://github.com/Fidonis/espocrm-oidc-bearer.git
-# Full commit id of the module release v0.1.0; changing it needs a new image tag.
-ARG OIDC_BEARER_REF=d6e51c60ac6969e76b3661dcb2fb85d1a69378f4
+# Full commit id of the module release v0.1.1; changing it needs a new image tag.
+ARG OIDC_BEARER_REF=81875c74d6b5be05ee7445d049dfb5b05bc9c27c
 
 FROM scratch AS oidc-bearer-git
 ARG OIDC_BEARER_REPO
@@ -88,7 +88,9 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 #   libc-bin        2.41-12+deb13u6       CVE-2026-136270
 #   libc-dev-bin    2.41-12+deb13u6       CVE-2026-136270
 #   libc6-dev       2.41-12+deb13u6       CVE-2026-136270
-#   linux-libc-dev  6.12.121-1            CVE-2026-139281 (CRITICAL) and 162 HIGH kernel CVEs
+#   login.defs      1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
+#   passwd          1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
+#   linux-libc-dev  6.12.122-1            CVE-2026-139281, CVE-2026-145924 (CRITICAL) and 176 HIGH kernel CVEs
 #   apache2         2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
 #   apache2-bin     2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
 #   apache2-data    2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
@@ -103,7 +105,9 @@ libc6=2.41-12+deb13u6 \
 libc-bin=2.41-12+deb13u6 \
 libc-dev-bin=2.41-12+deb13u6 \
 libc6-dev=2.41-12+deb13u6 \
-linux-libc-dev=6.12.121-1 \
+login.defs=1:4.17.5-0+deb13u1 \
+passwd=1:4.17.5-0+deb13u1 \
+linux-libc-dev=6.12.122-1 \
 apache2=2.4.72-1~deb13u1 \
 apache2-bin=2.4.72-1~deb13u1 \
 apache2-data=2.4.72-1~deb13u1 \

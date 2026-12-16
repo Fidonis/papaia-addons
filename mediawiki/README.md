@@ -651,7 +651,7 @@ the add-on's own settings — a logo, a skin default, another bundled extension.
 ## Testing
 
 ```bash
-tests/run.sh            # [--port=18020] [--keep]
+tests/run.sh            # [--port=18020] [--provider-port=18443] [--lang=en] [--keep]
 ```
 
 Starts the wiki and its database from this `docker-compose.yml` under a
@@ -675,7 +675,17 @@ former password is refused, and an unchanged one survives a restart. The
 entrypoint's script refuses a password outside `0-9` and `a-w`, an existing
 account with a password and the admin under another spelling; after a change
 of `MW_SERVICE_LOGIN` the former login is refused, and an empty
-`MW_SERVICE_PASSWORD` leaves no way in. Everything is removed afterwards.
+`MW_SERVICE_PASSWORD` leaves no way in.
+
+Local login then goes off, and `tests/signin_check.py` signs in the way a
+browser does: from the login page, by the automatic redirect, and through the
+MCP server up to a page made with one of its tools. A stand-in for Keycloak
+(`tools/oidc_provider.py`) refuses every callback that
+`integration/infra/keycloak/mediawiki.json` does not name. Everything is
+removed afterwards.
+
+`--lang` sets `MW_LANG`. MediaWiki names its special pages and namespaces in
+that language, so the workflow runs all checks with `en` and with `de`.
 
 The `mediawiki-image` workflow runs it on every change to the add-on, before
 an image is published, against the image it has just built

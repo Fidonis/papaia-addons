@@ -253,7 +253,7 @@ class Service(unittest.TestCase):
                 for secret in ("ADMIN_PASSWORD", "CLIENT_SECRET", "EVENTS_SECRET"):
                     self.assertNotIn(secret, text)
 
-    # Paperless 3.5.1 settings that change what the bridge services do: the search index
+    # Paperless 3.6.1 settings that change what the bridge services do: the search index
     # (SEARCH_LANGUAGE, else derived from OCR_LANGUAGE), the classifier (OCR_LANGUAGE,
     # CLASSIFIER_MATCH_THRESHOLD), file names (FILENAME_FORMAT, ..._REMOVE_NONE), the
     # history (AUDIT_LOG_ENABLED: whether auditlog is installed), time zone, apps.

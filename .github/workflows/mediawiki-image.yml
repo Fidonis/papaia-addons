@@ -209,6 +209,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: ${{ steps.name.outputs.report }}
           exit-code: '0'
@@ -353,6 +354,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-mediawiki-amd64.json
           exit-code: '0'
@@ -364,6 +366,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-mediawiki-arm64.json
           exit-code: '0'

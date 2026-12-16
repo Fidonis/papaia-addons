@@ -394,6 +394,23 @@ class NoFixReportTest(GateCase):
                     self.assertNotIn("severity", options)
                     self.assertEqual(options["format"], "json")
 
+    def test_every_vulnerability_scan_loads_the_current_database(self) -> None:
+        import yaml
+
+        found = 0
+        for path in sorted((HERE.parent / ".github" / "workflows").glob("*.yml")):
+            for job, spec in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+                for step in spec.get("steps", []):
+                    if not str(step.get("uses", "")).startswith("aquasecurity/trivy-action@"):
+                        continue
+                    options = step["with"]
+                    if "vuln" not in str(options.get("scanners", "")):
+                        continue  # SBOM: reads no database
+                    found += 1
+                    with self.subTest(workflow=path.name, job=job, step=step.get("name")):
+                        self.assertEqual(options.get("cache"), "false")
+        self.assertGreater(found, 2)
+
 
 class ThirdPartyEntryTest(GateCase):
     """A fixable finding of a third-party image: digest-scoped entry, at most 14 days."""

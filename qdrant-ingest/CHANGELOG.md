@@ -5,6 +5,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.1.4] - 2026-12-16
+
+### Security
+- qdrant-ingest 0.3.3 -> 0.3.4 (index `sha256:22d630c2…`), a security release of the 0.3 line
+  whose image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246, HIGH).
+  Its rclone moves from 1.76.0 to 1.76.1 and is built from source with a fixed
+  `golang.org/x/net` (CVE-2026-97044, CVE-2026-97047, CVE-2026-97048, CVE-2026-97049 and
+  CVE-2026-97053, HIGH). The configuration, the job catalog and the state database stay as
+  in 0.3.3.
+- Not tested with this rclone: Google Drive, which needs a real account. If a Google Drive
+  source fails after the upgrade, set `QI_INGEST_IMAGE` to the reference of 0.3.3 and report
+  it.
+
+### Upgrade notes
+- Configuration, environment and the state database are unchanged; nothing is
+  migrated.
+- Needs papaia 1.14.0: papaia 1.13.0 lists qdrant-ingest 0.3.3 in its suite
+  bill of materials and refuses another tag of a listed repository, so a host
+  on papaia 1.13.0 stays on 2.1.3.
+
 ## [2.1.3] - 2026-12-12
 
 ### Security

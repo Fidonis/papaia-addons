@@ -9,6 +9,7 @@ deployment.
 
 | Add-on | Description |
 |---|---|
+| [`espocrm`](espocrm/) | EspoCRM CRM with Keycloak sign-in + checked MCP server acting with the person's own rights; CRM events for papaia Flow |
 | [`mediawiki`](mediawiki/) | MediaWiki knowledge base with access tiers + MCP server with per-user sign-in |
 | [`n8n`](n8n/) | n8n workflow automation behind a Keycloak SSO gate |
 | [`paperless`](paperless/) | Paperless-ngx document management + OIDC/RBAC MCP server |

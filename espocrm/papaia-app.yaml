@@ -1,0 +1,1419 @@
+name: espocrm
+version: 0.1.0
+addon_repo: papaia-addon-espocrm
+requires:
+  # Contract generations this add-on is built against; checked against the
+  # core's ADDON_API window. Generations are cumulative. The add-on uses the
+  # mail relay (3), managed Keycloak clients and actions (4), `knowledge:`
+  # (6), `exposes:` with declared roles (7), the personal area (8), a server
+  # certificate of the platform PKI (11), the add-on ingress (12), backup
+  # items (13), the reserved person actions (15), the azp allow list of its
+  # audience (20), the workplace's backend (21), the optional docking onto
+  # papaia Flow's module network (22), its event signing secret (23) and the
+  # module roles `espocrm-user` and `espocrm-admin` (24), and declares 24.
+  # Meanings as in the core's table:
+  #   3  `smtp-relay` (profile `smtp`) attachable
+  #   6  `knowledge:` (ADR 0014)
+  #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
+  #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
+  #      `models.needs`; `keycloak`, `litellm`, `papaia-audit`, `papaia-egress` attachable
+  #      (ADR 0017, 0018)
+  #   8  `personal_settings:`; `me-web` and `prefs` attachable (ADR 0020)
+  #   11  `pki:`, internal TLS under the `kritis` security profile (ADR 0019, 0022)
+  #   12  add-on ingress `integration.nginx` (ADR 0023)
+  #   13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
+  #   15  reserved `actions` `person-export`, `person-erase` and `transfer-ownership`, run by
+  #      `papaia-ctl person export|erase`
+  #   21  soft docking onto the chat: an add-on that attaches a service of the profile
+  #      `librechat` stays compatible while the profile is off, without a warning; what
+  #      it brings for the chat (its network, tool server entry, chat content and
+  #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
+  #      (profile `work`, the workplace) attachable
+  #   22  optional docking: `networks.join_addons[].optional` joins the network an add-on
+  #      offers only while that add-on is installed, active and offering it; the target
+  #      needs no `requires.addons` entry, and its absence is no warning
+  #   23  event signing secrets: `events.send` and `events.receive`; the core keeps one
+  #      secret per provider entry and receiver (`security/events/<entry>/<consumer>/`)
+  #      and renders it with the receiver's address into both bundles
+  #   24  module roles of the papaia-kit 0.4.0 register: an add-on may declare
+  #      `espocrm-user`, `espocrm-admin`, `paperless-user` and `paperless-admin` in
+  #      `exposes[].roles`, and the realm sync creates them; the tool server client
+  #      `mcp-espocrm` and its exchange scope `aud-mcp-espocrm` come from the same register;
+  #      every exchange scope carries the flat `roles` claim, so a tool server can check the
+  #      module role of an exchanged token; every `mcp-*` audience of the register is an
+  #      audit source
+  addon_api: [24]
+# Fallback axis for cores that do not read `requires` yet. 1.14.0 is the first
+# core serving addon_api 24.
+papaia_compat: ">=1.14.0"
+description: "EspoCRM CRM with Keycloak sign-in + checked tool server acting with the person's own rights"
+
+# The software this add-on packages. `version` above counts the add-on itself;
+# the `version` of each entry below is the default tag of its `image_var` in
+# docker-compose.yml, and tools/components.py keeps the two equal.
+components:
+  # The upstream image with the module OidcBearer (espocrm/image).
+  - id: espocrm
+    name: EspoCRM
+    role: primary
+    kind: fidonis
+    image_var: ESPOCRM_IMAGE
+    version: "10.0.13-0.1.0"
+    source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image
+  - id: espocrm-mcp-rbac
+    name: espocrm-mcp-rbac
+    role: primary
+    kind: fidonis
+    image_var: ESPOCRM_MCP_IMAGE
+    version: "0.1.1"
+    source: https://github.com/Fidonis/espocrm-mcp-rbac
+  - id: mariadb
+    name: MariaDB
+    role: sidecar
+    kind: upstream
+    image_var: ESPOCRM_DB_IMAGE
+    version: "11.8.10"
+    source: https://mariadb.org
+  # The signing event relay (espocrm/bridge).
+  - id: espocrm-bridge
+    name: espocrm-bridge
+    role: sidecar
+    kind: fidonis
+    image_var: ESPOCRM_BRIDGE_IMAGE
+    version: "0.1.0"
+    source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge
+
+networks:
+  # Resolved by papaia-ctl against the core .env, matching the add-on's own
+  # compose network name.
+  app_network: "${PAPAIA_PROJECT:-papaia}-espocrm-net"
+  # The proxy reaches EspoCRM's published host and the websocket service; the
+  # workplace's backend reaches the tool server; Mein Bereich (me-web) calls
+  # its describe_access for the page "Meine Anbindungen" and its personal-area
+  # port (personal_settings below, generation 8); EspoCRM sends system mail
+  # through the relay; papaia-audit takes the tool server's audit rows over
+  # mutual TLS (generation 7). The chat reaches the tool
+  # server only through the core chat relay, which the core puts on this
+  # network after `papaia-ctl addon chat allow espocrm`; librechat is never
+  # attached.
+  attach: [nginx-proxy-manager, papaia-work-bff, me-web, smtp-relay, papaia-audit]
+  # The event relay docks onto papaia Flow's module network while Flow is
+  # installed and offers it (generation 22); without Flow nothing is joined.
+  join_addons:
+    - addon: papaia-flow
+      services: [espocrm-bridge]
+      network: "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
+      optional: true
+
+# Certificates of the platform PKI (generation 11, docs/pki.md of the core):
+# the tool server serves the personal area over TLS with this server
+# certificate, under the name Mein Bereich calls it by. The core issues it into
+# <config>/pki/espocrm/espocrm-mcp/ before the add-on starts and copies its CA
+# to personal-settings/module-ca/espocrm.pem, which me-web trusts for this
+# module alone. uid: the user of the espocrm-mcp-rbac image.
+pki:
+  services:
+    - name: espocrm-mcp
+      uid: 10001
+      server: {dns: [espocrm-mcp]}
+
+# Env vars pointing at the bundled-Keycloak CA cert (mounted from
+# $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
+# when auth_provider=external_oidc, and points them at edge-trust.crt for a
+# local issuer name behind the bundled proxy.
+local_ca_env:
+  espocrm: [ESPOCRM_OIDC_CA_FILE]
+  espocrm-mcp: [SSL_CERT_FILE]
+
+env_prompts:
+
+  # ── Core ──────────────────────────────────────────────────────────────────
+  PAPAIA_CONFIG_DIR:
+    label: "papAIa config directory"
+    hint: "Path to the directory created by papaia-ctl setup (PAPAIA_CONFIG_DIR)"
+    default_from_core: PAPAIA_CONFIG_DIR
+    type: text
+
+  OIDC_ISSUER:
+    label: "Keycloak issuer URL"
+    hint: "Browser-facing URL, must match OIDC_ISSUER from core setup"
+    default_from_core: OIDC_ISSUER
+    type: url
+
+  # ── Addresses (filled by the core from integration.nginx) ────────────────
+  CRM_HOST:
+    label: "CRM address"
+    hint: "Public address of the CRM (scheme, host name and port); the core fills it from the host key crm"
+    type: url
+
+  CRM_WS_HOST:
+    label: "Address of the CRM's live updates"
+    hint: "Public address of the websocket service (host key crm-ws); the core fills it"
+    type: url
+    optional: true
+
+  # ── Database ──────────────────────────────────────────────────────────────
+  ESPOCRM_DB_NAME:
+    label: "Database name"
+    type: text
+
+  ESPOCRM_DB_USER:
+    label: "Database user"
+    type: text
+
+  ESPOCRM_DB_PASSWORD:
+    label: "Database password"
+    hint: "Generated; a password of your own must not start with a hyphen, EspoCRM does not start with it"
+    secret: true
+
+  # ── Administrator (break-glass) ───────────────────────────────────────────
+  ESPOCRM_ADMIN_USER:
+    label: "Administrator user name"
+    hint: "Local account for emergencies; people sign in through Keycloak"
+    type: text
+
+  ESPOCRM_ADMIN_PASSWORD:
+    label: "Administrator password"
+    hint: "Generated; re-applied on every start"
+    secret: true
+
+  ESPOCRM_LOCAL_LOGIN:
+    label: "Who may still sign in with a local password"
+    hint: "admin (default): only administrators; all: every user; none: nobody"
+    type: text
+    pattern: "^(admin|all|none)$"
+
+  # ── Keycloak client ───────────────────────────────────────────────────────
+  KC_ESPOCRM_CLIENT_SECRET:
+    label: "Keycloak client secret (espocrm)"
+    hint: "Generated; the core creates the client espocrm with it"
+    secret: true
+
+  # ── Localization ──────────────────────────────────────────────────────────
+  ESPOCRM_LANGUAGE:
+    label: "Language of a new installation"
+    hint: "EspoCRM language code, e.g. de_DE or en_US; used by the first install only"
+    type: text
+    pattern: "^[a-z]{2}_[A-Z]{2}$"
+
+  ESPOCRM_TIME_ZONE:
+    label: "Time zone"
+    type: text
+
+  ESPOCRM_DEFAULT_CURRENCY:
+    label: "Currency"
+    hint: "ISO 4217 code, e.g. EUR"
+    type: text
+    pattern: "^[A-Z]{3}$"
+
+  # ── Service accounts ──────────────────────────────────────────────────────
+  ESPOCRM_SERVICE_ACCOUNTS:
+    label: "Service accounts that may act in the CRM"
+    hint: "Comma separated EspoCRM user names service-account-<client id>, e.g. service-account-flow-engine; each gets the role CRM automation"
+    type: text
+    pattern: "^$|^service-account-[a-z0-9][a-z0-9._-]{0,80}( *, *service-account-[a-z0-9][a-z0-9._-]{0,80})*$"
+
+  ESPOCRM_BEARER_ALLOW_ADMIN:
+    label: "Let EspoCRM administrators use the tools"
+    hint: "false (default): the tool server cannot act as an EspoCRM administrator"
+    type: text
+    pattern: "^(true|false)$"
+
+  # ── Mail ──────────────────────────────────────────────────────────────────
+  ESPOCRM_SMTP_SERVER:
+    label: "Mail server for system mail"
+    hint: "smtp-relay (default) uses the platform's relay (profile smtp); empty leaves the mail settings to EspoCRM's administration"
+    type: text
+    optional: true
+
+  ESPOCRM_MAIL_FROM:
+    label: "Sender address of system mail"
+    hint: "An address of the relay's domain; empty: EspoCRM sends no system mail"
+    default_from_core: SMTP_FROM
+    type: text
+    optional: true
+
+  # ── Tool server ───────────────────────────────────────────────────────────
+  ESPOCRM_MCP_REVOCATIONS_FILE:
+    label: "Revocation list of the platform (path inside the tool server)"
+    hint: "Empty in this release: the list is not mounted yet (README, Known limitations)"
+    type: text
+    optional: true
+
+  ESPOCRM_MCP_REVOCATIONS_DISABLED:
+    label: "Run the tool server without the revocation list"
+    hint: "true until the list is mounted (README, Known limitations)"
+    type: text
+    pattern: "^(true|false)$"
+
+  # ── Events ────────────────────────────────────────────────────────────────
+  ESPOCRM_WEBHOOK_SECRET:
+    label: "Secret of EspoCRM's webhooks to the event relay"
+    hint: "Generated; set on each webhook by events-setup"
+    secret: true
+
+  ESPOCRM_EVENTS_TARGET_URL:
+    label: "Receiver of the CRM's events"
+    hint: "Written by the core (events.send) while a receiver such as papaia Flow is installed; empty: no events are sent"
+    type: text
+    optional: true
+
+  ESPOCRM_EVENTS_SECRET:
+    label: "Signing secret of the CRM's events"
+    hint: "Written by the core (events.send)"
+    secret: true
+    optional: true
+
+  ESPOCRM_EVENTS_WON_STAGE:
+    label: "Stage of a won opportunity"
+    hint: "EspoCRM's stage value that reports opportunity.won (default Closed Won)"
+    type: text
+
+# The web sign-in client. The core generates the rest from `exposes:` below:
+# the resource-server client `mcp-espocrm` (realm sync), its exchange scope
+# and the azp allow list of the audience.
+integration:
+  keycloak:
+    clients:
+      - integration/infra/keycloak/espocrm.json
+    # Created by `start` with the secret and the root URL from the .env.
+    client_secrets:
+      integration/infra/keycloak/espocrm.json:
+        secret_env: KC_ESPOCRM_CLIENT_SECRET
+        root_url_env: CRM_HOST
+  # Interfaces the core gives host names (<host key>.<domain>) and proxy hosts.
+  nginx:
+    - host_key: crm
+      service: espocrm
+      port: 80
+      max_body: 50m
+    - host_key: crm-ws
+      service: espocrm-websocket
+      port: 8080
+      websocket: true
+
+# Event deliveries (generation 23): the core renders the receiver's address
+# and the signing secret of the entry espocrm.crm into the bundle .env.
+events:
+  send:
+    - entry: espocrm.crm
+      url_env: ESPOCRM_EVENTS_TARGET_URL
+      secret_env: ESPOCRM_EVENTS_SECRET
+
+# The one description of what this add-on offers (contract generation 7,
+# schema exposes.v1 of papaia-kit). The entry up to `events` is the file
+# exposes-entry.yaml of espocrm-mcp-rbac 0.1.1, unchanged; `requires`,
+# `volumes` and `storage` below it belong to the add-on. EspoCRM's own rights
+# decide every call for the person or service account in the token.
+exposes:
+  - id: espocrm.crm
+    kind: mcp
+    title:
+      de: CRM (EspoCRM)
+      en: CRM (EspoCRM)
+    description:
+      de: Firmen, Kontakte, Verkaufschancen und Aktivitäten im CRM, mit den Rechten der aufrufenden Person
+        in EspoCRM.
+      en: Accounts, contacts, opportunities and activities in the CRM, with the caller's own rights in EspoCRM.
+    address:
+      service: espocrm-mcp
+      port: 8000
+      scheme: http
+      path: /mcp
+    audience: mcp-espocrm
+    identity:
+      - person
+      - service
+    standard_operations:
+      - describe_access
+      - check_access
+    roles:
+      - name: espocrm-user
+        title:
+          de: CRM nutzen
+          en: Use the CRM
+        description:
+          de: Zugriff auf das CRM über die Werkzeuge; was sichtbar ist, entscheiden die Rechte in EspoCRM.
+          en: Access to the CRM through its tools; EspoCRM's own rights decide what is visible.
+      - name: espocrm-admin
+        title:
+          de: CRM verwalten
+          en: Manage the CRM
+        description:
+          de: Wie CRM nutzen; die Verwaltungsrechte selbst vergibt EspoCRM.
+          en: As Use the CRM; EspoCRM itself grants the administration rights.
+    operations:
+      - name: find_account
+        version: 1
+        title:
+          de: Firmen suchen
+          en: Find accounts
+        description:
+          de: Sucht Firmen im CRM nach Name, Website oder E-Mail-Adresse. Liefert nur Firmen, die die aufrufende
+            Person sehen darf.
+          en: Searches accounts in the CRM by name, website or e-mail address. Returns only accounts the caller
+            may see.
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - q
+          properties:
+            q:
+              type: string
+              minLength: 1
+              maxLength: 200
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 50
+              default: 10
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - count
+            - accounts
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            accounts:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - type
+                  - website
+                  - city
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  name:
+                    type: string
+                  type:
+                    type:
+                      - string
+                      - 'null'
+                  website:
+                    type:
+                      - string
+                      - 'null'
+                  city:
+                    type:
+                      - string
+                      - 'null'
+              maxItems: 50
+        data_class_max: personal
+        rights_check: server
+      - name: get_account
+        version: 1
+        title:
+          de: Firma anzeigen
+          en: Get account
+        description:
+          de: Eine Firma mit Kontakten und offenen Verkaufschancen.
+          en: One account with its contacts and open opportunities.
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - name
+            - type
+            - industry
+            - website
+            - phone
+            - email
+            - city
+            - country
+            - description
+            - assigned_user
+            - teams
+            - contacts
+            - open_opportunities
+            - link
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            name:
+              type: string
+            type:
+              type:
+                - string
+                - 'null'
+            industry:
+              type:
+                - string
+                - 'null'
+            website:
+              type:
+                - string
+                - 'null'
+            phone:
+              type:
+                - string
+                - 'null'
+            email:
+              type:
+                - string
+                - 'null'
+            city:
+              type:
+                - string
+                - 'null'
+            country:
+              type:
+                - string
+                - 'null'
+            description:
+              type:
+                - string
+                - 'null'
+            assigned_user:
+              type:
+                - string
+                - 'null'
+            teams:
+              type: array
+              items:
+                type: string
+            contacts:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - title
+                  - email
+                  - phone
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  name:
+                    type: string
+                  title:
+                    type:
+                      - string
+                      - 'null'
+                  email:
+                    type:
+                      - string
+                      - 'null'
+                  phone:
+                    type:
+                      - string
+                      - 'null'
+              maxItems: 50
+            open_opportunities:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - stage
+                  - amount
+                  - close_date
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  name:
+                    type: string
+                  stage:
+                    type:
+                      - string
+                      - 'null'
+                  amount:
+                    type:
+                      - number
+                      - 'null'
+                  close_date:
+                    type:
+                      - string
+                      - 'null'
+                    maxLength: 32
+              maxItems: 50
+            link:
+              type:
+                - string
+                - 'null'
+        data_class_max: personal
+        resource:
+          type: account
+          id_field: id
+        rights_check: server
+      - name: find_contact
+        version: 1
+        title:
+          de: Kontakte suchen
+          en: Find contacts
+        description:
+          de: Sucht Kontaktpersonen im CRM nach Name, E-Mail-Adresse oder Telefonnummer.
+          en: Searches contacts in the CRM by name, e-mail address or phone number.
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - q
+          properties:
+            q:
+              type: string
+              minLength: 1
+              maxLength: 200
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 50
+              default: 10
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - count
+            - contacts
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            contacts:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - account_id
+                  - account_name
+                  - email
+                  - phone
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  name:
+                    type: string
+                  account_id:
+                    type:
+                      - string
+                      - 'null'
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  account_name:
+                    type:
+                      - string
+                      - 'null'
+                  email:
+                    type:
+                      - string
+                      - 'null'
+                  phone:
+                    type:
+                      - string
+                      - 'null'
+              maxItems: 50
+        data_class_max: personal
+        rights_check: server
+      - name: list_activities
+        version: 1
+        title:
+          de: Aktivitäten einer Firma
+          en: List account activities
+        description:
+          de: Notizen, Anrufe, Termine, Aufgaben und E-Mails einer Firma, die neuesten zuerst.
+          en: Notes, calls, meetings, tasks and e-mails of one account, newest first.
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - account_id
+          properties:
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 50
+              default: 10
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - type
+                  - id
+                  - title
+                  - date
+                  - by
+                properties:
+                  type:
+                    enum:
+                      - note
+                      - call
+                      - meeting
+                      - task
+                      - email
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  title:
+                    type: string
+                  date:
+                    type:
+                      - string
+                      - 'null'
+                    maxLength: 32
+                  by:
+                    type:
+                      - string
+                      - 'null'
+              maxItems: 50
+        data_class_max: personal
+        resource:
+          type: account
+          id_field: account_id
+        rights_check: server
+      - name: list_opportunities
+        version: 1
+        title:
+          de: Verkaufschancen auflisten
+          en: List opportunities
+        description:
+          de: Verkaufschancen, auf Wunsch einer Firma; ohne Angabe nur offene.
+          en: Opportunities, optionally of one account; open ones only unless asked otherwise.
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: []
+          properties:
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            open_only:
+              type: boolean
+              default: true
+            limit:
+              type: integer
+              minimum: 1
+              maximum: 50
+              default: 10
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - count
+            - opportunities
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            opportunities:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - account_id
+                  - stage
+                  - amount
+                  - currency
+                  - close_date
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  name:
+                    type: string
+                  account_id:
+                    type:
+                      - string
+                      - 'null'
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  stage:
+                    type:
+                      - string
+                      - 'null'
+                  amount:
+                    type:
+                      - number
+                      - 'null'
+                  currency:
+                    type:
+                      - string
+                      - 'null'
+                  close_date:
+                    type:
+                      - string
+                      - 'null'
+                    maxLength: 32
+              maxItems: 50
+        data_class_max: personal
+        rights_check: server
+      - name: add_note
+        version: 1
+        title:
+          de: Notiz anlegen
+          en: Add note
+        description:
+          de: Legt eine Notiz im Verlauf einer Firma, eines Kontakts, einer Verkaufschance oder eines Falls
+            an.
+          en: Adds a note to the stream of an account, contact, opportunity or case.
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - parent_type
+            - parent_id
+            - text
+          properties:
+            parent_type:
+              enum:
+                - Account
+                - Contact
+                - Opportunity
+                - Case
+            parent_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            text:
+              type: string
+              minLength: 1
+              maxLength: 5000
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+            - parent_type
+            - parent_id
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            parent_type:
+              enum:
+                - Account
+                - Contact
+                - Opportunity
+                - Case
+            parent_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: personal
+        resource:
+          type: note
+        rights_check: server
+      - name: log_call
+        version: 1
+        title:
+          de: Anruf erfassen
+          en: Log call
+        description:
+          de: Erfasst einen Anruf bei einer Firma. Ein Anruf in der Vergangenheit gilt als geführt, einer
+            in der Zukunft als geplant.
+          en: Logs a call with an account. A call in the past is recorded as held, one in the future as planned.
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - account_id
+            - subject
+            - date_start
+          properties:
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            subject:
+              type: string
+              minLength: 1
+              maxLength: 200
+            description:
+              type: string
+              maxLength: 5000
+            date_start:
+              type: string
+              format: date-time
+              pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,6})?)?(Z|z|[+-][0-9]{2}:[0-9]{2})$(?![\s\S])
+            duration_minutes:
+              type: integer
+              minimum: 1
+              maximum: 600
+              default: 15
+            direction:
+              enum:
+                - Inbound
+                - Outbound
+              default: Outbound
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: personal
+        resource:
+          type: call
+        rights_check: server
+      - name: create_task
+        version: 1
+        title:
+          de: Aufgabe anlegen
+          en: Create task
+        description:
+          de: Legt eine Aufgabe zu einer Firma, einem Kontakt, einer Verkaufschance oder einem Fall an.
+          en: Creates a task for an account, contact, opportunity or case.
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - parent_type
+            - parent_id
+            - name
+          properties:
+            parent_type:
+              enum:
+                - Account
+                - Contact
+                - Opportunity
+                - Case
+            parent_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            due_date:
+              type: string
+              format: date
+              pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}$(?![\s\S])
+            description:
+              type: string
+              maxLength: 5000
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - id
+          properties:
+            id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: personal
+        resource:
+          type: task
+        rights_check: server
+      - name: describe_access
+        version: 1
+        title:
+          de: Eigene Rechte anzeigen
+          en: Describe own access
+        description:
+          de: 'Eigene Rechte im CRM je Art von Datensatz: lesen, ändern, löschen. Nur Rechte, keine Inhalte.'
+          en: 'Own rights in the CRM per kind of record: read, write, delete. Rights only, no content.'
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties: {}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - scopes
+            - as_of
+          properties:
+            scopes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - resource_type
+                  - ids_or_pattern
+                  - rights
+                properties:
+                  resource_type:
+                    enum:
+                      - account
+                      - contact
+                      - opportunity
+                      - case
+                      - note
+                      - call
+                      - task
+                  ids_or_pattern:
+                    oneOf:
+                      - type: string
+                        maxLength: 32
+                      - type: array
+                        items:
+                          type: string
+                  rights:
+                    type: array
+                    uniqueItems: true
+                    items:
+                      enum:
+                        - read
+                        - write
+                        - delete
+            as_of:
+              type: string
+              format: date-time
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title:
+          de: Rechte prüfen
+          en: Check access
+        description:
+          de: 'Prüft ein Recht auf bis zu 100 Datensätzen: erlaubt oder nicht, je Datensatz in der gefragten
+            Reihenfolge. Keine Inhalte.'
+          en: 'Checks one right on up to 100 records: allowed or not, per record in the asked order. No content.'
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - resources
+            - right
+          properties:
+            resources:
+              type: array
+              minItems: 1
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - type
+                  - id
+                properties:
+                  type:
+                    enum:
+                      - account
+                      - contact
+                      - opportunity
+                      - case
+                      - note
+                      - call
+                      - task
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+            right:
+              enum:
+                - read
+                - write
+                - delete
+        output_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - results
+          properties:
+            results:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - type
+                  - id
+                  - allowed
+                properties:
+                  type:
+                    enum:
+                      - account
+                      - contact
+                      - opportunity
+                      - case
+                      - note
+                      - call
+                      - task
+                  id:
+                    type: string
+                    pattern: ^[0-9a-f]{17}$(?![\s\S])
+                  allowed:
+                    type: boolean
+              maxItems: 100
+        data_class_max: internal
+        resource:
+          type: crm_record
+          id_field: resources
+        rights_check: server
+    events:
+      - name: account.created
+        version: 1
+        title:
+          de: Firma angelegt
+          en: Account created
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - account_id
+          properties:
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: internal
+      - name: opportunity.won
+        version: 1
+        title:
+          de: Verkaufschance gewonnen
+          en: Opportunity won
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - opportunity_id
+            - account_id
+          properties:
+            opportunity_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: internal
+      - name: case.created
+        version: 1
+        title:
+          de: Fall angelegt
+          en: Case created
+        payload_schema:
+          type: object
+          additionalProperties: false
+          required:
+            - case_id
+          properties:
+            case_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+            account_id:
+              type: string
+              pattern: ^[0-9a-f]{17}$(?![\s\S])
+        data_class_max: internal
+
+    # ── Add-on part of the entry ──────────────────────────────────────────
+    requires:
+      addon_api: [24]
+    # Every named volume of docker-compose.yml is one backup item.
+    volumes:
+      - name: espocrm-dbdata
+        backup: include
+      - name: espocrm-data
+        backup: include
+      - name: espocrm-custom
+        backup: include
+      - name: espocrm-client-custom
+        backup: include
+      - name: espocrm-bridge-state
+        backup: exclude
+        reason:
+          de: "Zuordnung Verkaufschance zu Firma (nur Kennungen) für opportunity.won; events-setup baut sie aus dem CRM neu auf."
+          en: "Opportunity-to-account map (ids only) for opportunity.won; events-setup rebuilds it from the CRM."
+      # The tool server's state folder: audit rows not yet acknowledged and the
+      # source_seq counter of mcp-espocrm. Never restore an older state while
+      # papaia-audit holds rows of that source.
+      - name: espocrm-mcp-audit
+        backup: include
+      - name: espocrm-mcp-audit-client
+        backup: exclude
+        reason:
+          de: "Kopie des Audit-Zertifikats des Werkzeugservers; wird bei jedem Start aus der Konfiguration des Kerns neu angelegt."
+          en: "Copy of the tool server's audit certificate; made again from the core's configuration on every start."
+    # Made by hand in 0.1.0 (README, Exit): database dump and volumes with an
+    # index.json the schema describes.
+    export:
+      exit: {format: espocrm.exit/1, schema: schemas/espocrm-exit-1.json}
+    storage:
+      personal_data: true
+      retention:
+        until: legal_obligation
+        note:
+          de: "CRM-Daten bleiben nach der Aufbewahrungsregel des Betreibers (Handels- und Steuerrecht); Konten bis zu ihrer Löschung in EspoCRM."
+          en: "CRM data follows the operator's retention rule (commercial and tax law); accounts last until they are deleted in EspoCRM."
+      categories:
+        - id: users
+          title: {de: "Konten", en: "User accounts"}
+          purpose:
+            de: "Anmeldung über den Anmeldedienst, Zuordnung zu Teams und Rollen in EspoCRM, Benutzer der Dienstkonten."
+            en: "Sign-in through the identity provider, assignment to EspoCRM's teams and roles, users of the service accounts."
+          legal_basis: {de: "Art. 6 Abs. 1 lit. b und f DSGVO", en: "Art. 6(1)(b) and (f) GDPR"}
+          retention: {until: account_deleted}
+          data_class: personal
+          # EspoCRM keeps no `sub`; the person cannot be found by the core's
+          # person run yet (README, Requests of a person).
+          erasure: on_request
+          on_request:
+            action: person-export
+            way:
+              de: "Die CRM-Verwaltung deaktiviert oder löscht das Konto in EspoCRM (Verwaltung, Benutzer); person-export meldet sich bis dahin als nicht unterstützt."
+              en: "The CRM administration deactivates or deletes the account in EspoCRM (Administration, Users); until then person-export reports itself as not supported."
+            responsible: {de: "CRM-Verwaltung", en: "CRM administration"}
+        - id: crm_records
+          title: {de: "CRM-Daten", en: "CRM records"}
+          purpose:
+            de: "Firmen, Kontakte, Interessenten, Verkaufschancen, Fälle und Aktivitäten (Anrufe, Termine, Aufgaben, E-Mails, Notizen) mit ihrem Verlauf."
+            en: "Accounts, contacts, leads, opportunities, cases and activities (calls, meetings, tasks, e-mails, notes) with their stream."
+          legal_basis:
+            de: "Art. 6 Abs. 1 lit. b, c und f DSGVO"
+            en: "Art. 6(1)(b), (c) and (f) GDPR"
+          retention: {until: legal_obligation}
+          data_class: confidential
+          erasure: on_request
+          on_request:
+            action: person-export
+            way:
+              de: "Auskunft und Löschung zu Kontakten und Interessenten erledigt die CRM-Verwaltung in EspoCRM (Export, Löschen); Daten unter Aufbewahrungspflicht bleiben bis zu deren Ende."
+              en: "Information and erasure for contacts and leads are done by the CRM administration in EspoCRM (export, delete); data under a retention duty stays until it ends."
+            responsible: {de: "CRM-Verwaltung", en: "CRM administration"}
+      secrets:
+        - {kind: database, location: espocrm-dbdata}
+        - {kind: file, location: espocrm-data}
+
+  # The person's open CRM tasks for "Meine Aufgaben" (papaia-kit contract/tasks.md):
+  # the two task routes of the tool server, on the MCP port without /mcp. An entry
+  # of its own, because the kit's collector reads the routes on the entry's
+  # address; same audience and service as espocrm.crm. identity names service as
+  # espocrm.crm does: a person-only entry would make the whole audience
+  # person-only in the realm; the routes themselves refuse service accounts.
+  # Mein Bereich reads them after the pairing papaia-me -> mcp-espocrm (effect r),
+  # the same pairing as its personal area; the tool server answers its tasks to
+  # the clients in TASK_CLIENTS only, and gives a task client other than papaia-me
+  # no other route.
+  - id: espocrm.tasks
+    kind: rest
+    title: {de: "CRM", en: "CRM"}
+    description:
+      de: "Offene Aufgaben im CRM, die der angemeldeten Person zugewiesen sind, für Meine Aufgaben."
+      en: "Open CRM tasks assigned to the signed-in person, for My tasks."
+    address:
+      service: espocrm-mcp
+      port: 8000
+      scheme: http
+    audience: mcp-espocrm
+    identity: [person, service]
+    operations:
+      - name: list_tasks
+        version: 1
+        title: {de: "Meine Aufgaben", en: "My tasks"}
+        description:
+          de: "Offene Aufgaben (nicht erledigt oder abgebrochen), die der Person zugewiesen sind, im Format papaia.task-item/1."
+          en: "Open tasks (neither completed nor canceled) assigned to the person, in the format papaia.task-item/1."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: personal
+        rights_check: server
+      - name: list_tasks_summary
+        version: 1
+        title: {de: "Anzahl meiner Aufgaben", en: "Count of my tasks"}
+        description:
+          de: "Anzahl offener und überfälliger Aufgaben der Person und eine Kennung des Stands."
+          en: "Number of open and overdue tasks of the person and an id of the state."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks/summary
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+    requires:
+      addon_api: [24]
+
+  # EspoCRM's own interface in the module switcher. visible_for_roles also puts
+  # the module roles into the token scope of the platform's clients (realm sync),
+  # so an exchanged token for mcp-espocrm (Mein Bereich, workplace, chat relay)
+  # carries espocrm-user or espocrm-admin for the tool server's role step.
+  - id: espocrm.web
+    kind: ui
+    title: {de: "CRM", en: "CRM"}
+    description:
+      de: "Firmen, Kontakte, Verkaufschancen und Aktivitäten in EspoCRM."
+      en: "Accounts, contacts, opportunities and activities in EspoCRM."
+    identity: [person]
+    ui:
+      - id: crm
+        title: {de: "CRM", en: "CRM"}
+        summary: {de: "Kunden, Kontakte und Verkaufschancen", en: "Customers, contacts and opportunities"}
+        example: {de: "Was ist bei Holzbau Hirsch offen?", en: "What is open at Holzbau Hirsch?"}
+        icon: briefcase
+        order: 40
+        host_key: crm
+        path: /
+        visible_for_roles: [espocrm-user, espocrm-admin]
+        # EspoCRM routes in the URL fragment (/#Account/view/<id>), which the
+        # target patterns of the contract cannot express: no targets for now.
+        opens_in: new_tab
+    requires:
+      addon_api: [24]
+
+# The CRM in Mein Bereich (generation 8, personal-area contract version 1:
+# the version whose inline endpoint makes the core hand me-web the CA of an
+# https endpoint). The tool server serves it on its own TLS port, behind the
+# same check chain as its tools (ADR 0041, one checked door): the summary
+# counts and the export lists the records the person is assigned to or
+# created (accounts, contacts, opportunities, calls, tasks) and the notes the
+# person wrote, read in EspoCRM with the person's own token. Me exchanges that
+# token for mcp-espocrm after the pairing papaia-me -> mcp-espocrm with the
+# effect r (README, Personal area). No settings of its own and no
+# erasure: the CRM keeps business records of the company.
+personal_settings:
+  api: 1
+  module: espocrm
+  title: {de: "CRM", en: "CRM"}
+  endpoint:
+    service: espocrm-mcp
+    scheme: https
+    port: 8443
+    base_path: /api/v1/me/settings
+    audience: mcp-espocrm
+  data:
+    summary: /api/v1/me/data/summary
+    export: /api/v1/me/data/export
+    # Business records of the company: no deletion on the person's request; they
+    # stay under the operator's retention rule (accounts: data.categories, users).
+    erasure: none
+  groups: []
+
+# Operator actions (`papaia-ctl addon run espocrm <name>`), each a one-shot
+# `docker compose run --rm` of espocrm-actions (profile `actions`), which runs
+# runtime/provision.php with the action as argument.
+actions:
+  provision:
+    service: espocrm-actions
+    args: [provision]
+    description: >-
+      Applies the .env to the CRM again: administrator password, roles and
+      teams of the module roles, service-account users, Keycloak sign-in,
+      mail relay. Runs on every start by itself (espocrm-init).
+    destructive: false
+  events-setup:
+    service: espocrm-actions
+    args: [events-setup]
+    description: >-
+      Creates or repairs EspoCRM's webhooks to the event relay espocrm-bridge
+      and hands it the account of every opportunity (README, Events).
+    destructive: false
+  events-remove:
+    service: espocrm-actions
+    args: [events-remove]
+    description: >-
+      Deletes the webhooks events-setup created; no other webhook is touched.
+    destructive: false
+  # Reserved (generation 15): run by `papaia-ctl person export` for a
+  # person. Not supported in 0.1.0: it fails with a message, so the export
+  # names the add-on as missing (README, Requests of a person).
+  person-export:
+    service: espocrm-actions
+    args: [person-export]
+
+install_notes:
+  - "Give people the realm role espocrm-user or espocrm-admin; on sign-in EspoCRM puts them into the team CRM users or CRM admins, which carry the roles CRM user and CRM admin. espocrm-admin also makes the person an EspoCRM administrator at the next sign-in, and taking it away makes them a regular user again (README, Sign-in and rights)."
+  - "For the chat: papaia-ctl addon chat allow espocrm. For the workplace: papaia-ctl pairing approve --client papaia-work --audience mcp-espocrm --effects r (README, Catalog entry)."
+  - "For Mein Bereich (connections, overview, My data, Meine Aufgaben): papaia-ctl pairing approve --client papaia-me --audience mcp-espocrm --effects r (README, Personal area)."
+  - "For CRM events to papaia Flow: install Flow, start the add-on again (the core renders ESPOCRM_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run espocrm events-setup (README, Events)."
+  - "The tool server runs without the platform's revocation list in this release (ESPOCRM_MCP_REVOCATIONS_DISABLED=true); a revoked session keeps working until its token expires (README, Known limitations)."
+
+# Knowledge sources this add-on contributes to the knowledge-map profile
+# (addon_api 6, ADR 0014, 0015). The source is reached over the chat entry
+# the core renders from `espocrm.crm` above, named after its audience
+# (`mcp-espocrm`); `key_tools` are operations of that entry.
+knowledge:
+  sources:
+    - id: espocrm.crm
+      system: "CRM (EspoCRM)"
+      access:
+        - via: mcp
+          target: mcp-espocrm
+          key_tools: [find_account, get_account, list_activities]
+      coverage: >-
+        Customers and prospects: accounts, their contacts, open and won
+        opportunities, cases and the history of calls, meetings, tasks and
+        e-mails with them. The place where "what is going on with customer X"
+        is answered.
+      topics:
+        - {id: crm.accounts, label: "Customers & accounts", synonyms: [clients, companies, Kunden]}
+        - {id: crm.sales, label: "Opportunities & sales pipeline", synonyms: [deals, offers]}
+        - {id: crm.activities, label: "Customer activities", synonyms: [calls, meetings, contact history]}
+      not_covered:
+        - {what: "invoices or signed contracts as documents"}
+        - {what: "process documentation or how-tos"}
+      example_queries:
+        - "what is the status with customer X"
+        - "which opportunities with X are open"
+        - "when did we last talk to X"
+      counter_examples:
+        - "show me the signed contract with X"
+      required_roles: [espocrm-user, espocrm-admin]
+      source_of_truth_for: [crm.accounts, crm.sales]

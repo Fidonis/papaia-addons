@@ -835,6 +835,56 @@ class PaperlessConnectTests(unittest.TestCase):
         self.assertIn("second host account", section)
 
 
+class EspocrmTests(unittest.TestCase):
+    """The tool server of the espocrm add-on delivers its audit rows to the core."""
+
+    def setUp(self) -> None:
+        self.path = REPO_ROOT / "espocrm"
+        self.manifest = components.load_manifest(self.path)
+
+    def test_manifest_and_files_agree(self) -> None:
+        self.assertEqual(components.check_addon(self.path), [])
+
+    def test_the_tool_server_delivers_audit_rows_to_the_core(self) -> None:
+        self.assertIn("papaia-audit", self.manifest["networks"]["attach"])
+        compose = exposes.compose_file(self.path)
+        mcp = compose["services"]["espocrm-mcp"]
+        env = mcp["environment"]
+        # papaia-audit takes only writers of the certificate's source.
+        self.assertEqual(env["AUDIT_SOURCE"], "mcp-espocrm")
+        self.assertTrue(env["AUDIT_WRITER"].startswith("mcp-espocrm/"))
+        self.assertEqual(env["AUDIT_INGEST_URL"], "https://papaia-audit:8443/v1/ingest")
+        self.assertEqual(env["AUDIT_OUTBOX_FILE"], "/var/lib/espocrm-mcp/audit/outbox.sqlite3")
+        self.assertEqual(env["AUDIT_CLIENT_DIR"], "/run/papaia/audit/client")
+        # The settings of another writer are not read by espocrm-mcp-rbac.
+        for other in ("AUDIT_URL", "AUDIT_CERT_FILE", "AUDIT_KEY_FILE", "AUDIT_CA_FILE",
+                      "AUDIT_STDERR", "AUDIT_FILE"):
+            self.assertNotIn(other, env)
+        # The volume holds the whole state folder the image prepares.
+        self.assertIn("espocrm-mcp-audit:/var/lib/espocrm-mcp", mcp["volumes"])
+        self.assertIn("espocrm-mcp-audit-client:/run/papaia/audit:ro", mcp["volumes"])
+        self.assertEqual(mcp["depends_on"]["espocrm-mcp-audit-init"]["condition"],
+                         "service_completed_successfully")
+        init = compose["services"]["espocrm-mcp-audit-init"]
+        sources = [v["source"] for v in init["volumes"] if isinstance(v, dict)]
+        # The folder of this one source, never the folder of every source.
+        self.assertIn("${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-espocrm", sources)
+        self.assertEqual(init["network_mode"], "none")
+        self.assertEqual(init["cap_add"], ["CHOWN", "DAC_OVERRIDE"])
+        self.assertEqual(init["image"], mcp["image"])
+        # The copy lands where AUDIT_CLIENT_DIR points: /audit-copy/client in the
+        # init step is /run/papaia/audit/client in espocrm-mcp, for its uid 10001.
+        self.assertIn("espocrm-mcp-audit-client:/audit-copy", init["volumes"])
+        self.assertIn("espocrm-mcp-audit:/audit-state", init["volumes"])
+        self.assertEqual(init["command"][1:], ["/audit-copy/client", "/audit-state", "10001:10001"])
+
+    def test_the_outbox_is_kept_and_the_copy_is_not(self) -> None:
+        entry = next(e for e in self.manifest["exposes"] if e["id"] == "espocrm.crm")
+        backup = {v["name"]: v["backup"] for v in entry["volumes"]}
+        self.assertEqual(backup["espocrm-mcp-audit"], "include")
+        self.assertEqual(backup["espocrm-mcp-audit-client"], "exclude")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_no_manifest_carries_the_undecided_marker(self) -> None:
         for path in components.addon_dirs(REPO_ROOT):

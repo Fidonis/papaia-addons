@@ -9121,6 +9121,26 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-148088
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. The description of the CVE names crafted network traffic and a page of Chromium's WebUI; this Chromium gets neither. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-148088
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. The description of the CVE names crafted network traffic and a page of Chromium's WebUI; this Chromium gets neither. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-143951
     package: dbus
     image: docker.io/gotenberg/gotenberg

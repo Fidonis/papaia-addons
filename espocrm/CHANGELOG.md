@@ -23,6 +23,10 @@ The first version in a release of this repository; 0.1.0 exists as an image only
 - The image's workflow signs people in on every build: new users and changed roles, through
   an identity provider on a port other than 443.
 
+### Security
+- The image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246, HIGH).
+  No other package changes.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

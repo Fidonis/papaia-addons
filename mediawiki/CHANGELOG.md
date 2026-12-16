@@ -5,6 +5,21 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [1.2.2] - 2026-12-16
+
+### Security
+- The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
+  HIGH; DSA-6714-1), and the kernel headers `linux-libc-dev` to 6.12.122-1 (CVE-2026-145924,
+  CRITICAL, and 14 HIGH). No build of the base image carries them yet. MediaWiki 1.43.13, the
+  commits of the extensions and every other Debian package stay as in 1.2.1. The extensions
+  name their PHP libraries by range, so the build takes two newer ones: `firebase/php-jwt`
+  7.3.1 (7.3.0 before) and `composer/installers` 2.4.0 (2.3.0 before).
+
+### Upgrade notes
+- Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of
+  materials and refuses another tag of a listed repository, so a host on it stays on 1.2.1.
+- Configuration, ports, networks, the user and the database volume are unchanged.
+
 ## [1.2.1] - 2026-12-12
 
 ### Changed

@@ -73,14 +73,14 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_GATE_IMAGE
-    version: "1.31.10-alpine-slim"
+    version: "1.31.11-alpine-slim"
     source: https://nginx.org
   - id: valkey
     name: Valkey
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_REDIS_IMAGE
-    version: "9.2.1-alpine"
+    version: "9.2.2-alpine"
     source: https://github.com/valkey-io/valkey
   - id: postgres
     name: PostgreSQL

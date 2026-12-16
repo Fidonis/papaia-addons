@@ -13,7 +13,7 @@ in the footer of the CRM, on its page "About" and as the label
 | Base image `docker.io/espocrm/espocrm:10.0.13-apache` | [espocrm/espocrm-docker](https://github.com/espocrm/espocrm-docker), the commit in the base image's label `org.opencontainers.image.revision` |
 | PHP libraries newer than in EspoCRM's release | [`vendor.lock`](vendor.lock): version, commit and archive of each |
 | Debian packages newer than in the base image | `DEBIAN_SECURITY_UPGRADES` in the [`Dockerfile`](Dockerfile): name and version of each; their sources are in Debian's archive and at [snapshot.debian.org](https://snapshot.debian.org/) |
-| Module OidcBearer, sign-in of the tool server | [Fidonis/espocrm-oidc-bearer, `d6e51c6`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/d6e51c60ac6969e76b3661dcb2fb85d1a69378f4) |
+| Module OidcBearer, sign-in of the tool server | [Fidonis/espocrm-oidc-bearer, `81875c7`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/81875c74d6b5be05ee7445d049dfb5b05bc9c27c) |
 | Module PapaiaSource, the link in the footer | [`PapaiaSource/`](PapaiaSource/) |
 | Text on the page "About", start step, Apache configuration | [`about-source.md`](about-source.md), [`papaia-start.sh`](papaia-start.sh), [`papaia-currency.php`](papaia-currency.php), [`papaia-published.conf`](papaia-published.conf) |
 

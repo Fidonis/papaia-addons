@@ -1,5 +1,5 @@
 name: mediawiki
-version: 1.2.1
+version: 1.2.2
 addon_repo: papaia-addon-mediawiki
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -41,7 +41,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: MEDIAWIKI_DB_IMAGE
-    version: "11.8.10"
+    version: "11.8.10-noble"
     source: https://mariadb.org
 
 networks:

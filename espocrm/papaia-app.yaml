@@ -72,7 +72,7 @@ components:
     role: sidecar
     kind: upstream
     image_var: ESPOCRM_DB_IMAGE
-    version: "11.8.10"
+    version: "11.8.10-noble"
     source: https://mariadb.org
   # The signing event relay (espocrm/bridge).
   - id: espocrm-bridge

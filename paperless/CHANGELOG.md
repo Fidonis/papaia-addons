@@ -62,6 +62,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Requires papaia 1.14.0 or later (contract generation 24).
 
 ### Upgrade notes
+- **Move the documents out of the add-on's folder first.** By default they lie in
+  `data/` of the installed version. An upgrade switches to the folder of the new version,
+  where Paperless finds none of them: every download answers `404`. Before the upgrade,
+  stop the add-on, move `data/media`, `data/export` and `data/consume` to a fixed place
+  outside it and set `MEDIA_DIRECTORY`, `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` to
+  absolute paths. papaia 1.14.0 refuses the upgrade until then.
+- **Documents missing since an earlier upgrade**, for example from papaia-addons 1.5.0 to
+  1.6.0, still lie in the folder of the older version. Do not delete that folder; the
+  README has the steps to bring them back without overwriting newer ones (README, Where the
+  documents are stored).
 - **The first start rebuilds the search index.** Paperless-ngx 3.6 has a new index format;
   the start does this by itself, and the web interface answers only afterwards. Measured on
   an SSD with documents of two to three pages: 13 seconds for 10 000 documents, 42 seconds
@@ -85,11 +95,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `papaia-ctl realm sync` after assigning them. Run it after withdrawing one, too: the
   tools refuse the person by themselves, Mein Bereich follows with the sync. Signing in to Paperless in the browser is
   not affected.
-- **Check the sign-in client.** The core leaves the addresses of an existing client
-  `paperless` as they are. One with the redirect URI `<PAPERLESS_PUBLIC_URL>/*` keeps
-  working. One with only `*` does not, since the realm hardening of the core removes that
-  entry: set the root URL, the redirect URI and the post logout redirect URI in Keycloak
-  (README, Register Keycloak clients).
+- **Check the sign-in client.** A client `paperless` made from the file of an earlier
+  release has the redirect URI `*`. The realm hardening of the core removes that entry, and
+  then nobody can sign in to Paperless in the browser. Set the exact addresses in Keycloak:
+  the root URL, the redirect URI `/accounts/oidc/keycloak/login/callback/` and the post
+  logout redirect URI (README, Register Keycloak clients). One with the redirect URI
+  `<PAPERLESS_PUBLIC_URL>/*` keeps working.
 - **Check `PAPERLESS_HTTP_PROTOCOL`.** An existing `.env` keeps its value. When it says
   `http` and `PAPERLESS_PUBLIC_URL` starts with `https://`, set it to `https`; otherwise
   Keycloak refuses the sign-in with `invalid_redirect_uri`.

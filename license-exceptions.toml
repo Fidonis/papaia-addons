@@ -44,7 +44,7 @@ scope = "service"
 reason = "Separately running CRM service, a modified version of EspoCRM 10.0.13: the modules OidcBearer and PapaiaSource are added, six bundled PHP libraries (MIT) and Debian packages are raised to fixed releases; no file of EspoCRM's own code is changed. The footer and the page About offer everyone signed in the source at the commit the image was built from (AGPL section 13): espocrm/image, EspoCRM's tag and the repository Fidonis/espocrm-oidc-bearer."
 adr = "docs/development.md#licenses"
 expires = 2027-06-13
-approved_by = "pending (owner approval)"
+approved_by = "owner (Marko Boehm, 2026-12-16)"
 
 # Dependency of papaia-kit (CI tool set). Its metadata only carries the
 # classifier "BSD License"; LICENSE.txt in the wheel is the BSD 3-clause text.

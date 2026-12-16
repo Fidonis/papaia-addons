@@ -90,7 +90,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 #   libc6-dev       2.41-12+deb13u6       CVE-2026-136270
 #   login.defs      1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
 #   passwd          1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
-#   linux-libc-dev  6.12.121-1            CVE-2026-139281 (CRITICAL) and 162 HIGH kernel CVEs
+#   linux-libc-dev  6.12.122-1            CVE-2026-139281, CVE-2026-145924 (CRITICAL) and 176 HIGH kernel CVEs
 #   apache2         2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
 #   apache2-bin     2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
 #   apache2-data    2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
@@ -107,7 +107,7 @@ libc-dev-bin=2.41-12+deb13u6 \
 libc6-dev=2.41-12+deb13u6 \
 login.defs=1:4.17.5-0+deb13u1 \
 passwd=1:4.17.5-0+deb13u1 \
-linux-libc-dev=6.12.121-1 \
+linux-libc-dev=6.12.122-1 \
 apache2=2.4.72-1~deb13u1 \
 apache2-bin=2.4.72-1~deb13u1 \
 apache2-data=2.4.72-1~deb13u1 \

@@ -539,16 +539,16 @@ papaia 1.14.0 and later refuses the upgrade as long as the folders in use lie in
 add-on's folder. Docker creates folders that do not exist.
 
 Another place works too, such as a separate disk, with two limits. A backup started in the
-manager leaves out, without a message, folders outside the workspace, because the manager
-does not see them; `papaia-ctl backup` on the host takes them. Below `PAPAIA_CONFIG_DIR`,
+manager leaves out folders outside the workspace, because the manager does not see them, and
+names them in its output; `papaia-ctl backup` on the host takes them. Below `PAPAIA_CONFIG_DIR`,
 no backup takes them with the add-on (see
 [Personal data and backup](#personal-data-and-backup)).
 
 ### Move the documents out of the add-on's folder
 
 For an installation that runs with the defaults, before its next upgrade. A folder whose
-variable already names a place outside stays where it is. `papaia-ctl addon list` shows the
-folder of the installed version.
+variable already names a place outside stays where it is. `papaia-ctl addon list --json`
+shows the folder of the installed version (`path`).
 
 1. Stop the add-on and move the three folders, empty ones too. `mv` keeps the owner and
    the rights of the files, which Paperless needs:
@@ -571,8 +571,8 @@ folder of the installed version.
    papaia-ctl addon run paperless sanity-check
    ```
 
-3. Make a new backup. One from before the move holds the documents for the old folder, and
-   `papaia-ctl restore` skips them when that folder no longer exists.
+3. Make a new backup. One from before the move belongs to the old folder: a restore from it
+   does not bring the documents to the new place.
 
    ```bash
    papaia-ctl backup --only=addon:paperless

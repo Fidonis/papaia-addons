@@ -71,7 +71,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
-| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.0` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
+| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.1` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
 <!-- components:end -->
 
 ---

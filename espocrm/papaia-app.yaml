@@ -58,7 +58,7 @@ components:
     role: primary
     kind: fidonis
     image_var: ESPOCRM_IMAGE
-    version: "10.0.13-0.1.0"
+    version: "10.0.13-0.1.1"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image
   - id: espocrm-mcp-rbac
     name: espocrm-mcp-rbac
@@ -80,7 +80,7 @@ components:
     role: sidecar
     kind: fidonis
     image_var: ESPOCRM_BRIDGE_IMAGE
-    version: "0.1.0"
+    version: "0.1.1"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge
 
 networks:

@@ -79,15 +79,16 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 ## Installation via papaia-ctl
 
 ```bash
-# 1. Clone this addon into your workspace
-git clone https://github.com/Fidonis/papaia-addon-paperless addons/paperless
+# 1. Clone the add-ons into your workspace
+git clone https://github.com/Fidonis/papaia-addons addons
 
 # 2. Install — seeds .env in the config bundle, registers in deployment.yaml, renders config
 papaia-ctl addon install paperless --path=addons/paperless
 
 # 3. Follow the Keycloak checklist printed by install (see below)
 
-# 4. Edit CHANGE_ME values in <papaia-config>/addons/paperless/.env
+# 4. Edit <papaia-config>/addons/paperless/.env: the CHANGE_ME values, and absolute
+#    paths for the documents (see "Where the documents are stored")
 
 # 5. Start the addon
 papaia-ctl addon start paperless
@@ -117,6 +118,10 @@ Edit `.env` and fill in all `CHANGE_ME` values:
 | `PAPERLESS_SECRET_KEY` | Django secret key (generate ≥ 64 chars randomly) |
 | `PAPERLESS_ADMIN_PASSWORD` | Bootstrap admin password (generate randomly) |
 | `KC_PAPERLESS_CLIENT_SECRET` | Keycloak client secret for the `paperless` OIDC client |
+
+Set `MEDIA_DIRECTORY`, `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` to absolute paths
+outside this directory as well (see
+[Where the documents are stored](#where-the-documents-are-stored)).
 
 Paperless accepts requests only for the host name of `PAPERLESS_PUBLIC_URL`,
 `localhost` and the names in `PAPERLESS_ALLOWED_HOSTS` (default `paperless`,
@@ -503,6 +508,103 @@ only), and the realm sync then writes
 list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends its gate secret;
 0.1.1 sends none, and the gate refuses every call).
 
+
+---
+
+## Where the documents are stored
+
+Paperless keeps the documents in folders of the host, not in Docker volumes:
+
+| Variable | Default | Content |
+|---|---|---|
+| `MEDIA_DIRECTORY` | `./data/media` | every document: original, archive file and thumbnail |
+| `EXPORT_DIRECTORY` | `./data/export` | what the exporter writes (see [Scheduled export](#scheduled-export)) |
+| `CONSUME_DIRECTORY` | `./data/consume` | files Paperless has yet to take in |
+
+**Set all three to absolute paths outside the add-on's folder, in a new installation
+before the first start.** A good place is `addon-data/paperless` in the workspace, the
+folder that holds the `papaia` checkout (`PAPAIA_WORKSPACE_DIR`, here `/srv/papaia`). In
+`<papaia-config>/addons/paperless/.env`:
+
+```ini
+MEDIA_DIRECTORY=/srv/papaia/addon-data/paperless/media
+EXPORT_DIRECTORY=/srv/papaia/addon-data/paperless/export
+CONSUME_DIRECTORY=/srv/papaia/addon-data/paperless/consume
+```
+
+The defaults lie in the folder of the installed version, and `papaia-ctl addon upgrade`
+switches to the folder of another one. There `data/` is empty: Paperless still lists every
+document, every download answers `404`, and deleting the old folder deletes the documents.
+papaia 1.14.0 and later refuses the upgrade as long as the folders in use lie in the
+add-on's folder. Docker creates folders that do not exist.
+
+Another place works too, such as a separate disk, with two limits. A backup started in the
+manager leaves out folders outside the workspace, because the manager does not see them, and
+names them in its output; `papaia-ctl backup` on the host takes them. Below `PAPAIA_CONFIG_DIR`,
+no backup takes them with the add-on (see
+[Personal data and backup](#personal-data-and-backup)).
+
+### Move the documents out of the add-on's folder
+
+For an installation that runs with the defaults, before its next upgrade. A folder whose
+variable already names a place outside stays where it is. `papaia-ctl addon list --json`
+shows the folder of the installed version (`path`).
+
+1. Stop the add-on and move the three folders, empty ones too. `mv` keeps the owner and
+   the rights of the files, which Paperless needs:
+
+   ```bash
+   CURRENT=/path/to/the/installed/version/paperless
+   STORE=/srv/papaia/addon-data/paperless
+   papaia-ctl addon stop paperless
+   sudo mkdir -p "$STORE"
+   sudo mv "$CURRENT/data/media" "$CURRENT/data/export" "$CURRENT/data/consume" "$STORE/"
+   ```
+
+2. Set the three variables as above and start the add-on again. Open a document that was
+   there before, and check the archive: the second command names each document whose file
+   is missing (`original_missing`) and then ends with an error. `"documents": 0` in its
+   output means no document with a finding, not an empty archive.
+
+   ```bash
+   papaia-ctl addon start paperless
+   papaia-ctl addon run paperless sanity-check
+   ```
+
+3. Make a new backup. One from before the move belongs to the old folder: a restore from it
+   does not bring the documents to the new place.
+
+   ```bash
+   papaia-ctl backup --only=addon:paperless
+   ```
+
+Then upgrade.
+
+### Documents left in the folder of an older version
+
+An upgrade that ran without the move, for example from papaia-addons 1.5.0 to 1.6.0, left
+the older documents in the folder of the older version: Paperless lists them but cannot
+open them, while newer ones work. **Do not delete the older folder**, neither by hand nor
+in the manager, and bring the files back:
+
+1. Move the folders of the installed version as in step 1 above and set the three
+   variables, but do not start the add-on yet.
+2. Copy the older documents to them. `-n` overwrites nothing and `-a` keeps owner and
+   rights; `cp` may print a warning about `-n`. With several older versions, repeat this
+   for each, the newest first.
+
+   ```bash
+   OLDER=/path/to/the/older/version/paperless
+   sudo cp -an "$OLDER/data/media/." "$STORE/media/"
+   ```
+
+3. Go on with steps 2 and 3 above. The check also names files of documents deleted since
+   the upgrade (`orphaned_file`).
+4. Look into `$OLDER/data/consume`: files there were never taken in. Copy them to
+   `$STORE/consume` while the add-on runs. `$OLDER/data/export` can stay behind, the next
+   export is written anew.
+
+Delete the older folder only when no document is missing any more.
 
 ---
 
@@ -1226,7 +1328,8 @@ The documents themselves live in the bind mounts `MEDIA_DIRECTORY`,
 takes every directory an add-on service mounts writable from the host, beside the named
 volumes. A relative path such as the default `./data/media` is resolved against the
 add-on's directory (the `--path` of `addon install`), so the default lands in
-`<add-on directory>/data/…`. Left out are read-only mounts (`bridge/`), anything below
+`<add-on directory>/data/…`, which an upgrade leaves behind (see
+[Where the documents are stored](#where-the-documents-are-stored)). Left out are read-only mounts (`bridge/`), anything below
 `$PAPAIA_CONFIG_DIR` (in the configuration archive), single files, and a directory that
 does not exist when the backup runs. The scheduled export in `EXPORT_DIRECTORY` is a
 second full copy of the archive and makes the backup about twice as large; put it on a
@@ -1243,10 +1346,12 @@ describes its `manifest.json`.
 
 **Upgrade test.** `tools/test_paperless_upgrade_live.py` installs the add-on with
 Paperless-ngx 3.5.1, writes synthetic documents, users, groups and permissions,
-switches to the add-on's default image on the same volumes and checks that files,
-tag tree, search, users, permissions and the gate are unchanged, that the start alone
-rebuilt the search index, and that the sign-in, the MCP server, the event relay and the
-bridge jobs work. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
+switches to the add-on's default image on the same volumes, from the folder of another
+version, and checks that files, tag tree, search, users, permissions and the gate are
+unchanged, that the start alone rebuilt the search index, and that the sign-in, the MCP
+server, the event relay and the bridge jobs work. It runs the commands of
+[Where the documents are stored](#where-the-documents-are-stored), also for an upgrade that
+left the documents behind. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
 the rebuild. It needs Docker and runs only when asked for:
 
 ```bash

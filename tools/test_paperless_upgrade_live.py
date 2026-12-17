@@ -27,19 +27,26 @@ the MCP server too. Phase 2 removes the containers but not the volumes and start
 add-on's default image, 3.6.1, whose new index schema makes it rebuild the search index at
 the first start. Phase 3 reads everything again and compares (tools/paperless_upgrade.py),
 searches before anything else ran, signs the person in again, writes through the MCP server,
-and checks the event relay, the retention date at filing and the bridge jobs. Findings name
-document ids and user names, never content. The project is removed with `down -v` at the
-end, also when a phase fails.
+and checks the event relay, the retention date at filing and the bridge jobs.
+
+Each version runs from a folder of its own, as `papaia-ctl addon upgrade` has it. The
+documents lie in `./data` of the old version's folder, the compose file's default, and leave
+it before the upgrade with the commands of the README (Where the documents are stored). The
+last test upgrades without that move, finds every older file missing, and brings the files
+back with the README's commands. Findings name document ids and user names, never content.
+The project is removed with `down -v` at the end, also when a phase fails.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import ipaddress
 import json
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -76,6 +83,11 @@ NETWORKS = ("papaia-paperless-net", "paperless-front", "paperless-gotenberg-net"
 WORDS = {"s1": "quillmarsh", "s2": "brindlecove", "s3": "fenwickstone"}
 # The documents of the plan, without those of PAPERLESS_UPGRADE_LIVE_BULK.
 SEEDED = "title__istartswith=upgrade%20document"
+FOLDERS = {"MEDIA_DIRECTORY": "media", "EXPORT_DIRECTORY": "export",
+           "CONSUME_DIRECTORY": "consume"}
+README = (ADDON / "README.md").read_text(encoding="utf-8")
+MOVE_OUT = pu.readme_commands(README, "Move the documents out of the add-on's folder")
+BRING_BACK = pu.readme_commands(README, "Documents left in the folder of an older version")
 TASK_TIMEOUT = 600
 START_TIMEOUT = 900
 
@@ -247,8 +259,9 @@ class ApiError(AssertionError):
 )
 class LiveUpgrade(unittest.TestCase):
     tmp: Path
+    folder: Path
+    override: Path
     env: dict[str, str]
-    files: list[str]
     passwords: dict[str, str]
     tokens: dict[str, str]
     ids: dict[str, int]
@@ -282,6 +295,7 @@ class LiveUpgrade(unittest.TestCase):
         cls.addClassCleanup(cls.remove_stack)
         # Phase 1: 3.5.1 with synthetic data.
         cls.env["PAPERLESS_IMAGE"] = FROM_IMAGE
+        cls.folder = cls.version_folder("1-old")
         cls.start()
         cls.versions["before"] = cls.server_version()
         cls.images["before"] = cls.running_image()
@@ -291,9 +305,13 @@ class LiveUpgrade(unittest.TestCase):
         cls.index["schema_before"] = cls.index_schema()
         if BULK:
             cls.add_bulk()
-        # Phase 2: same volumes, the add-on's default image.
+        # Phase 2: same volumes, the add-on's default image, another folder. The documents
+        # leave the old one first.
         cls.compose("down")
         del cls.env["PAPERLESS_IMAGE"]
+        cls.follow_readme(MOVE_OUT[:1], CURRENT=cls.folder, STORE=cls.tmp / "store")
+        cls.store_in(cls.tmp / "store")
+        cls.folder = cls.version_folder("2-new")
         begun = time.monotonic()
         cls.start()
         cls.index["first_start_seconds"] = round(time.monotonic() - begun)
@@ -342,10 +360,8 @@ class LiveUpgrade(unittest.TestCase):
         cls.retention.touch()
         cls.retention.chmod(0o644)
         event_secret = secrets.token_hex(24)
-        for name in ("media", "export", "consume"):
-            (cls.tmp / name).mkdir()
-        override = cls.tmp / "override.yml"
-        override.write_text(
+        cls.override = cls.tmp / "override.yml"
+        cls.override.write_text(
             f"""\
 services:
   paperless:
@@ -396,7 +412,6 @@ networks:
 """,
             encoding="utf-8",
         )
-        cls.files = ["-f", str(ADDON / "docker-compose.yml"), "-f", str(override)]
         cls.passwords = {name: secrets.token_urlsafe(24) for name in (ADMIN, USER_A, USER_B)}
         cls.env = {
             **os.environ,
@@ -410,9 +425,6 @@ networks:
             "PAPERLESS_ADMIN_USER": ADMIN,
             "PAPERLESS_ADMIN_PASSWORD": cls.passwords[ADMIN],
             "KC_PAPERLESS_CLIENT_SECRET": secrets.token_urlsafe(24),
-            "MEDIA_DIRECTORY": str(cls.tmp / "media"),
-            "EXPORT_DIRECTORY": str(cls.tmp / "export"),
-            "CONSUME_DIRECTORY": str(cls.tmp / "consume"),
             "PAPERLESS_RETENTION_TABLE_FILE": str(cls.retention),
             "PAPERLESS_RETENTION_FIELD": RETENTION_FIELD,
             "PAPERLESS_BOOTSTRAP_GROUPS": "upgrade-bootstrap",
@@ -420,19 +432,68 @@ networks:
             "PAPERLESS_EVENTS_SECRET": event_secret,
             "PAPERLESS_EVENTS_TOKEN": secrets.token_hex(24),
         }
-        cls.env.pop("PAPERLESS_IMAGE", None)
+        for name in ("PAPERLESS_IMAGE", *FOLDERS):
+            cls.env.pop(name, None)
 
     @classmethod
     def remove_stack(cls) -> None:
         cls.compose("down", "-v", "--remove-orphans", check=False)
+        # Docker and Paperless made files there that belong to other accounts.
+        cls.as_root(f"rm -rf {shlex.quote(str(cls.tmp))}/[0-9]-* {shlex.quote(str(cls.tmp))}/store*")
         shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    @classmethod
+    def version_folder(cls, name: str) -> Path:
+        """The add-on as a version of its own: without documents and without an .env."""
+        folder = cls.tmp / name / "paperless"
+        shutil.copytree(ADDON, folder, ignore=shutil.ignore_patterns(".env", "data", "__pycache__"))
+        return folder
+
+    @classmethod
+    def store_in(cls, store: Path | None) -> None:
+        """Sets the folders of the documents as the README has it, or back to the defaults."""
+        for name, folder in FOLDERS.items():
+            cls.env.pop(name, None)
+            if store:
+                cls.env[name] = str(store / folder)
+
+    @classmethod
+    def as_root(cls, commands: str) -> str:
+        """Runs commands as root on the test's own folder, in a container without network."""
+        result = subprocess.run(
+            ["docker", "run", "--rm", "-i", "--network", "none", "--user", "0", "--entrypoint",
+             "bash", "-v", f"{cls.tmp}:{cls.tmp}", compose_image("PAPERLESS_IMAGE"), "-eu", "-s"],
+            input=commands, capture_output=True, text=True, timeout=300, check=False)
+        if result.returncode != 0:
+            raise AssertionError(f"commands failed: {result.stderr[-1000:]}")
+        return result.stdout
+
+    @classmethod
+    def follow_readme(cls, blocks: list[str], **places: Path) -> None:
+        """Runs commands of the README with this test's places; compose() stands for papaia-ctl."""
+        lines = []
+        for line in "".join(blocks).splitlines():
+            name = line.partition("=")[0]
+            if name in places:
+                line = f"{name}={shlex.quote(str(places.pop(name)))}"
+            if not line.startswith("papaia-ctl "):
+                lines.append(line.removeprefix("sudo "))
+        if places:
+            raise AssertionError(f"the README's commands do not use {sorted(places)}")
+        cls.as_root("\n".join(lines) + "\n")
+
+    @classmethod
+    def owners(cls, folder: Path) -> set[str]:
+        """Path, owner and rights of every file below a folder."""
+        return set(cls.as_root(f"cd {shlex.quote(str(folder))} && "
+                               "find . -type f -printf '%P %U:%G %m\\n'").splitlines())
 
     @classmethod
     def compose(cls, *args: str, check: bool = True, stdin: str | None = None,
                 ) -> subprocess.CompletedProcess:
         result = subprocess.run(
-            ["docker", "compose", "-p", PROJECT, "--project-directory", str(ADDON), *cls.files,
-             *args],
+            ["docker", "compose", "-p", PROJECT, "--project-directory", str(cls.folder),
+             "-f", str(cls.folder / "docker-compose.yml"), "-f", str(cls.override), *args],
             env=cls.env, capture_output=True, text=True, timeout=900, check=False, input=stdin,
         )
         if check and result.returncode != 0:
@@ -1060,6 +1121,65 @@ networks:
         except ApiError as error:
             findings.append(str(error))
         self.record("new_document_consumed_and_found", findings)
+
+    def statuses(self, what: str) -> dict[int, int]:
+        """The answer to one kind of file request for every planned document."""
+        ids = [d["id"] for d in self.before["documents"]]
+        got = self.call([{"path": f"/api/documents/{n}/{what}/", "hash": True,
+                          "headers": {"Authorization": f"Token {self.tokens[ADMIN]}"}}
+                         for n in ids])
+        return dict(zip(ids, (answer["status"] for answer in got), strict=True))
+
+    def test_zz_documents_left_in_an_older_folder_come_back(self) -> None:
+        """An upgrade without the move: every older file is missing. The README's commands
+        bring them back, beside a document filed in between."""
+        cls, findings = type(self), []
+        files = {d["id"]: (d["original"], d["archive"]) for d in self.before["documents"]}
+        # An installation with the defaults, then the folder of another version.
+        self.compose("down")
+        older = cls.version_folder("3-older")
+        store = shlex.quote(str(self.tmp / "store"))
+        self.as_root(f"mkdir {shlex.quote(str(older))}/data\n"
+                     f"mv {store}/media {store}/export {store}/consume "
+                     f"{shlex.quote(str(older))}/data/\n")
+        cls.store_in(None)
+        cls.folder = cls.version_folder("4-newer")
+        self.start()
+        for what in ("download", "preview", "thumb"):
+            if set(self.statuses(what).values()) != {404}:
+                findings.append(f"{what} without the move: {self.statuses(what)}")
+        if sorted(d["id"] for d in self.results(f"/api/documents/?fields=id&{SEEDED}")) \
+                != sorted(files):
+            findings.append("the older documents are not listed without the move")
+        text = f"Filed in between {secrets.token_hex(8)}\n".encode()
+        between = self.consume("upgrade-between.txt", text, "filed in between")
+        # The way back.
+        self.compose("down")
+        self.follow_readme(MOVE_OUT[:1] + BRING_BACK, CURRENT=self.folder,
+                           STORE=self.tmp / "store-2", OLDER=older)
+        cls.store_in(self.tmp / "store-2")
+        self.start()
+        got = {d["id"]: (d["original"], d["archive"])
+               for d in self.snapshot(self.server_version())["documents"]}
+        if got != files:
+            findings.append(f"files after the way back: {[n for n in files if got.get(n) != files[n]]}")
+        for what in ("preview", "thumb"):
+            if set(self.statuses(what).values()) != {200}:
+                findings.append(f"{what} after the way back: {self.statuses(what)}")
+        kept = self.call([{"path": f"/api/documents/{between}/download/?original=true",
+                           "hash": True,
+                           "headers": {"Authorization": f"Token {self.tokens[ADMIN]}"}}])[0]
+        if kept["sha256"] != hashlib.sha256(text).hexdigest():
+            findings.append("the document filed in between is not there")
+        moved = self.owners(older / "data" / "media") - self.owners(self.tmp / "store-2" / "media")
+        if any(not line.startswith("media.lock ") for line in moved):
+            findings.append(f"{len(moved)} files lost their owner or rights")
+        check = self.compose("run", "--rm", "-T", "paperless-bridge-actions", "sanity-check",
+                             check=False).stdout
+        # The documents of PAPERLESS_UPGRADE_LIVE_BULK have no files.
+        if not BULK and json.loads(check.strip().splitlines()[-1])["has_error"]:
+            findings.append("the sanity check finds errors")
+        self.record("documents_left_behind_come_back", findings)
 
 
 if __name__ == "__main__":

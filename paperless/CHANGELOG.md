@@ -54,9 +54,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (README, Outbound traffic).
 - **Document events need no settings of their own.** The core writes the receiver's
   address and the signing secret while papaia Flow is installed; the relay
-  (`paperless-bridge` 0.2.0) always runs and sends nothing without a receiver. The
+  (`paperless-bridge` 0.2.1) always runs and sends nothing without a receiver. The
   Compose profile `events` is gone. Its image is
-  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.0` (index `sha256:6c90bcd8…`,
+  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.1` (index `sha256:e19a9fab…`,
   linux/amd64 and linux/arm64).
 - `PAPERLESS_HTTP_PROTOCOL` is `https` by default, the scheme the platform's proxy serves.
 - The sign-in client of a new installation admits one redirect address,

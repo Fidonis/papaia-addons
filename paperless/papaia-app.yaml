@@ -110,7 +110,7 @@ components:
     role: sidecar
     kind: fidonis
     image_var: PAPERLESS_BRIDGE_IMAGE
-    version: "0.2.0"
+    version: "0.2.1"
     source: https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge
 
 networks:

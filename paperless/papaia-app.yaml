@@ -66,7 +66,7 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.3.0"
+    version: "0.3.1"
     source: https://github.com/Fidonis/paperless-mcp-rbac
   - id: nginx
     name: nginx
@@ -158,9 +158,12 @@ pki:
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
 # when auth_provider=external_oidc, so requests/httpx fall back to the
 # system CA bundle instead of failing on the absent local-ca.crt.
+# OIDC_REQUIRED_ROLES is no CA variable. It is listed because the same override
+# clears it: an external provider does not issue the module roles, and the MCP
+# server would refuse every person. The gate's name list decides there.
 local_ca_env:
   paperless: [REQUESTS_CA_BUNDLE]
-  paperless-mcp: [SSL_CERT_FILE]
+  paperless-mcp: [SSL_CERT_FILE, OIDC_REQUIRED_ROLES]
 
 # Per-variable metadata: label (human-readable prompt text), hint (secondary
 # explanation), default (overrides .env.example value), default_from_core
@@ -1387,8 +1390,8 @@ exposes:
 # https endpoint). The MCP server serves it on its own TLS port, behind the
 # same token check as its tools, for persons and the client papaia-me only:
 # the summary counts and the export lists (metadata only, never a file) the
-# documents, tags, correspondents, document types and storage paths the
-# person owns and the notes the person wrote, read in Paperless as the person
+# documents, tags, correspondents, document types, storage paths and OCR
+# templates the person owns and the notes the person wrote, read in Paperless as the person
 # through the gate. Me exchanges the person's token for mcp-paperless after
 # the pairing papaia-me -> mcp-paperless with the effect r (README, Personal
 # area). No settings of its own.

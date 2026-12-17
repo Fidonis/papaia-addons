@@ -649,7 +649,7 @@ services:
   #  for the server's account.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-mcp-audit-init:
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.1@sha256:76fddfe7b734e085713b6c46c2eabb136ad30f3515156bee1e9b819b0831fe71}
     entrypoint: ["/bin/sh", "/etc/paperless-audit/prepare.sh"]
     # 999:999 is the account of the paperless-mcp-rbac image.
     command: ["/audit-client", "/audit-copy/client", "/audit-state", "999:999"]
@@ -686,12 +686,17 @@ services:
   paperless-mcp:
     # paperless-mcp-rbac 0.2.0 or newer: it sends the gate secret from
     # PAPERLESS_GATE_SECRET_FILE; 0.1 sends none, and the gate refuses it.
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.0@sha256:8e6d0711c2bac40e1ab02d4cf707bbc0df99c19c4614ff209a2b26a939e6aaa2}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.1@sha256:76fddfe7b734e085713b6c46c2eabb136ad30f3515156bee1e9b819b0831fe71}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}
       OIDC_AUDIENCE:                ${PAPERLESS_MCP_OIDC_AUDIENCE:-mcp-paperless}
       OIDC_JWKS_CACHE_TTL:          ${PAPERLESS_MCP_OIDC_JWKS_CACHE_TTL:-3600}
+      # A person needs one of the module roles in the token for a tool call, so a
+      # withdrawn role counts from the next token on, not only after the realm
+      # sync. Cleared to "" via overrides/addons/ when auth_provider=external_oidc
+      # (local_ca_env in papaia-app.yaml): such a provider does not issue them.
+      OIDC_REQUIRED_ROLES:          paperless-user,paperless-admin
       PAPERLESS_URL:                ${PAPERLESS_MCP_PAPERLESS_URL:-http://paperless:8001}
       PAPERLESS_GATE_SECRET_FILE:   /run/papaia/secrets/paperless-gate/secret
       PAPERLESS_REMOTE_USER_HEADER: ${PAPERLESS_MCP_REMOTE_USER_HEADER:-X-Papaia-Remote-User}

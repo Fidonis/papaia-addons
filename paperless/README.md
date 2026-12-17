@@ -65,7 +65,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.0` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
@@ -377,7 +377,9 @@ client file nor runs the realm sync. Create by hand in the identity provider wha
 
 `OIDC_ISSUER` of the core is used for the sign-in, and the core clears the add-on's CA
 variables (`local_ca_env`), so Paperless and the MCP server trust the system's
-certificate authorities. Without the realm sync the gate's name list
+certificate authorities. It also clears `OIDC_REQUIRED_ROLES`: the MCP server does not look
+for the module roles in a token, and the gate's name list alone decides who may use the
+tools. Without the realm sync the gate's name list
 (`$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`) is not written: until you
 maintain it (by hand as under [Paperless behind its gate](#paperless-behind-its-gate),
 or with your own job), the gate refuses every call of the MCP server, and only the browser
@@ -437,6 +439,14 @@ chmod 0644 "$dir/.users.json.new" && mv -f "$dir/.users.json.new" "$dir/users.js
 
 A listed person still needs permissions in Paperless (groups synced from realm roles,
 see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be named.
+
+**Withdraw access.** After `paperless-user` and `paperless-admin` are withdrawn, the tools
+refuse the person with `role_missing` from the next access token on, at most four minutes
+later with the bundled Keycloak: the MCP server reads the roles in the token
+(`OIDC_REQUIRED_ROLES`). The name list, and with it the archive in Mein Bereich, follows
+with `papaia-ctl realm sync` or the next `start`. Signing in to Paperless in the browser
+does not depend on these roles: to block it, clear *Active* for the user in Paperless
+(*Users & Groups*), which also ends running sessions and refuses the tools at once.
 
 **Service accounts.** A module's service account with the audience `mcp-paperless` (for
 example a Flow job that reads documents) is not admitted by its declaration. Two host
@@ -1136,7 +1146,7 @@ own description of the server.
 | Standard operations | `describe_access`, `check_access` |
 | Header identity | `header_identity: true`: Paperless takes the person from `X-Papaia-Remote-User`, so the core never publishes a port of the entry's service |
 | Output schemas | typed for every operation: the shapes the server builds itself (text, download, deletion, task id, rights) are closed; Paperless' own answers passed through (documents, pages of results, tags, correspondents, document types, metadata, notes) name their fields and stay open for fields a later Paperless adds |
-| Roles | `paperless-user` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server; Paperless' groups and permissions decide the rest |
+| Roles | `paperless-user` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server, and the tools look for one of the roles in the person's token; Paperless' groups and permissions decide the rest (see "Withdraw access" in [Paperless behind its gate](#paperless-behind-its-gate)) |
 
 A second entry, `paperless.web` (kind `ui`), puts Paperless' own interface into the
 module switcher: the tile "Dokumente" opens `/` on the archive's address in a new tab,
@@ -1263,14 +1273,14 @@ token check as its tools (details in the
 | `GET /api/v1/me/data/summary` | per category the number of the person's objects, no content |
 | `GET /api/v1/me/data/export` | the objects as one JSON object (`paperless.me-export/1`), metadata only, built on every call; needs a sign-in at most 300 s old |
 
-The person's objects are the documents, tags, correspondents, document types and
-storage paths the person owns in Paperless, and the notes the person wrote, as far as
+The person's objects are the documents, tags, correspondents, document types, storage
+paths and OCR templates the person owns in Paperless, and the notes the person wrote, as far as
 Paperless lets the person see them. The export holds metadata only, never a file or its
 text: at most 1000 objects per category and 200 notes, 8 MiB and 8 s in all. The summary
 answers within 1.8 s (Mein Bereich waits 2 s) and leaves out a category it cannot count
 in time. Data classes follow the catalog entry: documents and notes
-`professional_secret`, correspondents `partner_contact`, tags, document types and
-storage paths `internal`. There is no erasure here (`erasure: none`): archived documents
+`professional_secret`, correspondents `partner_contact`, tags, document types, storage
+paths and OCR templates `internal`. There is no erasure here (`erasure: none`): archived documents
 are business records kept under the operator's retention rule, and a person cannot have
 them deleted on request. The person's account, notes and settings go with
 `papaia-ctl person erase` (see [Requests of a person](#requests-of-a-person)).

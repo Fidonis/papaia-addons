@@ -12,14 +12,17 @@ operator has to do by hand are listed under `### Upgrade notes`.
   the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
   them without guessing.
 - **Module roles `paperless-user` and `paperless-admin`.** Their holders, and only they,
-  are on the gate's name list and reach Paperless through the MCP server.
+  are on the gate's name list and reach Paperless through the MCP server. The tools also
+  look for one of the roles in the person's token, so they refuse a person from the next
+  token on after the role is withdrawn (README, Withdraw access). With an external identity
+  provider the name list alone decides.
 - **A tile in the module switcher** (`paperless.web`) for holders of these roles, at
   `PAPERLESS_PUBLIC_URL` or, when set, at `DOCUMENTS_HOST`.
 - **Audit rows of the MCP server** in the core's audit store `papaia-audit`, as the
   source `mcp-paperless` (README, Audit).
 - **Mein Bereich**: the rights of a person in the archive and, under "My data", counts
   and an export of what the person owns there (README, Personal area).
-- **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
+- **New operations** of the MCP server (paperless-mcp-rbac 0.3.1): `add_tags`,
   `remove_tags` and `list_custom_fields`; `search_documents` also filters by
   correspondent, document type, tags, time added and inbox.
 - **Retention guard**: `delete_document` refuses while a document's retention date lies
@@ -31,10 +34,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Paperless-ngx 3.5.1 -> 3.6.1 (index `sha256:8e9c6b70…`), the newest release. It leaves
   195 of 405 CRITICAL and HIGH findings with a fix and adds none; 10 of the 14 CRITICAL
   ones are gone (Django, nltk and the MariaDB client).
-- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+- paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
-- Known issue: paperless-mcp-rbac 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
+- Known issue: paperless-mcp-rbac 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
   (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Changed
@@ -79,7 +82,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   with `git checkout v1.6.0` until the core is upgraded.
 - **Give people a role.** Everyone who uses the archive through the chat, the workplace or
   Mein Bereich needs the realm role `paperless-user` or `paperless-admin`; run
-  `papaia-ctl realm sync` after assigning them. Signing in to Paperless in the browser is
+  `papaia-ctl realm sync` after assigning them. Run it after withdrawing one, too: the
+  tools refuse the person by themselves, Mein Bereich follows with the sync. Signing in to Paperless in the browser is
   not affected.
 - **Check the sign-in client.** The core leaves the addresses of an existing client
   `paperless` as they are. One with the redirect URI `<PAPERLESS_PUBLIC_URL>/*` keeps

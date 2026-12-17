@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [2.1.4] - 2026-12-16
+## [2.1.4] - 2026-12-17
 
 ### Security
 - qdrant-ingest 0.3.3 -> 0.3.4 (index `sha256:22d630c2…`), a security release of the 0.3 line

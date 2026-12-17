@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-17
+
 ### Added
 - **Typed answers.** Every operation of the catalog entry `paperless.documents` names
   the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
@@ -25,6 +27,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **New operations** of the MCP server (paperless-mcp-rbac 0.3.1): `add_tags`,
   `remove_tags` and `list_custom_fields`; `search_documents` also filters by
   correspondent, document type, tags, time added and inbox.
+- **Service accounts at the gate, read only.** A module's service account that two host
+  accounts approved for Paperless passes the gate with `GET` and `HEAD`; every other method
+  is refused and audited (README, Service accounts).
 - **Retention guard**: `delete_document` refuses while a document's retention date lies
   ahead (README, Retention dates).
 - **The sign-in client `paperless` comes from the core**: with the bundled Keycloak a new
@@ -37,6 +42,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
+- nginx 1.31.10-alpine-slim -> 1.31.11-alpine-slim (index `sha256:16e1ee26…`) for
+  `paperless-gate`, and Valkey 9.2.1-alpine -> 9.2.2-alpine (index `sha256:ae04a502…`) for
+  `paperless-broker`, both security releases.
+- PostgreSQL 18.7 on the rebuilt image, now named `18.7-trixie` (index `sha256:768da55b…`);
+  the server version and the data directory are unchanged.
+- Known issue: Gotenberg 8.40.0 contains a Chromium and a libxml2 with published
+  vulnerabilities (among them CVE-2026-6653, CRITICAL) and no fixed Gotenberg 8 exists yet.
+  This was so in 3.1.0 as well. Keep mails and Office documents from strangers out of the
+  archive until a fixed image is pinned (README, Document converters, with what
+  `PAPERLESS_TIKA_ENABLED=0` does and does not switch off).
 - The relay image `papaia-paperless-bridge` 0.2.1 no longer contains SQLite, which the relay
   never used (CVE-2026-119586, HIGH).
 - Known issue: paperless-mcp-rbac 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
@@ -62,6 +77,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The sign-in client of a new installation admits one redirect address,
   `/accounts/oidc/keycloak/login/callback/` under `PAPERLESS_PUBLIC_URL`, not `*`.
 - Requires papaia 1.14.0 or later (contract generation 24).
+
+### Fixed
+- The proxy reference (`integration/infra/nginx/paperless.conf`) and the manual secret steps
+  set the gate headers with `proxy_set_header`. The headers-more directives used before
+  crashed the proxy's workers next to the core's start gate (Fidonis/papaia#630).
 
 ### Upgrade notes
 - **Move the documents out of the add-on's folder first.** By default they lie in
@@ -108,6 +128,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   Keycloak refuses the sign-in with `invalid_redirect_uri`.
 - **Document events.** Remove `COMPOSE_PROFILES=events` from the add-on's `.env`. Without
   papaia Flow, empty `PAPERLESS_EVENTS_TARGET_URL` and `PAPERLESS_EVENTS_SECRET` as well.
+- **Own proxy file.** If you copied the proxy reference or wrote the gate secret by hand,
+  replace the headers-more directives in the Paperless location with the `proxy_set_header`
+  lines of the new reference.
 - **Approve the pairing for Mein Bereich**, when that profile is used: `papaia-ctl pairing
   approve --client papaia-me --audience mcp-paperless --effects r`.
 

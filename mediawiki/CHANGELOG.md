@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [1.2.2] - 2026-12-16
+## [1.2.2] - 2026-12-17
 
 ### Fixed
 - Signing in works with a wiki in another language than English. With `MW_LANG=de` the wiki
@@ -25,6 +25,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   commits of the extensions and every other Debian package stay as in 1.2.1. The extensions
   name their PHP libraries by range, so the build takes two newer ones: `firebase/php-jwt`
   7.3.1 (7.3.0 before) and `composer/installers` 2.4.0 (2.3.0 before).
+- MariaDB 11.8.10 on the rebuilt image, now named `11.8.10-noble` (index `sha256:2b25eed0…`),
+  which carries the fixed glibc (CVE-2026-136270, HIGH). The server version and the database
+  volume are unchanged.
 
 ### Upgrade notes
 - Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of

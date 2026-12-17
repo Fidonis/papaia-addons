@@ -7,7 +7,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-16
+## [0.1.1] - 2026-12-17
 
 The first version in a release of this repository; 0.1.0 exists as an image only.
 

@@ -1134,6 +1134,23 @@ Not set: `--chromium-deny-list` keeps its default (`^file:(?!//\/tmp/).*`, every
 allow list, which already admits no URL but `file:///tmp/…`. Image and digest are
 unchanged.
 
+**Files from strangers.** Gotenberg 8.40.0, the newest Gotenberg 8 release, contains a
+Chromium and a libxml2 with published vulnerabilities, for which no fixed Gotenberg 8
+exists yet (`security/exceptions.yaml` in this repository lists the ones with a fix
+elsewhere; CVE-2026-6653 in libxml2 has no fix in Debian 13). Paperless converts mails
+and Office documents with them. A crafted file can crash a converter, and code execution
+in its container cannot be ruled out. The limits below keep such code away from the
+database, the secrets and other networks, but not from documents that are converted at
+the same time. Until a fixed image is pinned:
+
+- Set up no mail rules for mailboxes that receive mail from strangers.
+- Upload no mails (`.eml`) and no Office documents from sources you do not trust; ask for
+  a PDF instead. PDF files and images do not go through Gotenberg.
+- If you need no Office documents at all, set `PAPERLESS_TIKA_ENABLED=0` in the add-on's
+  `.env` and restart it. Paperless then refuses Office documents, also the ones that
+  arrive by mail. Mails themselves are still converted, so this setting does not replace
+  the first two points.
+
 **Own internal networks.** Each converter sits alone with Paperless in its own network
 with `internal: true`: `${PAPAIA_PROJECT:-papaia}-paperless-gotenberg-net` and
 `${PAPAIA_PROJECT:-papaia}-paperless-tika-net`. Neither is on `papaia-paperless-net`.
@@ -1428,7 +1445,8 @@ certificate, which stays with the ingest CA of `papaia-audit`.
   Paperless, as its image's unprivileged user, without capabilities, with a read-only
   root file system and process and memory limits; Gotenberg's start flags keep
   Chromium and LibreOffice from loading anything but their own files and switch off
-  webhook and `downloadFrom` (see [Document converters](#document-converters)).
+  webhook and `downloadFrom`. Gotenberg has open vulnerabilities, so keep mails and
+  Office documents from strangers out (see [Document converters](#document-converters)).
 - **No way around the gate:** Paperless listens on its container's loopback and
   publishes no port; `paperless-gate` passes a request only with the proxy's or the
   MCP server's own secret, and a person only by a name on the realm's list (see

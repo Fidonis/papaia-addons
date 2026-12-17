@@ -110,7 +110,7 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 
 ```bash
 # 1. Clone this add-on into your workspace
-git clone https://github.com/Fidonis/papaia-addon-mediawiki addons/mediawiki
+git clone https://github.com/Fidonis/papaia-addons addons
 
 # 2. Install — seeds .env in the config bundle, registers in deployment.yaml, renders config
 papaia-ctl addon install mediawiki --path=addons/mediawiki

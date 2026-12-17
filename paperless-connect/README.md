@@ -16,7 +16,8 @@ that keeps the registry of connections and hands credentials over sealed: `paper
 only brings the MCP server for a Paperless installation that runs elsewhere, and keeps no
 documents in the installation.
 
-**Requires papaia ≥ 1.10.0** (`addon_api` 12).
+**Requires papaia ≥ 1.14.0**: the add-on is built against contract generation 12
+(`addon_api`), but an older core does not list the pinned server image and refuses it.
 
 > **Not part of the acceptance.** The existing Paperless and the reverse proxy in front of
 > it are run by you, outside papaia. This variant relies on that proxy to keep the
@@ -46,10 +47,10 @@ variable in `<papaia-config>/addons/paperless-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.2` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 <!-- components:end -->
 
-**paperless-mcp-rbac 0.2.2**, the same release as in the `paperless` add-on (both pin one
+**paperless-mcp-rbac 0.3.1**, the same release as in the `paperless` add-on (both pin one
 reference). This add-on sets no `PAPERLESS_GATE_SECRET_FILE`, so the server sends no gate
 header and reaches your Paperless with the bearer token alone, as the 0.1 releases did. It
 serves `describe_access` and `check_access` and checks every call against the input schema
@@ -181,9 +182,12 @@ the catalog, and refuses any other method. Only the relay joins the add-on's net
 | `list_tags` | read | `internal` |
 | `list_correspondents` | read | `partner_contact` |
 | `list_document_types` | read | `internal` |
+| `list_custom_fields` | read | `internal` |
 | `get_notes` | read | `professional_secret` |
 | `upload_document` | write | `professional_secret` |
 | `update_document` | write | `professional_secret` |
+| `add_tags` | write | `professional_secret` |
+| `remove_tags` | write | `professional_secret` |
 | `delete_document` | delete | `professional_secret` |
 | `add_note` | write | `professional_secret` |
 | `create_tag` | write | `internal` |

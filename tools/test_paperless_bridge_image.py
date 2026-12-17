@@ -36,11 +36,14 @@ class Image(unittest.TestCase):
             r"^FROM docker\.io/library/python:[0-9.]+-alpine[0-9.]+@sha256:[0-9a-f]{64}$",
         )
         self.assertFalse([line for line in instructions() if line.startswith("ADD ")])
-        # The one RUN only removes the base image's pip (and what it vendors).
+        # The one RUN only removes the base image's pip (and what it vendors) and SQLite.
         runs = [line for line in instructions() if line.startswith("RUN ")]
         self.assertEqual(runs, ["RUN rm -rf /usr/local/lib/python3*/site-packages/pip \\"])
         body = DOCKERFILE.read_text(encoding="utf-8")
-        self.assertNotRegex(body, r"\b(pip|apk|uv) (install|add)\b")
+        self.assertNotRegex(body, r"\b(pip|uv) install\b")
+        # It regroups the libraries the base has installed, without a repository.
+        self.assertEqual(re.findall(r"\bapk add \S+ \S+ \S+", body),
+                         ["apk add --no-network --virtual .relay-rundeps"])
 
     def test_copies_only_the_relay(self) -> None:
         copies = [line for line in instructions() if line.startswith("COPY ")]
@@ -71,21 +74,31 @@ class Pins(unittest.TestCase):
     def test_version_is_a_release(self) -> None:
         self.assertRegex(self.version, r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
-    def test_compose_default_names_this_version_by_digest(self) -> None:
+    def default_version(self) -> str:
+        """The tag of the compose default. It may stay behind VERSION only until the new tag is
+        published, which the build workflow checks against the registry."""
         found = re.fullmatch(r"\$\{PAPERLESS_BRIDGE_IMAGE:-(.+)\}", self.service["image"])
         self.assertIsNotNone(found)
-        self.assertRegex(found[1], rf"/papaia-paperless-bridge:{re.escape(self.version)}"
-                                   r"@sha256:[0-9a-f]{64}$")
+        tag = re.search(r"/papaia-paperless-bridge:([0-9]+\.[0-9]+\.[0-9]+)@sha256:[0-9a-f]{64}$",
+                        found[1])
+        self.assertIsNotNone(tag)
+        return tag[1]
+
+    def test_compose_default_names_a_release_by_digest(self) -> None:
+        def key(version: str) -> tuple[int, ...]:
+            return tuple(int(part) for part in version.split("."))
+        self.assertLessEqual(key(self.default_version()), key(self.version))
 
     def test_manifest_component(self) -> None:
         (component,) = [c for c in self.manifest["components"] if c["id"] == "paperless-bridge"]
-        self.assertEqual(component["version"], self.version)
+        self.assertEqual(component["version"], self.default_version())
         self.assertEqual(component["image_var"], "PAPERLESS_BRIDGE_IMAGE")
         self.assertEqual(component["kind"], "fidonis")
 
     def test_service_hardening(self) -> None:
         service = self.service
-        self.assertEqual(service["profiles"], ["events"])
+        # Always on: without a receiver it takes Paperless' calls and sends nothing.
+        self.assertNotIn("profiles", service)
         self.assertIs(service["read_only"], True)
         self.assertEqual(service["cap_drop"], ["ALL"])
         self.assertIn("no-new-privileges:true", service["security_opt"])

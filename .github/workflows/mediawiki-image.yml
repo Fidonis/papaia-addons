@@ -14,8 +14,9 @@ name: mediawiki image
 #   checks the contents of each build (mediawiki/tests/image_contents.sh)
 #   and scans it with Trivy; tools/scan_gate.py fails on CRITICAL or HIGH
 #   findings with a fix (exceptions: security/exceptions.yaml). The
-#   access-tier checks run against the amd64 build (they start the stack,
-#   which under emulation would take most of the job's time). A seeded
+#   access-tier and sign-in checks run against the amd64 build, with an
+#   English and a German wiki (they start the stack, which under emulation
+#   would take most of the job's time). A seeded
 #   critical report must fail the same gate, so a broken gate cannot pass
 #   silently.
 # - publish (main and releases/** except *-prepare): pushes the build by digest, without
@@ -41,6 +42,7 @@ on:
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'
       - 'tools/image_refs.py'
+      - 'tools/oidc_provider.py'
       - 'kit.lock'
       - 'tools/ci/**'
       - '.github/workflows/mediawiki-image.yml'
@@ -50,6 +52,7 @@ on:
       - 'security/exceptions.yaml'
       - 'tools/scan_gate.py'
       - 'tools/image_refs.py'
+      - 'tools/oidc_provider.py'
       - 'kit.lock'
       - 'tools/ci/**'
       - '.github/workflows/mediawiki-image.yml'
@@ -166,6 +169,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -193,11 +198,15 @@ jobs:
       # digest (a published tag, or a candidate in a local test registry the
       # runner cannot reach), and compose's build fallback cannot produce an
       # image under a digest reference.
-      - name: Access-tier checks
+      # Twice: MediaWiki names special pages and namespaces in the wiki's
+      # language, and both the tiers and the sign-in depend on those names.
+      - name: Access-tier and sign-in checks (en, de)
         if: matrix.platform == 'linux/amd64'
         env:
           MEDIAWIKI_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
-        run: mediawiki/tests/run.sh
+        run: |
+          mediawiki/tests/run.sh --lang=en
+          mediawiki/tests/run.sh --lang=de
       - name: Report file name
         id: name
         env:
@@ -209,6 +218,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: ${{ steps.name.outputs.report }}
           exit-code: '0'
@@ -266,6 +276,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -353,6 +365,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-mediawiki-amd64.json
           exit-code: '0'
@@ -364,6 +377,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-mediawiki-arm64.json
           exit-code: '0'

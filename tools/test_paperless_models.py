@@ -31,7 +31,8 @@ class ModelGateway(unittest.TestCase):
         self.paperless = self.compose["services"]["paperless"]
 
     def test_needs_name_core_aliases_with_the_highest_class(self) -> None:
-        (entry,) = self.manifest["exposes"]
+        entry = self.manifest["exposes"][0]
+        self.assertEqual(entry["id"], "paperless.documents")
         needs = {n["alias"]: n for n in entry["models"]["needs"]}
         self.assertEqual(set(needs), {"papaia-chat", "papaia-embed"})
         self.assertEqual(needs["papaia-chat"]["features"], ["chat"])

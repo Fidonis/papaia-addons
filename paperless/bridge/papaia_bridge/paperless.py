@@ -47,7 +47,7 @@ def setup() -> None:
 
 
 def version() -> str:
-    """The Paperless-ngx version, e.g. `3.5.1`."""
+    """The Paperless-ngx version, e.g. `3.6.1`."""
     setup()
     from paperless.version import __full_version_str__
 

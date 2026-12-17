@@ -5,7 +5,8 @@ Paperless-ngx document management addon for [papaia](https://github.com/Fidonis/
 Adds Paperless-ngx with full-text search and OCR, an OIDC-secured MCP server for
 AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperless users.
 
-**Requires papaia ≥ 1.11.0** (`addon_api` 21).
+**Requires papaia ≥ 1.14.0** (`addon_api` 24). On an older core the add-on
+stays on version 3.1.0: the core refuses the upgrade before it changes anything.
 
 > **Not a certified archive.** Paperless-ngx is a document management system, not an
 > archive certified for any records-management or retention regulation. The platform adds
@@ -32,8 +33,9 @@ AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperles
 | `paperless-bridge-jobs` | none | The add-on's own tasks beside Paperless, in the Paperless image (see [Bridge jobs](#bridge-jobs)) |
 | `paperless-bridge-actions` | none, one-off (profile `actions`) | The add-on's maintenance actions, such as `events-setup` |
 | `paperless-bridge-lifecycle` | none, one-off (profile `actions`) | The reserved actions of `papaia-ctl person` (see [Requests of a person](#requests-of-a-person)) |
-| `paperless-bridge` | none (profile `events`, off by default) | Signs and relays `document.added` (see [Events](#events)) |
-| `paperless-mcp` | internal | OIDC/RBAC-secured MCP server for LibreChat and papaia-work |
+| `paperless-bridge` | none | Signs and relays `document.added` to the receiver the core renders; sends nothing without one (see [Events](#events)) |
+| `paperless-mcp-audit-init` | none, one-off before `paperless-mcp` | Hands the state folder with the audit outbox and a copy of the audit client certificate to the MCP server's account (see [Audit](#audit)) |
+| `paperless-mcp` | internal (`8000`; `8443` TLS for Mein Bereich) | OIDC/RBAC-secured MCP server for LibreChat and papaia-work, and the personal area of Mein Bereich (see [Personal area](#personal-area)) |
 | `paperless-broker` | internal | Valkey task broker |
 | `paperless-db` | internal | PostgreSQL database |
 | `paperless-gotenberg` | internal | Office/email → PDF conversion |
@@ -48,8 +50,9 @@ Docker bridge network, `${PAPAIA_PROJECT:-papaia}-paperless-net` —
 `papaia-paperless-net` on a default single-stack host, or `papaia-<env>-paperless-net`
 when several papAIa deployments share a host. `papaia-ctl` resolves the same value when
 it generates the Seam-1 override. `paperless-mcp` also joins
-`${PAPAIA_PROJECT:-papaia}-paperless-front`, the only network LibreChat and papaia-work's
-backend share with the add-on. The two document converters are not on the add-on
+`${PAPAIA_PROJECT:-papaia}-paperless-front`, the only network LibreChat, papaia-work's
+backend, Mein Bereich (`me-web`) and the core's audit store `papaia-audit` share with
+the add-on. The two document converters are not on the add-on
 network: each sits alone with Paperless in its own internal network without egress,
 see [Document converters](#document-converters).
 
@@ -61,14 +64,14 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.5.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.2.2` | primary | `PAPERLESS_MCP_IMAGE` |
-| [nginx](https://nginx.org) | `1.31.10-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
-| [Valkey](https://github.com/valkey-io/valkey) | `9.2.1-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
-| [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
+| [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
+| [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
+| [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
-| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.1.0` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
+| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.1` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
 <!-- components:end -->
 
 ---
@@ -76,15 +79,16 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 ## Installation via papaia-ctl
 
 ```bash
-# 1. Clone this addon into your workspace
-git clone https://github.com/Fidonis/papaia-addon-paperless addons/paperless
+# 1. Clone the add-ons into your workspace
+git clone https://github.com/Fidonis/papaia-addons addons
 
 # 2. Install — seeds .env in the config bundle, registers in deployment.yaml, renders config
 papaia-ctl addon install paperless --path=addons/paperless
 
 # 3. Follow the Keycloak checklist printed by install (see below)
 
-# 4. Edit CHANGE_ME values in <papaia-config>/addons/paperless/.env
+# 4. Edit <papaia-config>/addons/paperless/.env: the CHANGE_ME values, and absolute
+#    paths for the documents (see "Where the documents are stored")
 
 # 5. Start the addon
 papaia-ctl addon start paperless
@@ -115,6 +119,10 @@ Edit `.env` and fill in all `CHANGE_ME` values:
 | `PAPERLESS_ADMIN_PASSWORD` | Bootstrap admin password (generate randomly) |
 | `KC_PAPERLESS_CLIENT_SECRET` | Keycloak client secret for the `paperless` OIDC client |
 
+Set `MEDIA_DIRECTORY`, `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` to absolute paths
+outside this directory as well (see
+[Where the documents are stored](#where-the-documents-are-stored)).
+
 Paperless accepts requests only for the host name of `PAPERLESS_PUBLIC_URL`,
 `localhost` and the names in `PAPERLESS_ALLOWED_HOSTS` (default `paperless`,
 the name under which `paperless-mcp` reaches it). If you set
@@ -127,16 +135,29 @@ In the Keycloak admin UI, create two clients in the `papaia` realm:
 **Client `paperless`** (confidential, standard flow):
 - Client ID: `paperless`
 - Client secret: value of `KC_PAPERLESS_CLIENT_SECRET`
-- Redirect URIs: `<PAPERLESS_PUBLIC_URL>/*`
-- Valid post logout redirect URIs: `+` (the same as the redirect URIs). Paperless signs
-  out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`; without this entry Keycloak
-  answers `invalid_redirect_uri` and sign-out ends on an error page.
+- Root URL: `PAPERLESS_PUBLIC_URL`; redirect URI: `/accounts/oidc/keycloak/login/callback/`
+- Valid post logout redirect URIs: `/*` (every address under the root URL). Paperless
+  signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`. `+`, the same as the
+  redirect URIs, does not cover it, since the only redirect URI is the sign-in callback:
+  Keycloak then answers `Invalid redirect uri` and sign-out ends on an error page.
 - Protocol mapper: realm roles → `groups` claim (see `integration/infra/keycloak/paperless.json`)
 
-The client file is imported once, at `addon install`. An installation from before this
-entry keeps its client: add `+` under *Clients → paperless → Settings → Logout settings →
-Valid post logout redirect URIs* in the Keycloak admin console, or with the admin CLI
-(`kcadm.sh update clients/<id> -r papaia -s 'attributes."post.logout.redirect.uris"=+'`).
+With the bundled Keycloak, `papaia-ctl addon start` creates this client itself when the
+realm lacks it, with a secret it generates into `KC_PAPERLESS_CLIENT_SECRET` and the root
+URL of `PAPERLESS_PUBLIC_URL` (`integration.keycloak.client_secrets`); import it by hand
+only with an external identity provider. An installation that already has the client keeps
+it: the core only aligns its secret with `KC_PAPERLESS_CLIENT_SECRET` and changes neither
+its root URL nor its addresses. A client with the redirect URI
+`<PAPERLESS_PUBLIC_URL>/*` and the post logout redirect URI `+` keeps working; one with
+only `*` does not, since the core's realm hardening removes that entry. Set it as listed
+above under *Clients → paperless → Settings* in the Keycloak admin console, or with the
+admin CLI:
+
+```bash
+kcadm.sh update clients/<id> -r papaia -s 'rootUrl=<PAPERLESS_PUBLIC_URL>' \
+  -s 'redirectUris=["/accounts/oidc/keycloak/login/callback/"]' \
+  -s 'attributes."post.logout.redirect.uris"=/*'
+```
 
 **Client `mcp-paperless`** (bearer-only resource server, no flows):
 - Client ID: `mcp-paperless`
@@ -175,8 +196,9 @@ identity provider, `papaia-ctl addon install` names the audience to map by hand.
 
 `papaia-ctl` writes this override for you (`papaia-ctl addon install paperless`),
 resolving the network names from `PAPAIA_PROJECT` in the core `.env`. To wire it by
-hand, attach the proxy to the add-on network and LibreChat and papaia-work's backend
-(`papaia-work-bff`) to the front network only:
+hand, attach the proxy to the add-on network and LibreChat, papaia-work's backend
+(`papaia-work-bff`), Mein Bereich (`me-web`) and the audit store (`papaia-audit`) to the
+front network only:
 
 ```yaml
 # papaia-config/overrides/docker-compose.paperless.override.yml
@@ -185,6 +207,12 @@ services:
     networks:
       - ${PAPAIA_PROJECT:-papaia}-paperless-front
   papaia-work-bff:
+    networks:
+      - ${PAPAIA_PROJECT:-papaia}-paperless-front
+  me-web:
+    networks:
+      - ${PAPAIA_PROJECT:-papaia}-paperless-front
+  papaia-audit:
     networks:
       - ${PAPAIA_PROJECT:-papaia}-paperless-front
   nginx-proxy-manager:
@@ -207,7 +235,7 @@ server and the proxy belong there.
 The gate needs the proxy's secret before it starts:
 `$PAPAIA_CONFIG_DIR/secrets/paperless-gate/proxy/secret` (one line, 32 to 512
 characters of `A-Z a-z 0-9 . _ ~ + / = -`, directory `0700`, file `0600`) and, beside
-it, `nginx.conf` with `more_set_input_headers "X-Papaia-Gate: <the same value>";`.
+it, `nginx.conf` with `proxy_set_header X-Papaia-Gate "<the same value>";`.
 `papaia-ctl setup` writes both. By hand:
 
 ```bash
@@ -216,7 +244,7 @@ mkdir -p "$dir" && chmod 0700 "$dir"
 umask 077
 secret="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
 printf '%s\n' "$secret" > "$dir/secret"
-printf 'more_set_input_headers "X-Papaia-Gate: %s";\n' "$secret" > "$dir/nginx.conf"
+printf 'proxy_set_header X-Papaia-Gate "%s";\n' "$secret" > "$dir/nginx.conf"
 unset secret
 ```
 
@@ -347,14 +375,16 @@ client file nor runs the realm sync. Create by hand in the identity provider wha
 
 | What | Settings |
 |---|---|
-| Client `paperless` | confidential, authorization code flow; secret = `KC_PAPERLESS_CLIENT_SECRET` in the add-on's `.env`; redirect URIs `<PAPERLESS_PUBLIC_URL>/*`; post-logout redirect URI `<PAPERLESS_PUBLIC_URL>` (Paperless signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`) |
+| Client `paperless` | confidential, authorization code flow; secret = `KC_PAPERLESS_CLIENT_SECRET` in the add-on's `.env`; root URL `PAPERLESS_PUBLIC_URL`, redirect URI `/accounts/oidc/keycloak/login/callback/`; post-logout redirect URI `<PAPERLESS_PUBLIC_URL>` (Paperless signs out with `post_logout_redirect_uri=<PAPERLESS_PUBLIC_URL>`) |
 | Claim `groups` on the `paperless` client | the person's roles under the names of the Paperless groups (`PAPERLESS_BOOTSTRAP_GROUPS`) |
 | Client `mcp-paperless` | resource server only: no flow, no redirect URI, no service account |
 | Audience on the chat's client (`librechat`) | `mcp-paperless` in the access token, not in the ID token |
 
 `OIDC_ISSUER` of the core is used for the sign-in, and the core clears the add-on's CA
 variables (`local_ca_env`), so Paperless and the MCP server trust the system's
-certificate authorities. Without the realm sync the gate's name list
+certificate authorities. It also clears `OIDC_REQUIRED_ROLES`: the MCP server does not look
+for the module roles in a token, and the gate's name list alone decides who may use the
+tools. Without the realm sync the gate's name list
 (`$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`) is not written: until you
 maintain it (by hand as under [Paperless behind its gate](#paperless-behind-its-gate),
 or with your own job), the gate refuses every call of the MCP server, and only the browser
@@ -377,8 +407,9 @@ two callers reach Paperless:
 | Callers | `proxy`: the secret papaia-ctl writes (mounted read-only from `$PAPAIA_CONFIG_DIR/secrets/paperless-gate/proxy`). `mcp`: generated by the gate on its first start into the volume `paperless-gate-mcp`, mounted read-only into `paperless-mcp`. Each caller has its own secret; the gate refuses to start with a missing, malformed or shared one. A caller is known by its secret only: the proxy's secret never carries a person, whatever header comes with it. |
 | Known names | The MCP server's `X-Papaia-Remote-User` passes only for a name on the list the realm sync writes (see below), compared byte for byte (`Anna` is not `anna`). Any other name is answered with `403` and `{"error":"paperless_unknown_user"}` before Paperless, so Paperless creates no account for it, and the gate prints one `papaia.audit/1` row (event `paperless_unknown_user`, the request's `X-Papaia-Correlation-Id` or a request id, never the name). |
 | Browser path | The proxy clears both headers on every request and sets only its secret, so a browser request never carries an identity: the person signs in to Paperless with Keycloak. |
-| Networks | `papaia-paperless-net`: Paperless, its data services, the MCP server and the proxy. LibreChat and `papaia-work-bff` are only on `papaia-paperless-front` with the MCP server. Gotenberg and Tika are each only on their own internal network with Paperless. |
-| Log | One JSON line per request with the caller (`proxy`, `mcp` or empty) and the status; no path, query, header value or secret. Messages about the name list give the number of names, never a name. |
+| Networks | `papaia-paperless-net`: Paperless, its data services, the MCP server and the proxy. LibreChat, `papaia-work-bff`, `me-web` and `papaia-audit` are only on `papaia-paperless-front` with the MCP server. Gotenberg and Tika are each only on their own internal network with Paperless. |
+| Service accounts | A module's service account that two host accounts approved for Paperless passes by the name its tokens carry, `service-account-<account>`, when the realm sync lists it in `services.json` (see below), compared byte for byte, and only with `GET` or `HEAD`. Any other method (also `OPTIONS` and the `POST` bulk endpoints) is answered with `403` and `{"error":"paperless_service_read_only"}` before Paperless, with one `papaia.audit/1` row (the gate's refusal event `paperless_unknown_user` with error `paperless_service_read_only`, `identity_kind` `service` and the account, never the path). A name on both lists is refused as unknown. |
+| Log | One JSON line per request with the caller (`proxy`, `mcp` or empty) and the status; no path, query, header value or secret. Messages about the name list give the number of names, never a name; those about the service list the number of accounts. |
 
 **Name list.** `papaia-ctl realm sync` (also run on every `start`) writes
 `$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`: the user names of the active
@@ -414,6 +445,55 @@ chmod 0644 "$dir/.users.json.new" && mv -f "$dir/.users.json.new" "$dir/users.js
 A listed person still needs permissions in Paperless (groups synced from realm roles,
 see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be named.
 
+**Withdraw access.** After `paperless-user` and `paperless-admin` are withdrawn, the tools
+refuse the person with `role_missing` from the next access token on, at most four minutes
+later with the bundled Keycloak: the MCP server reads the roles in the token
+(`OIDC_REQUIRED_ROLES`). The name list, and with it the archive in Mein Bereich, follows
+with `papaia-ctl realm sync` or the next `start`. Signing in to Paperless in the browser
+does not depend on these roles: to block it, clear *Active* for the user in Paperless
+(*Users & Groups*), which also ends running sessions and refuses the tools at once.
+
+**Service accounts.** A module's service account with the audience `mcp-paperless` (for
+example a Flow job that reads documents) is not admitted by its declaration. Two host
+accounts approve it with the core's `papaia-ctl paperless-gate approve --account=<id>`
+(core 1.13.0 and later; the first records the request, a second one approves it, read
+only), and the realm sync then writes
+`$PAPAIA_CONFIG_DIR/security/paperless-gate/services.json` beside the name list:
+
+```json
+{
+  "format": "papaia.paperless-services/1",
+  "services": [
+    {"name": "service-account-svc-flow-events", "account": "svc-flow-events", "effects": ["read"]}
+  ]
+}
+```
+
+- `name` is the user name of the account's service-account user in Keycloak, the
+  `preferred_username` of its tokens; the MCP server forwards it like a person's name.
+- The gate reads the file from the same directory, strictly: exactly the members
+  `format` and `services`, at most 200 services, each with exactly `name`, `account`
+  (`svc-<module>-<purpose>`) and `effects`, the name `service-account-` and the account.
+  Only a service with the effect `read` is admitted, and only with `GET` and `HEAD`; this
+  gate grants no other effect.
+- A missing file admits no service account. A file that is a symbolic link, larger than
+  64 KiB or malformed admits none either and is named in one log line (never an
+  account); persons and the health route are not affected, so a broken service list never
+  holds up a start or an upgrade. `papaia-ctl doctor` checks the file. A changed file is
+  loaded without a restart, like the name list; a revoked account is refused after the
+  next sync.
+- Audit: `papaia.audit/1` has no event of its own for a refused method yet (an
+  `operation` row needs the caller's subject and catalog entry, which the gate does not
+  know). The row carries the gate's refusal event `paperless_unknown_user` and is told
+  apart by `error_code` `paperless_service_read_only`, `identity_kind` `service` and
+  `service_account`; filter on the error code, not on the event alone.
+- Paperless creates the account's Paperless user on its first call, without
+  permissions, as for a person. Grant it read permissions in Paperless (for example a
+  group with the view permissions it needs, or the documents it may see); until then it
+  finds nothing.
+- With an older core, or an external identity provider, there is no `services.json` and
+  nothing changes.
+
 **Rotation.**
 
 - MCP server: `docker compose exec paperless-gate sh /gate/gate.sh rotate mcp`. The
@@ -428,6 +508,103 @@ see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be na
 list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends its gate secret;
 0.1.1 sends none, and the gate refuses every call).
 
+
+---
+
+## Where the documents are stored
+
+Paperless keeps the documents in folders of the host, not in Docker volumes:
+
+| Variable | Default | Content |
+|---|---|---|
+| `MEDIA_DIRECTORY` | `./data/media` | every document: original, archive file and thumbnail |
+| `EXPORT_DIRECTORY` | `./data/export` | what the exporter writes (see [Scheduled export](#scheduled-export)) |
+| `CONSUME_DIRECTORY` | `./data/consume` | files Paperless has yet to take in |
+
+**Set all three to absolute paths outside the add-on's folder, in a new installation
+before the first start.** A good place is `addon-data/paperless` in the workspace, the
+folder that holds the `papaia` checkout (`PAPAIA_WORKSPACE_DIR`, here `/srv/papaia`). In
+`<papaia-config>/addons/paperless/.env`:
+
+```ini
+MEDIA_DIRECTORY=/srv/papaia/addon-data/paperless/media
+EXPORT_DIRECTORY=/srv/papaia/addon-data/paperless/export
+CONSUME_DIRECTORY=/srv/papaia/addon-data/paperless/consume
+```
+
+The defaults lie in the folder of the installed version, and `papaia-ctl addon upgrade`
+switches to the folder of another one. There `data/` is empty: Paperless still lists every
+document, every download answers `404`, and deleting the old folder deletes the documents.
+papaia 1.14.0 and later refuses the upgrade as long as the folders in use lie in the
+add-on's folder. Docker creates folders that do not exist.
+
+Another place works too, such as a separate disk, with two limits. A backup started in the
+manager leaves out folders outside the workspace, because the manager does not see them, and
+names them in its output; `papaia-ctl backup` on the host takes them. Below `PAPAIA_CONFIG_DIR`,
+no backup takes them with the add-on (see
+[Personal data and backup](#personal-data-and-backup)).
+
+### Move the documents out of the add-on's folder
+
+For an installation that runs with the defaults, before its next upgrade. A folder whose
+variable already names a place outside stays where it is. `papaia-ctl addon list --json`
+shows the folder of the installed version (`path`).
+
+1. Stop the add-on and move the three folders, empty ones too. `mv` keeps the owner and
+   the rights of the files, which Paperless needs:
+
+   ```bash
+   CURRENT=/path/to/the/installed/version/paperless
+   STORE=/srv/papaia/addon-data/paperless
+   papaia-ctl addon stop paperless
+   sudo mkdir -p "$STORE"
+   sudo mv "$CURRENT/data/media" "$CURRENT/data/export" "$CURRENT/data/consume" "$STORE/"
+   ```
+
+2. Set the three variables as above and start the add-on again. Open a document that was
+   there before, and check the archive: the second command names each document whose file
+   is missing (`original_missing`) and then ends with an error. `"documents": 0` in its
+   output means no document with a finding, not an empty archive.
+
+   ```bash
+   papaia-ctl addon start paperless
+   papaia-ctl addon run paperless sanity-check
+   ```
+
+3. Make a new backup. One from before the move belongs to the old folder: a restore from it
+   does not bring the documents to the new place.
+
+   ```bash
+   papaia-ctl backup --only=addon:paperless
+   ```
+
+Then upgrade.
+
+### Documents left in the folder of an older version
+
+An upgrade that ran without the move, for example from papaia-addons 1.5.0 to 1.6.0, left
+the older documents in the folder of the older version: Paperless lists them but cannot
+open them, while newer ones work. **Do not delete the older folder**, neither by hand nor
+in the manager, and bring the files back:
+
+1. Move the folders of the installed version as in step 1 above and set the three
+   variables, but do not start the add-on yet.
+2. Copy the older documents to them. `-n` overwrites nothing and `-a` keeps owner and
+   rights; `cp` may print a warning about `-n`. With several older versions, repeat this
+   for each, the newest first.
+
+   ```bash
+   OLDER=/path/to/the/older/version/paperless
+   sudo cp -an "$OLDER/data/media/." "$STORE/media/"
+   ```
+
+3. Go on with steps 2 and 3 above. The check also names files of documents deleted since
+   the upgrade (`orphaned_file`).
+4. Look into `$OLDER/data/consume`: files there were never taken in. Copy them to
+   `$STORE/consume` while the add-on runs. `$OLDER/data/export` can stay behind, the next
+   export is written anew.
+
+Delete the older folder only when no document is missing any more.
 
 ---
 
@@ -493,7 +670,9 @@ What Paperless needs outside the host is small: the mail servers of its mail acc
 (IMAP, usually port 993), the mail server above (SMTP), and the sign-in service at
 `OIDC_ISSUER` (token and key requests, also from `paperless-mcp`). OCR, conversion, text
 extraction, the event relay's receiver and the model gateway run inside the host on
-internal networks.
+internal networks. For a person who has switched update checking on in Paperless' settings,
+Paperless also asks `api.github.com` for its newest release and for the release notes of
+the dialog "What's new"; both may stay without an answer.
 
 **Why the add-on does not use `papaia-egress` yet.** The exit only tunnels HTTP
 `CONNECT host:port`, and its allow lists come only from the add-on manifests (core
@@ -529,7 +708,7 @@ has IPv6. A blocked connection shows in Paperless' mail log as a timeout.
 
 ## Language-model features
 
-Paperless-ngx 3.5 can suggest titles, tags and correspondents, answer questions about
+Paperless-ngx can suggest titles, tags and correspondents, answer questions about
 documents and keep an embedding index of them. The add-on wires these features to the
 platform's model gateway and keeps them **off**: `PAPERLESS_AI_ENABLED=false` until the
 operator sets `true` in the add-on's `.env` and restarts it.
@@ -574,39 +753,72 @@ Paperless ──(token, doc_id)──▶ paperless-bridge ──(CloudEvent, HMA
 | Part | What it does |
 |---|---|
 | Paperless workflow `papaia: document.added` | trigger "document added", action "webhook" to `http://paperless-bridge:8080/paperless/document-added` with the header `X-Papaia-Bridge-Token` and the parameters `doc_id` and `added` (when Paperless added the document). Created and repaired by the action `events-setup`, removed by `events-remove`; no other workflow is touched |
-| `paperless-bridge` (profile `events`) | checks the token, answers `202`, queues the id and posts a structured CloudEvent (`id` `<doc>:added:<first 16 hex characters of SHA-256 over added>`, `source` `urn:papaia:addon:<link>`, `type` `document.added`, `subject` `<doc>`) to `PAPERLESS_EVENTS_TARGET_URL`, signed with `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256>` over `<id>.<timestamp>.<link>/<event>\n<body>` (Flow's link receiver). Link and event are read from the path of the address. Redirects are not followed |
+| `paperless-bridge` | checks the token, answers `202`, queues the id and posts a structured CloudEvent (`id` `<doc>:added:<first 16 hex characters of SHA-256 over added>`, `source` `urn:papaia:addon:<link>`, `type` `document.added`, `subject` `<doc>`) to `PAPERLESS_EVENTS_TARGET_URL` + `/document.added`, signed with `webhook-id`, `webhook-timestamp` and `webhook-signature: v1,<base64 HMAC-SHA256>` over `<id>.<timestamp>.<link>/<event>\n<body>` (Flow's link receiver). The link is read from the path of the address (`/links/<link>/events`); an address that already ends in `/events/<event>` is posted to as it is. Without an address the relay answers Paperless all the same and counts the event as `no_target`. Redirects are not followed |
 | Retries | `429`, `5xx` and network errors are tried again (5 s, 15 s, 1 min, 5 min, then every 15 min; `Retry-After` is honoured) for up to 24 hours with the same `webhook-id`; any other answer drops the event and counts it as `refused`. The queue is in memory: events queued while the relay stops are lost. The receiver drops repeats by the CloudEvent id; `added` in the id keeps a document id that Paperless hands out again after a restore from being taken for a repeat. A workflow set up by an older release sends no `added` and gets the id `<doc>:added`: run `events-setup` again after the upgrade |
 | Health | `503` with `"status": "failing"` once no event was delivered for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds (default `900`) while events were refused, expired or waited for a retry; the next delivery makes it healthy again |
 | Private CA | `PAPERLESS_EVENTS_CA_FILE` names a CA bundle for an https receiver; the core's certificate folder is mounted read-only at `/certs`, so `/certs/local-ca.crt` is the core's local CA |
 | Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its own settings only, not the add-on's `.env` |
 
+**Address and secret come from the core** (contract generation 23, `events.send` in the
+manifest). While papaia Flow is installed and receives catalog events, `papaia-ctl`
+makes one signing secret for the entry `paperless.documents` and Flow
+(`security/events/paperless.documents/<consumer>/secret`), and writes the receiver's
+address and the secret into the add-on's `.env` (`PAPERLESS_EVENTS_TARGET_URL`,
+`PAPERLESS_EVENTS_SECRET`) and the same secret into Flow's. No one types or copies
+either value; `papaia-ctl events list` shows the delivery, `papaia-ctl events rotate`
+replaces the secret. The relay docks onto Flow's module network
+(`${PAPAIA_PROJECT:-papaia}-papaia-flow-modules`) while Flow offers it
+(`networks.join_addons`, optional), so it reaches Flow's receiver there. When Flow goes,
+the core empties both keys and the relay sends nothing.
+
 **Turn it on.**
 
-1. In Flow: approve the proposed link `paperless-documents` (`flow link show
+1. Install papaia Flow, then start the add-on again (`papaia-ctl addon start
+   paperless`), so the add-on's bundle gets the address and the secret.
+2. In Flow: approve the proposed link `paperless-documents` (`flow link show
    paperless-documents`, then `flow link approve paperless-documents --digest <digest>
-   --reason ...`) and give it the add-on's secret:
-   `flow link secret paperless-documents --from-file <file>`, the file holding the value
-   of `PAPERLESS_EVENTS_SECRET` from the add-on's `.env`. Relay and Flow both read the
-   value as base64 and use the decoded bytes as the key (at least 32). The core
-   generates 48 hexadecimal characters, which are valid base64 and decode to 36 bytes;
-   a value of your own is any base64 of at least 32 bytes, e.g. `openssl rand -base64 32`.
-2. In the add-on's `.env`: `PAPERLESS_EVENTS_TARGET_URL` (the receiver, ending in
-   `/links/paperless-documents/events/document.added`) and `COMPOSE_PROFILES=events`;
-   then `papaia-ctl addon start paperless`.
-3. `papaia-ctl addon run paperless events-setup`.
+   --reason ...`).
+3. `papaia-ctl addon run paperless events-setup`, once: it creates the Paperless
+   workflow that calls the relay.
 
 Each new document then starts the workflows of that trigger. The relay's health answer
-counts what was delivered, retried and refused.
+counts what was delivered, retried and refused, and what found no receiver.
 
-**What the platform does not provide yet.** The core's manifest has no field for where
-an event is delivered or with which secret (Fidonis/papaia#621, Fidonis/papaia#622, Fidonis/papaia-kit#76), so
-both are operator settings of this add-on, and the receiver's secret is copied by hand.
-Nor can an add-on join Flow's internal receiver network: the relay leaves through its
-own network `paperless-bridge-out`, so the address is one the host can reach (Flow's
-receiver behind the TLS proxy). The core's egress proxy is not used: its allow list is
-fixed in the manifest, and the receiver's address is the operator's. Adding the event
-to the entry makes Flow propose the link again; operations approved before stay usable
-until the new proposal is decided (Flow: links, "a capability that changed").
+An installation from before generation 23 set `PAPERLESS_EVENTS_TARGET_URL`,
+`PAPERLESS_EVENTS_SECRET` and `COMPOSE_PROFILES=events` by hand. The relay now always
+runs, so `COMPOSE_PROFILES=events` can go; while Flow receives, the core writes both keys
+at every start, replacing the values set by hand. Without a receiver, empty the two keys
+yourself, or the relay keeps posting to the old address. Adding the event to the entry
+makes Flow propose the link again; operations approved before stay usable until the new
+proposal is decided (Flow: links, "a capability that changed").
+
+---
+
+## Audit
+
+The MCP server writes one `papaia.audit/1` row per tool call with the kit's audit writer
+and delivers it to the core's audit store `papaia-audit` as the audit source
+`mcp-paperless`, named after the audience it serves (core: docs/audit.md, "MCP servers
+of add-ons"). Every row also goes to the container log as one JSON line
+(`AUDIT_STDERR`).
+
+| Part | What it does |
+|---|---|
+| Certificate | The core issues the client certificate of `mcp-paperless` from its ingest CA to the one active add-on that serves the audience `mcp-paperless`, into `$PAPAIA_CONFIG_DIR/infra/audit/clients/mcp-paperless/`, at `addon install`, `addon start` and `start`, and takes it back at `addon remove`. It is not a certificate of the platform PKI (`pki:`): `papaia-audit` accepts only its own ingest CA. `papaia-ctl audit cert mcp-paperless` replaces it; the server takes the new one at the next `addon start` |
+| `paperless-mcp-audit-init` | Runs before `paperless-mcp` on every start, as root with only `CHOWN` and `DAC_OVERRIDE`, without a network. It mounts the folder of this one source read-only, copies `ca.crt`, `client.crt` and `client.key` for the server's account (uid 999) into the volume `paperless-mcp-audit-client`, all three or none, and hands the state folder to that account. Without a usable certificate it removes the old copy and exits 0; `paperless-mcp` then refuses to start (an unusable certificate, key, CA or outbox stops its start while `AUDIT_URL` is set) until the core issued the certificate |
+| Outbox | `paperless-mcp-audit` at `/var/lib/paperless-mcp`, the server's state folder; the outbox is the SQLite file `AUDIT_OUTBOX_FILE=/var/lib/paperless-mcp/audit/outbox.sqlite3`: the rows not yet acknowledged and the source's `source_seq` counter. Included in the backup |
+| Delivery | `AUDIT_URL=https://papaia-audit:8443/v1/ingest` over mutual TLS with `AUDIT_CERT_FILE`, `AUDIT_KEY_FILE` and `AUDIT_CA_FILE` in the copy at `/run/papaia/audit/client/` (`client.crt`, `client.key`, `ca.crt`), `AUDIT_WRITER=mcp-paperless`. `papaia-audit` is reached on the front network `${PAPAIA_PROJECT:-papaia}-paperless-front`, where the core attaches it (`networks.attach`); it accepts the certificate only while it is listed for `mcp-paperless` |
+| Update signal | The core's folder `$PAPAIA_CONFIG_DIR/state` is mounted read-only at `PAPAIA_HALT_DIR=/run/papaia-halt`. While `papaia-ctl upgrade` runs, a row `papaia-audit` refuses stays in the outbox and is sent again; otherwise such a row is set aside and a marker row takes its place |
+
+> **Keep the outbox volume.** `paperless-mcp-audit` must survive every update of the
+> add-on and of `paperless-mcp-rbac`. Never remove or recreate it, and never restore it
+> from an older backup, while `papaia-audit` holds rows of `mcp-paperless`: the writer
+> would start again at `source_seq` 1 or at an older number, and `papaia-audit` takes a
+> `source_seq` it already stored as a repeated delivery, so the new rows would be
+> acknowledged and lost. Never delete rows from the outbox by hand either; the ingest
+> refuses the gap.
+
+Check what arrived with `papaia-ctl audit verify --source=mcp-paperless`.
 
 ---
 
@@ -628,7 +840,7 @@ and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
 | Action | What it does |
 |---|---|
 | `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. In Paperless the owner of a document is whoever filed it (a clerk, the owner of a mail rule), not the person it is about, so **by default the answer holds no title, no content and no original of any document**. Its `manifest` holds what Paperless keeps about the person, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, interface settings (the keys Paperless' web app writes with their values; others, such as the default owner and viewers of new documents, by key name only), saved views, share links (without their address), mail accounts (without password and tokens), mail rules, processed mails (without subjects), tasks (without inputs), her notes (without text) and the history she caused (fields, not values). `needs_review` lists **every document linked to her** as a reference: id, date, document type id, the correspondent id only when it carries her name, the names (not values) of the custom fields of a document filed under her, and why (`owner`: filed under her account; `changed`; `note`; with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name). Single documents come in full only when a second person released them for this request (below). `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
-| `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
+| `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, OCR templates, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
 | `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects others work with, a workflow assigns documents to her or a rule of another owner uses her mail account. Otherwise deletes the account with sign-in links, tokens and multi-factor devices; her settings, saved views, share links (for good: Paperless' share links are only marked deleted by default), mail accounts, mail rules and processed mails; her tasks; her notes with their history; pseudonymises the change history she caused; writes one journal entry per category, and prints the receipt. Notes on a document whose retention date lies ahead stay until that date (`kept`, `legal_obligation`). A second run changes nothing. |
 
 **The export is a draft.** It is marked `review.state: draft`, `review.required:
@@ -827,9 +1039,9 @@ reason and no date is filled until the table is fixed.
 - **Nothing is deleted** when a date has passed: the field shows what may go, people
   decide.
 - **The MCP server** reads the same file and field (`PAPERLESS_RETENTION_TABLE`,
-  `PAPERLESS_RETENTION_FIELD`) from a paperless-mcp-rbac release after 0.2.2 on and then
-  refuses `delete_document` while a document's date lies ahead. The add-on pins 0.2.2,
-  which ignores both; the wiring takes effect with the version bump of the MCP image.
+  `PAPERLESS_RETENTION_FIELD`) and refuses `delete_document` while a document's date lies
+  ahead, and a change of `custom_fields` or `document_type` that would end it earlier.
+  `get_document_metadata` shows the date.
 
 ### Scheduled export
 
@@ -888,7 +1100,7 @@ not Docker health checks.
 | `paperless-db` | `pg_isready` with the container's user and database | |
 | `paperless-gotenberg` | `GET /health` on `127.0.0.1:3000` | unchanged |
 | `paperless-tika` | `GET /tika` on `127.0.0.1:9998` through bash's `/dev/tcp` | the image has no HTTP client |
-| `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | profile `events` only; the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`); unhealthy (`"status": "failing"`) once deliveries failed for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds without one succeeding |
+| `paperless-bridge` | `python3 -m papaia_bridge.relay health`: `GET /health` on `127.0.0.1:8080` | the answer carries the queue's counts (`queued`, `delivered`, `retried`, `refused`, `expired`, `no_target`); unhealthy (`"status": "failing"`) once deliveries failed for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds without one succeeding |
 | `paperless-bridge-jobs` | `python3 -m papaia_bridge.state` | unhealthy when its loop has not beaten for 5 minutes or a task's last run failed (a failed export, a malformed setting or retention table); the reason, e.g. `export: insufficient_space`, is the check's output (`docker inspect`). Findings of the sanity check are printed as `reported: sanity: sanity_errors` and keep it healthy |
 
 ---
@@ -921,6 +1133,23 @@ Not set: `--chromium-deny-list` keeps its default (`^file:(?!//\/tmp/).*`, every
 `file:` URL outside `/tmp`). `--libreoffice-deny-list` adds nothing beyond the anchored
 allow list, which already admits no URL but `file:///tmp/…`. Image and digest are
 unchanged.
+
+**Files from strangers.** Gotenberg 8.40.0, the newest Gotenberg 8 release, contains a
+Chromium and a libxml2 with published vulnerabilities, for which no fixed Gotenberg 8
+exists yet (`security/exceptions.yaml` in this repository lists the ones with a fix
+elsewhere; CVE-2026-6653 in libxml2 has no fix in Debian 13). Paperless converts mails
+and Office documents with them. A crafted file can crash a converter, and code execution
+in its container cannot be ruled out. The limits below keep such code away from the
+database, the secrets and other networks, but not from documents that are converted at
+the same time. Until a fixed image is pinned:
+
+- Set up no mail rules for mailboxes that receive mail from strangers.
+- Upload no mails (`.eml`) and no Office documents from sources you do not trust; ask for
+  a PDF instead. PDF files and images do not go through Gotenberg.
+- If you need no Office documents at all, set `PAPERLESS_TIKA_ENABLED=0` in the add-on's
+  `.env` and restart it. Paperless then refuses Office documents, also the ones that
+  arrive by mail. Mails themselves are still converted, so this setting does not replace
+  the first two points.
 
 **Own internal networks.** Each converter sits alone with Paperless in its own network
 with `internal: true`: `${PAPAIA_PROJECT:-papaia}-paperless-gotenberg-net` and
@@ -959,7 +1188,7 @@ probes, so the flags alone are tested too. No probe may see a request; `webhookU
 `downloadFrom` naming a probe are refused; a script writes nothing into the PDF; the
 converters reach neither the database, Valkey, the other converter nor an outside
 address. Paperless then consumes a `.docx`, `.xlsx`, `.odt` and an `.eml` (HTML body and
-attachment), and full-text search finds each. Paperless-ngx 3.5.1 takes no stand-alone
+attachment), and full-text search finds each. Paperless-ngx 3.6.1 takes no stand-alone
 `.html` file from the consume directory; HTML reaches the converters as a mail body. It needs Docker and runs
 only when asked for:
 
@@ -1009,12 +1238,13 @@ yet:
 | Chat (LibreChat) | the tools of `mcp-paperless`, with the rights of the person | effective while the `librechat` profile is on |
 | Workplace (`papaia-work`) | the same tools after a pairing (see [Catalog entry](#catalog-entry-exposes)) | effective after `papaia-ctl pairing approve`; writing and deleting need a second host account |
 | Knowledge map | the source `paperless.docs` | effective while the `knowledge-map` profile is on |
-| papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | needs the `events` profile and the receiver's address and secret set by hand (see [Events](#events)) |
+| papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | address and secret rendered by the core while Flow is installed; the Paperless workflow after `events-setup` (see [Events](#events)) |
+| Module switcher | the tile `paperless.web` for holders of `paperless-user` or `paperless-admin` | at the https address in `DOCUMENTS_HOST`, or at `PAPERLESS_PUBLIC_URL` while that is empty (see [Catalog entry](#catalog-entry-exposes)) |
 | Model gateway | Paperless' language-model features over `paperless-model-net` | off until `PAPERLESS_AI_ENABLED=true` (see [Language-model features](#language-model-features)) |
 | Manager | the health of every service (see [Health](#health)) | effective |
-| Audit | `papaia.audit/1` rows of the gate, the bridge jobs and the lifecycle actions | in the container logs; the add-on does not deliver them to `papaia-audit` in this version |
+| Audit | `papaia.audit/1` rows of every tool call of the MCP server, delivered to `papaia-audit` as the source `mcp-paperless` (see [Audit](#audit)); the rows of the gate, the bridge jobs and the lifecycle actions | the MCP server's rows in `papaia-audit`; the others in the container logs only |
 | Requests of a person | `person-export`, `transfer-ownership`, `person-erase`, `erasure-replay` | effective (see [Requests of a person](#requests-of-a-person)) |
-| Personal area | no `me` entry: no tile, no "My connections" or "My data" for Paperless | not part of this version |
+| Personal area (Mein Bereich) | "My connections" (`describe_access`) and "My data": counts and export of what the person owns in the archive, over TLS on `paperless-mcp:8443` (see [Personal area](#personal-area)) | after the pairing `papaia-me` → `mcp-paperless` (`r`) |
 | Assist | deep links into Paperless | not part of this version |
 | Service accounts through the gate | a consuming module's own identity at the gate | not effective until the core approves them (Fidonis/papaia#619) |
 
@@ -1034,6 +1264,19 @@ own description of the server.
 | Operations | every tool of `paperless-mcp-rbac`, with effect (`read`, `write`, `delete`), input schema and highest data class; `delete_document` is confirmed with `check_access` first |
 | Standard operations | `describe_access`, `check_access` |
 | Header identity | `header_identity: true`: Paperless takes the person from `X-Papaia-Remote-User`, so the core never publishes a port of the entry's service |
+| Output schemas | typed for every operation: the shapes the server builds itself (text, download, deletion, task id, rights) are closed; Paperless' own answers passed through (documents, pages of results, tags, correspondents, document types, metadata, notes) name their fields and stay open for fields a later Paperless adds |
+| Roles | `paperless-user` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server, and the tools look for one of the roles in the person's token; Paperless' groups and permissions decide the rest (see "Withdraw access" in [Paperless behind its gate](#paperless-behind-its-gate)) |
+
+A second entry, `paperless.web` (kind `ui`), puts Paperless' own interface into the
+module switcher: the tile "Dokumente" opens `/` on the archive's address in a new tab,
+for holders of `paperless-user` or `paperless-admin`, and the target `document` opens
+`/documents/<id>/details`. The core names no host for this add-on (its proxy host comes
+from `PAPERLESS_PUBLIC_URL`), so the catalog reads the address from `DOCUMENTS_HOST`
+(host key `documents`) in the add-on's `.env` and, while that is empty, takes
+`PAPERLESS_PUBLIC_URL` itself. Set `DOCUMENTS_HOST` only when people open Paperless under
+another address. While neither is an https address, the core leaves the tile out with a
+warning. Which tile a person sees decides nothing about rights: Paperless checks every
+request itself.
 
 The core generates from this entry what the add-on used to ship: the
 resource-server client `mcp-paperless`, the audience mapper
@@ -1053,9 +1296,22 @@ read documents with the rights of the person, approve the reading pairing
 papaia-ctl pairing approve --client papaia-work --audience mcp-paperless --effects r
 ```
 
+Mein Bereich ("Meine Anbindungen", "Meine Daten") asks the tool server for the
+person's rights and for what the archive keeps about the person (see
+[Personal area](#personal-area)) with its own exchanged token; approve its reading
+pairing as well:
+
+```bash
+papaia-ctl pairing approve --client papaia-me --audience mcp-paperless --effects r
+```
+
+Without it the token exchange is refused and Mein Bereich can show neither the
+person's rights nor the person's data in the archive.
+
 The writing and deleting tools need the effects `w` and `d`, approved with the
 same command (`--effects rwd`); such a pairing waits until a second host account
 confirms it.
+(With `approvals.four_eyes` off, the requester confirms it; ADR 0042 of the core.)
 
 Data classes use the eight-class scale of papaia-kit. A general archive can hold
 health data (Art. 9 GDPR) and secrets entrusted to professions bound to
@@ -1080,13 +1336,17 @@ a model that is cleared only up to a lower class cannot call these operations.
 | `paperless-data` (search index, classifier, application data) | included |
 | `paperless-pgdata` (database) | included |
 | `paperless-valkeydata` (task queue of the broker) | excluded, rebuilt on start |
+| `paperless-gate-mcp` (the MCP server's secret for the gate) | excluded, made again by the gate |
+| `paperless-mcp-audit` (the MCP server's audit outbox and its `source_seq` counter; never restore an older state while `papaia-audit` holds rows of `mcp-paperless`, see [Audit](#audit)) | included |
+| `paperless-mcp-audit-client` (copy of the audit client certificate) | excluded, copied again on every start |
 
 The documents themselves live in the bind mounts `MEDIA_DIRECTORY`,
 `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY`. `papaia-ctl backup` includes them: it
 takes every directory an add-on service mounts writable from the host, beside the named
 volumes. A relative path such as the default `./data/media` is resolved against the
 add-on's directory (the `--path` of `addon install`), so the default lands in
-`<add-on directory>/data/…`. Left out are read-only mounts (`bridge/`), anything below
+`<add-on directory>/data/…`, which an upgrade leaves behind (see
+[Where the documents are stored](#where-the-documents-are-stored)). Left out are read-only mounts (`bridge/`), anything below
 `$PAPAIA_CONFIG_DIR` (in the configuration archive), single files, and a directory that
 does not exist when the backup runs. The scheduled export in `EXPORT_DIRECTORY` is a
 second full copy of the archive and makes the backup about twice as large; put it on a
@@ -1102,10 +1362,14 @@ The exit export is the directory written by Paperless-ngx's own exporter
 describes its `manifest.json`.
 
 **Upgrade test.** `tools/test_paperless_upgrade_live.py` installs the add-on with
-Paperless-ngx 3.4.2, writes synthetic documents, users, groups and permissions,
-switches to the add-on's default image on the same volumes and checks that files,
-tag tree, search, users, permissions and the gate are unchanged. It needs Docker and
-runs only when asked for:
+Paperless-ngx 3.5.1, writes synthetic documents, users, groups and permissions,
+switches to the add-on's default image on the same volumes, from the folder of another
+version, and checks that files, tag tree, search, users, permissions and the gate are
+unchanged, that the start alone rebuilt the search index, and that the sign-in, the MCP
+server, the event relay and the bridge jobs work. It runs the commands of
+[Where the documents are stored](#where-the-documents-are-stored), also for an upgrade that
+left the documents behind. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
+the rebuild. It needs Docker and runs only when asked for:
 
 ```bash
 PAPERLESS_UPGRADE_LIVE_PROJECT=paperless-upgrade \
@@ -1115,19 +1379,74 @@ PAPERLESS_UPGRADE_LIVE_SUBNET=10.212.121.0/24 \
 
 ---
 
+## Personal area
+
+Mein Bereich (the core's profile `me`) shows the archive under "Modules" with its access
+state, lists its rights under "My connections" (the MCP server's `describe_access`) and,
+under "My data", what the archive keeps about the person. The manifest declares this in
+`personal_settings` (personal-area contract version 1) with the endpoint
+`https://paperless-mcp:8443`. The MCP server serves it on that port, behind the same
+token check as its tools (details in the
+[paperless-mcp-rbac README](https://github.com/Fidonis/paperless-mcp-rbac#personal-area)):
+
+| Route | Answer |
+|---|---|
+| `GET /api/v1/me/settings` | the archive's settings groups: none |
+| `GET /api/v1/me/data/summary` | per category the number of the person's objects, no content |
+| `GET /api/v1/me/data/export` | the objects as one JSON object (`paperless.me-export/1`), metadata only, built on every call; needs a sign-in at most 300 s old |
+
+The person's objects are the documents, tags, correspondents, document types, storage
+paths and OCR templates the person owns in Paperless, and the notes the person wrote, as far as
+Paperless lets the person see them. The export holds metadata only, never a file or its
+text: at most 1000 objects per category and 200 notes, 8 MiB and 8 s in all. The summary
+answers within 1.8 s (Mein Bereich waits 2 s) and leaves out a category it cannot count
+in time. Data classes follow the catalog entry: documents and notes
+`professional_secret`, correspondents `partner_contact`, tags, document types, storage
+paths and OCR templates `internal`. There is no erasure here (`erasure: none`): archived documents
+are business records kept under the operator's retention rule, and a person cannot have
+them deleted on request. The person's account, notes and settings go with
+`papaia-ctl person erase` (see [Requests of a person](#requests-of-a-person)).
+
+**Who may call.** Mein Bereich exchanges the person's token for the audience
+`mcp-paperless`, which needs the pairing `papaia-me` → `mcp-paperless` with the effect
+`r` (the same pairing lets Mein Bereich call `describe_access`):
+
+```bash
+papaia-ctl pairing approve --client papaia-me --audience mcp-paperless --effects r
+```
+
+The MCP server checks the token as for a tool call; then only a person (no service
+account) and only the client `papaia-me` are admitted. Paperless is read as the person
+through the gate, which admits only holders of `paperless-user` or `paperless-admin`;
+without such a role Mein Bereich shows "no access". The server learns the person's
+Paperless account from `/api/ui_settings/`, so the groups of those roles need the
+permission "UI settings: view" (as for the Paperless web interface); without it "My data"
+shows the archive as unreachable, never as empty. Every request with a valid token
+writes one audit row (see [Audit](#audit)).
+
+**TLS.** The manifest requests a server certificate of the platform PKI for
+`paperless-mcp` (`pki:`, for the image's uid 999); the core issues it into
+`<config>/pki/paperless/paperless-mcp/` before the add-on starts and copies the CA to
+`personal-settings/module-ca/paperless.pem`, which `me-web` trusts for this module
+alone. The MCP server mounts the folder read-only at `/run/papaia/tls`
+(`ME_TLS_DIR`, `ME_PORT=8443`), waits for the certificate at start and serves a renewed
+one when the file `generation` changes. This certificate is not the audit client
+certificate, which stays with the ingest CA of `papaia-audit`.
+
 ## Security notes
 
 - **Network isolation:** Paperless, its data services and the MCP server run on the
   add-on's own bridge (`papaia-paperless-net`, or `papaia-<env>-paperless-net` — one
   per deployment on a shared host), isolated from the papaia core network. Only the
-  proxy is attached to it; LibreChat and `papaia-work-bff` reach the MCP server
-  over `papaia-paperless-front`.
+  proxy is attached to it; LibreChat, `papaia-work-bff` and `me-web` reach the MCP
+  server over `papaia-paperless-front`.
 - **Document converters without egress:** Gotenberg and Tika read untrusted
   documents. Each runs in its own `internal: true` network shared only with
   Paperless, as its image's unprivileged user, without capabilities, with a read-only
   root file system and process and memory limits; Gotenberg's start flags keep
   Chromium and LibreOffice from loading anything but their own files and switch off
-  webhook and `downloadFrom` (see [Document converters](#document-converters)).
+  webhook and `downloadFrom`. Gotenberg has open vulnerabilities, so keep mails and
+  Office documents from strangers out (see [Document converters](#document-converters)).
 - **No way around the gate:** Paperless listens on its container's loopback and
   publishes no port; `paperless-gate` passes a request only with the proxy's or the
   MCP server's own secret, and a person only by a name on the realm's list (see
@@ -1170,6 +1489,8 @@ PAPERLESS_UPGRADE_LIVE_SUBNET=10.212.121.0/24 \
   `paperless.documents` with the audience `mcp-paperless`, the same `paperless-mcp` service
   name and the knowledge-map source `paperless.docs`; the core refuses an installation with
   both. Run one or the other.
-- **Keycloak client `paperless`** (web sign-in) is still imported from
-  `integration/infra/keycloak/paperless.json`; its secret is copied by hand after the
-  import (`KC_PAPERLESS_CLIENT_SECRET`, see step 2 above).
+- **An existing Keycloak client `paperless` keeps its addresses.** The core creates the
+  client from `integration/infra/keycloak/paperless.json` only when the realm lacks it and
+  aligns nothing but the secret afterwards. An installation that imported the client
+  before, or changes `PAPERLESS_PUBLIC_URL` later, sets the root URL and the redirect URI
+  in Keycloak by hand (see step 2 above).

@@ -1,6 +1,15 @@
 [
-  {"name": "docker.io/library/mediawiki", "version": "1.43.11", "license": "GPL-2.0-or-later", "scope": "service", "ecosystem": "oci"},
+  {"name": "docker.io/library/mediawiki", "version": "1.43.13", "license": "GPL-2.0-or-later", "scope": "service", "ecosystem": "oci"},
   {"name": "docker.io/library/composer", "version": "2.8.12", "license": "MIT", "scope": "build", "ecosystem": "oci"},
   {"name": "docker.io/library/python", "version": "3.13.18-alpine3.25", "license": "PSF-2.0", "scope": "service", "ecosystem": "oci"},
-  {"name": "symfony/yaml", "version": "5.4.57", "license": "MIT", "scope": "service", "ecosystem": "composer"}
+  {"name": "symfony/yaml", "version": "5.4.57", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "docker.io/espocrm/espocrm", "version": "10.0.13", "license": "AGPL-3.0-or-later", "scope": "service", "ecosystem": "oci"},
+  {"name": "ghcr.io/fidonis/papaia-espocrm", "version": "10.0.13-0.1.1", "license": "AGPL-3.0-or-later", "scope": "service", "ecosystem": "oci"},
+  {"name": "docker.io/library/composer", "version": "2.11.3", "license": "MIT", "scope": "build", "ecosystem": "oci"},
+  {"name": "guzzlehttp/guzzle", "version": "7.15.2", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "guzzlehttp/promises", "version": "2.5.1", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "guzzlehttp/psr7", "version": "2.13.2", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "phpoffice/phpspreadsheet", "version": "5.10.0", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "symfony/http-client", "version": "7.4.23", "license": "MIT", "scope": "service", "ecosystem": "composer"},
+  {"name": "symfony/http-foundation", "version": "7.4.21", "license": "MIT", "scope": "service", "ecosystem": "composer"}
 ]

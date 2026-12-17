@@ -63,7 +63,7 @@ class JobError(RuntimeError):
         self.numbers = numbers or {}
 
 
-# The problems of Paperless' sanity check, by the start of its message (3.5.1,
+# The problems of Paperless' sanity check, by the start of its message (3.6.1,
 # documents/sanity_checker.py). A message not listed here is `other`.
 PROBLEMS = (
     ("Original of document does not exist", "original_missing"),

@@ -174,6 +174,7 @@ def scenario_export_transfer_erase() -> None:
         CustomFieldInstance,
         Document,
         Note,
+        OcrTemplate,
         PaperlessTask,
         SavedView,
         ShareLink,
@@ -204,6 +205,8 @@ def scenario_export_transfer_erase() -> None:
     shared_account, erin_rule = mail_setup(erin, "erin-mail")
     finn_rule = MailRule.objects.create(name="finn uses erin's account",
                                         account=shared_account, owner=finn, enabled=True)
+    template = OcrTemplate.objects.create(name="Invoice layout", owner=erin,
+                                          source_width=1240, source_height=1754)
 
     # Export by default: references only, no title, content or original of any document.
     ref_field = CustomField.objects.create(name="Reference", data_type="string")
@@ -419,12 +422,15 @@ def scenario_export_transfer_erase() -> None:
     except person.Refused as exc:
         check(exc.code == 3 and "MailAccount used by others" in str(exc),
               "erase: refuses before the transfer, naming the shared mail account")
+        check("OcrTemplate" in str(exc), "erase: refuses while she owns an OCR template")
     check(not journal.Journal(fd).entries(), "erase: a refusal writes no entry")
 
     snapshot("before-transfer")
     _status, out = run_action(person.transfer_main, "sub-erin", "sub-gina", KEY, "corr")
     FIXTURES["transfer-ownership.json"] = out.strip()
     check(Document.objects.get(pk=own.pk).owner_id == gina.pk, "transfer: document handed")
+    check(OcrTemplate.objects.get(pk=template.pk).owner_id == gina.pk,
+          "transfer: OCR template handed")
     handed = MailAccount.objects.get(pk=shared_account.pk)
     check(handed.owner_id == gina.pk and handed.password == "",
           "transfer: a shared mail account goes without its password")

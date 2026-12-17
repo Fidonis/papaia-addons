@@ -28,7 +28,7 @@ and the Tika network a /27 each. Test containers:
 - `tika-reach`: the same for Tika, which has no such flags;
 - `client`: sends the documents to `flags` and `tika-reach`.
 
-Paperless-ngx 3.5.1 takes no stand-alone `.html` from the consume directory; HTML
+Paperless-ngx 3.6.1 takes no stand-alone `.html` from the consume directory; HTML
 reaches the converters through Paperless as the body of a mail (the `.eml` case).
 
 Fixtures are synthetic and written by the test: HTML, `.docx`, `.odt` and `.eml` that
@@ -853,7 +853,7 @@ networks:
         self.assert_consumed("eml")
 
     def test_html_reaches_the_converters_as_mail_body_only(self) -> None:
-        # Paperless-ngx 3.5.1 takes no stand-alone .html file from the consume
+        # Paperless-ngx 3.6.1 takes no stand-alone .html file from the consume
         # directory (it never queues it, with or without this hardening); HTML reaches
         # Gotenberg as the body of a mail, which the .eml case converts, and the
         # Chromium cases above send HTML straight to the routes.

@@ -1,0 +1,574 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# papaia-addon-espocrm — Docker Compose
+# by Fidonis GmbH · https://fidonis.de
+#
+# EspoCRM with Keycloak sign-in in the browser, and one checked door for the
+# platform: the tool server espocrm-mcp, which runs the platform's check chain
+# on every request and then acts in EspoCRM with the caller's own token, so
+# EspoCRM's rights apply to every call (ADR 0041 of the core).
+#
+# Networks:
+#   espocrm-net     the add-on's app network: EspoCRM's published host (port
+#                   80, reached through the proxy), the websocket service and
+#                   the tool server (MCP and the personal area); the core
+#                   attaches the proxy, the workplace's backend, Mein Bereich
+#                   (me-web), the mail relay, the audit store papaia-audit (the
+#                   tool server's audit delivery) and, once the operator allows
+#                   the add-on, the chat relay
+#   espocrm-api     internal: EspoCRM's API port 8080 and the tool server only;
+#                   the only place where X-Oidc-Token reaches EspoCRM
+#   espocrm-db      internal: EspoCRM's services and MariaDB
+#   espocrm-events  internal: EspoCRM's webhooks to the event relay
+# No service publishes a host port.
+#
+# Each container gets only the variables in its own block; no service loads
+# the add-on's .env as a whole. The required ESPOCRM_DB_PASSWORD keeps a start
+# without the .env from running EspoCRM half configured.
+# ═══════════════════════════════════════════════════════════════════════════
+
+services:
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  ESPOCRM — the CRM (Apache + PHP), image built from ./image
+  #
+  #  The upstream entrypoint installs EspoCRM on the first start and migrates
+  #  it on later ones; then papaia-start.sh trusts the local CA, copies the
+  #  module OidcBearer into custom/ and rebuilds, and opens the internal API
+  #  port 8080 on the espocrm-api network only. Port 80 (published through
+  #  the proxy) removes X-Oidc-Token from every request.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm:
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
+    restart: unless-stopped
+    environment:
+      # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
+      # bearer sign-in of the module OidcBearer (ESPOCRM_CONFIG_<PARAM>,
+      # applied on every start), the websocket's internal addresses.
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: espocrm-db
+      ESPOCRM_DATABASE_NAME: ${ESPOCRM_DB_NAME:-espocrm}
+      ESPOCRM_DATABASE_USER: ${ESPOCRM_DB_USER:-espocrm}
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD:?the add-on .env is missing; start the add-on with papaia-ctl addon start espocrm}
+      ESPOCRM_CONFIG_OIDC_JWKS_ENDPOINT: ${OIDC_ISSUER}/protocol/openid-connect/certs
+      ESPOCRM_CONFIG_OIDC_USERNAME_CLAIM: preferred_username
+      ESPOCRM_CONFIG_OIDC_BEARER_ISSUER: ${OIDC_ISSUER}
+      ESPOCRM_CONFIG_OIDC_BEARER_AUDIENCE: mcp-espocrm
+      ESPOCRM_CONFIG_OIDC_BEARER_ALLOW_ADMIN: ${ESPOCRM_BEARER_ALLOW_ADMIN:-false}
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBSCRIBER_DSN: "tcp://*:7777"
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: "tcp://espocrm-websocket:7777"
+      # Used by the first install only; espocrm-init re-applies the password
+      # on every start.
+      ESPOCRM_ADMIN_USERNAME: ${ESPOCRM_ADMIN_USER:-admin}
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
+      ESPOCRM_SITE_URL: ${CRM_HOST}
+      ESPOCRM_CONFIG_SITE_URL: ${CRM_HOST}
+      ESPOCRM_LANGUAGE: ${ESPOCRM_LANGUAGE:-en_US}
+      ESPOCRM_TIME_ZONE: ${ESPOCRM_TIME_ZONE:-Europe/Berlin}
+      ESPOCRM_DEFAULT_CURRENCY: ${ESPOCRM_DEFAULT_CURRENCY:-EUR}
+      # papaia-start.sh: the websocket is on while the profile `websocket`
+      # runs its service; the browser reaches it at its own host name.
+      ESPOCRM_PROFILES: ${COMPOSE_PROFILES:-}
+      ESPOCRM_WEBSOCKET_PUBLIC_URL: ${CRM_WS_HOST:-}
+      ESPOCRM_API_ALIAS: espocrm-api
+      # CA cert of the bundled Keycloak. Cleared to "" via overrides/addons/
+      # when auth_provider=external_oidc.
+      ESPOCRM_OIDC_CA_FILE: /certs/local-ca.crt
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      espocrm-db:
+        condition: service_healthy
+    healthcheck:
+      # Apache starts only after install or migration and the module rebuild.
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+    volumes:
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      - espocrm-data:/var/www/html/data
+      - espocrm-custom:/var/www/html/custom
+      - espocrm-client-custom:/var/www/html/client/custom
+    networks:
+      espocrm-net: {}
+      espocrm-api:
+        aliases: [espocrm-api]
+      espocrm-db: {}
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: webserver
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  INIT — provisioning, after every start of the CRM; also the actions
+  #
+  #  runtime/provision.php makes the CRM match the .env: administrator
+  #  password, roles and teams of the module roles, the users of the service
+  #  accounts, the Keycloak sign-in, the mail relay. `papaia-ctl addon run
+  #  espocrm <action>` runs it again with the action as argument
+  #  (provision, events-setup, events-remove; manifest: actions).
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-init:
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
+    restart: "no"
+    user: www-data
+    entrypoint: ["php", "/papaia/provision.php"]
+    command: []
+    environment:
+      ESPOCRM_ADMIN_USER: ${ESPOCRM_ADMIN_USER:-admin}
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
+      ESPOCRM_LOCAL_LOGIN: ${ESPOCRM_LOCAL_LOGIN:-admin}
+      ESPOCRM_DEFAULT_CURRENCY: ${ESPOCRM_DEFAULT_CURRENCY:-EUR}
+      ESPOCRM_SERVICE_ACCOUNTS: ${ESPOCRM_SERVICE_ACCOUNTS:-service-account-flow-engine}
+      ESPOCRM_USER_ROLE: espocrm-user
+      ESPOCRM_ADMIN_ROLE: espocrm-admin
+      ESPOCRM_SMTP_SERVER: ${ESPOCRM_SMTP_SERVER-smtp-relay}
+      ESPOCRM_SMTP_PORT: ${ESPOCRM_SMTP_PORT:-587}
+      ESPOCRM_MAIL_FROM: ${ESPOCRM_MAIL_FROM:-}
+      ESPOCRM_MAIL_FROM_NAME: ${ESPOCRM_MAIL_FROM_NAME:-CRM}
+      ESPOCRM_WEBHOOK_SECRET: ${ESPOCRM_WEBHOOK_SECRET:-}
+      ESPOCRM_BRIDGE_URL: http://espocrm-bridge:8080
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      ESPOCRM_OIDC_CLIENT_ID: espocrm
+      KC_ESPOCRM_CLIENT_SECRET: ${KC_ESPOCRM_CLIENT_SECRET}
+    depends_on:
+      espocrm:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./runtime
+        target: /papaia
+        read_only: true
+      - espocrm-data:/var/www/html/data
+      - espocrm-custom:/var/www/html/custom
+      - espocrm-client-custom:/var/www/html/client/custom
+    networks:
+      - espocrm-db
+      # events-setup hands the opportunity list to the relay.
+      - espocrm-events
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: init
+
+  # The actions: the same container as espocrm-init, run by `papaia-ctl addon
+  # run espocrm <action>` only (profile `actions`).
+  espocrm-actions:
+    profiles: [actions]
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
+    restart: "no"
+    user: www-data
+    entrypoint: ["php", "/papaia/provision.php"]
+    command: []
+    environment:
+      ESPOCRM_ADMIN_USER: ${ESPOCRM_ADMIN_USER:-admin}
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
+      ESPOCRM_LOCAL_LOGIN: ${ESPOCRM_LOCAL_LOGIN:-admin}
+      ESPOCRM_DEFAULT_CURRENCY: ${ESPOCRM_DEFAULT_CURRENCY:-EUR}
+      ESPOCRM_SERVICE_ACCOUNTS: ${ESPOCRM_SERVICE_ACCOUNTS:-service-account-flow-engine}
+      ESPOCRM_USER_ROLE: espocrm-user
+      ESPOCRM_ADMIN_ROLE: espocrm-admin
+      ESPOCRM_SMTP_SERVER: ${ESPOCRM_SMTP_SERVER-smtp-relay}
+      ESPOCRM_SMTP_PORT: ${ESPOCRM_SMTP_PORT:-587}
+      ESPOCRM_MAIL_FROM: ${ESPOCRM_MAIL_FROM:-}
+      ESPOCRM_MAIL_FROM_NAME: ${ESPOCRM_MAIL_FROM_NAME:-CRM}
+      ESPOCRM_WEBHOOK_SECRET: ${ESPOCRM_WEBHOOK_SECRET:-}
+      ESPOCRM_BRIDGE_URL: http://espocrm-bridge:8080
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      ESPOCRM_OIDC_CLIENT_ID: espocrm
+      KC_ESPOCRM_CLIENT_SECRET: ${KC_ESPOCRM_CLIENT_SECRET}
+    depends_on:
+      espocrm:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ./runtime
+        target: /papaia
+        read_only: true
+      - espocrm-data:/var/www/html/data
+      - espocrm-custom:/var/www/html/custom
+      - espocrm-client-custom:/var/www/html/client/custom
+    networks:
+      - espocrm-db
+      # events-setup hands the opportunity list to the relay.
+      - espocrm-events
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: actions
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  DAEMON — scheduled jobs (reminders, mail, cleanup, the webhook queue)
+  #
+  #  Starts after espocrm-init: the daemon runs as root, and while it builds
+  #  the file cache that the CRM cleared on start, espocrm-init (www-data)
+  #  could meet a cache file still owned by root.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-daemon:
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
+    restart: unless-stopped
+    entrypoint: ["docker-daemon.sh"]
+    command: []
+    environment:
+      # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
+      # bearer sign-in of the module OidcBearer (ESPOCRM_CONFIG_<PARAM>,
+      # applied on every start), the websocket's internal addresses.
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: espocrm-db
+      ESPOCRM_DATABASE_NAME: ${ESPOCRM_DB_NAME:-espocrm}
+      ESPOCRM_DATABASE_USER: ${ESPOCRM_DB_USER:-espocrm}
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD:?the add-on .env is missing; start the add-on with papaia-ctl addon start espocrm}
+      ESPOCRM_CONFIG_OIDC_JWKS_ENDPOINT: ${OIDC_ISSUER}/protocol/openid-connect/certs
+      ESPOCRM_CONFIG_OIDC_USERNAME_CLAIM: preferred_username
+      ESPOCRM_CONFIG_OIDC_BEARER_ISSUER: ${OIDC_ISSUER}
+      ESPOCRM_CONFIG_OIDC_BEARER_AUDIENCE: mcp-espocrm
+      ESPOCRM_CONFIG_OIDC_BEARER_ALLOW_ADMIN: ${ESPOCRM_BEARER_ALLOW_ADMIN:-false}
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBSCRIBER_DSN: "tcp://*:7777"
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: "tcp://espocrm-websocket:7777"
+    depends_on:
+      espocrm:
+        condition: service_healthy
+      espocrm-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "tr '\\0' ' ' < /proc/1/cmdline | grep -q daemon.php"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - espocrm-data:/var/www/html/data
+      - espocrm-custom:/var/www/html/custom
+      - espocrm-client-custom:/var/www/html/client/custom
+    networks:
+      # The mail relay is attached to the app network.
+      - espocrm-net
+      - espocrm-db
+      # The webhook queue posts to the event relay here.
+      - espocrm-events
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: daemon
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  WEBSOCKET — live updates in the browser (profile `websocket`, on by
+  #  default through COMPOSE_PROFILES in .env.example)
+  #
+  #  EspoCRM submits messages on port 7777 (espocrm-db network); browsers
+  #  connect to port 8080 through the proxy at CRM_WS_HOST. Without the
+  #  profile the service does not run and papaia-start.sh switches EspoCRM's
+  #  websocket off; the interface then polls.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-websocket:
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
+    profiles: [websocket]
+    restart: unless-stopped
+    entrypoint: ["docker-websocket.sh"]
+    command: []
+    environment:
+      # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
+      # bearer sign-in of the module OidcBearer (ESPOCRM_CONFIG_<PARAM>,
+      # applied on every start), the websocket's internal addresses.
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: espocrm-db
+      ESPOCRM_DATABASE_NAME: ${ESPOCRM_DB_NAME:-espocrm}
+      ESPOCRM_DATABASE_USER: ${ESPOCRM_DB_USER:-espocrm}
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD:?the add-on .env is missing; start the add-on with papaia-ctl addon start espocrm}
+      ESPOCRM_CONFIG_OIDC_JWKS_ENDPOINT: ${OIDC_ISSUER}/protocol/openid-connect/certs
+      ESPOCRM_CONFIG_OIDC_USERNAME_CLAIM: preferred_username
+      ESPOCRM_CONFIG_OIDC_BEARER_ISSUER: ${OIDC_ISSUER}
+      ESPOCRM_CONFIG_OIDC_BEARER_AUDIENCE: mcp-espocrm
+      ESPOCRM_CONFIG_OIDC_BEARER_ALLOW_ADMIN: ${ESPOCRM_BEARER_ALLOW_ADMIN:-false}
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBSCRIBER_DSN: "tcp://*:7777"
+      ESPOCRM_CONFIG_WEB_SOCKET_ZERO_M_Q_SUBMISSION_DSN: "tcp://espocrm-websocket:7777"
+    depends_on:
+      espocrm:
+        condition: service_healthy
+      espocrm-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - espocrm-data:/var/www/html/data
+      - espocrm-custom:/var/www/html/custom
+      - espocrm-client-custom:/var/www/html/client/custom
+    networks:
+      - espocrm-net
+      - espocrm-db
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: websocket
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  DATABASE — MariaDB
+  #
+  #  No root password is kept: EspoCRM needs only its own database user,
+  #  which the image creates on the first start.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-db:
+    image: ${ESPOCRM_DB_IMAGE:-docker.io/library/mariadb:11.8.10-noble@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8}
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${ESPOCRM_DB_NAME:-espocrm}
+      MARIADB_USER: ${ESPOCRM_DB_USER:-espocrm}
+      MARIADB_PASSWORD: ${ESPOCRM_DB_PASSWORD:?the add-on .env is missing; start the add-on with papaia-ctl addon start espocrm}
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+      MARIADB_AUTO_UPGRADE: "1"
+    volumes:
+      - espocrm-dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - espocrm-db
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: database
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  TOOL SERVER — espocrm-mcp-rbac, the one door of the platform to the CRM
+  #
+  #  Checks every token with the platform's check chain (signature, issuer,
+  #  type, audience mcp-espocrm, the calling client and its effect against
+  #  the allow list the core writes, identity kind, revocations, module role)
+  #  and writes one audit row per request; then calls EspoCRM's internal port
+  #  with the same token in X-Oidc-Token. Holds no EspoCRM credential.
+  #  Reached on the app network by the chat relay (after `papaia-ctl addon
+  #  chat allow espocrm`) and the workplace's backend.
+  #
+  #  Port 8443: the personal area of Mein Bereich (manifest personal_settings)
+  #  over TLS, with the server certificate the platform PKI issues for this
+  #  service (manifest pki); the core hands me-web its CA. Same chain, for
+  #  persons and the client papaia-me only, one audit row per request.
+  #
+  #  Audit: every row goes into the kit writer's outbox on the volume
+  #  espocrm-mcp-audit and is delivered to the core's papaia-audit, which
+  #  papaia-ctl attaches to the app network (networks.attach), over mutual TLS
+  #  as the source mcp-espocrm. The core issues that certificate to the add-on
+  #  serving the audience mcp-espocrm into infra/audit/clients/mcp-espocrm;
+  #  espocrm-mcp-audit-init copies it for the server's account. Without it the
+  #  server still starts and the rows wait in the outbox.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-mcp-audit-init:
+    image: ${ESPOCRM_MCP_IMAGE:-ghcr.io/fidonis/espocrm-mcp-rbac:0.1.1@sha256:1b65c47b886fcd96136785fed79d515c08eeb9354d35b2c655249d1eecdf388c}
+    entrypoint: ["/bin/sh", "/etc/espocrm-audit/prepare.sh"]
+    # 10001:10001 is the account of the espocrm-mcp-rbac image.
+    command: ["/audit-client", "/audit-copy/client", "/audit-state", "10001:10001"]
+    restart: "no"
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    network_mode: none
+    healthcheck:
+      disable: true
+    volumes:
+      # The folder of this source only, never infra/audit/clients: that holds
+      # the keys of every other source. Created when missing, so an
+      # installation without the certificate still starts.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/infra/audit/clients/mcp-espocrm
+        target: /audit-client
+        read_only: true
+        bind:
+          create_host_path: true
+      - espocrm-mcp-audit-client:/audit-copy
+      - espocrm-mcp-audit:/audit-state
+      - type: bind
+        source: ./audit
+        target: /etc/espocrm-audit
+        read_only: true
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: audit-init
+
+  espocrm-mcp:
+    image: ${ESPOCRM_MCP_IMAGE:-ghcr.io/fidonis/espocrm-mcp-rbac:0.1.1@sha256:1b65c47b886fcd96136785fed79d515c08eeb9354d35b2c655249d1eecdf388c}
+    restart: unless-stopped
+    environment:
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_JWKS_URL: ${OIDC_ISSUER}/protocol/openid-connect/certs
+      AUTHZ_AUDIENCE: mcp-espocrm
+      AUTHZ_TRUST: ${ESPOCRM_MCP_TRUST:-addon}
+      AZP_ALLOWLIST_DIR: /run/papaia/azp
+      AUTHZ_REVOCATIONS_FILE: ${ESPOCRM_MCP_REVOCATIONS_FILE:-}
+      AUTHZ_REVOCATIONS_DISABLED: ${ESPOCRM_MCP_REVOCATIONS_DISABLED:-false}
+      # Audit rows of every request (the kit's FileAuditWriter): a copy on
+      # standard error and the outbox on espocrm-mcp-audit, delivered to
+      # papaia-audit with the client certificate of the source mcp-espocrm.
+      # papaia-audit takes only writers of the certificate's source, so the
+      # writer starts with mcp-espocrm/.
+      AUDIT_WRITER: mcp-espocrm/espocrm-mcp
+      AUDIT_SOURCE: mcp-espocrm
+      AUDIT_INGEST_URL: https://papaia-audit:8443/v1/ingest
+      AUDIT_CLIENT_DIR: /run/papaia/audit/client
+      AUDIT_OUTBOX_FILE: /var/lib/espocrm-mcp/audit/outbox.sqlite3
+      PAPAIA_HALT_DIR: /run/papaia-halt
+      ESPOCRM_URL: http://espocrm-api:8080
+      ESPOCRM_PUBLIC_URL: ${CRM_HOST}
+      ESPOCRM_TOKEN_HEADER: X-Oidc-Token
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+      MCP_PATH: /mcp
+      # The personal area: the PKI folder mounted below, its TLS port.
+      ME_TLS_DIR: /run/papaia/tls
+      ME_PORT: "8443"
+      # Clients that may read the task routes of "Meine Aufgaben" (README); any other
+      # task client named here would be refused every other route of the audience.
+      TASK_CLIENTS: papaia-me
+      LOG_LEVEL: ${ESPOCRM_MCP_LOG_LEVEL:-INFO}
+      # CA cert for the key set of the bundled Keycloak. Cleared to "" via
+      # overrides/addons/ when auth_provider=external_oidc.
+      SSL_CERT_FILE: /certs/local-ca.crt
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      espocrm:
+        condition: service_healthy
+      espocrm-mcp-audit-init:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    volumes:
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      # The folder, not the file: the core replaces the list by rename.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-espocrm
+        target: /run/papaia/azp
+        read_only: true
+        bind:
+          # Written by the core's render before the add-on starts.
+          create_host_path: false
+      # Server certificate, key and CA of the platform PKI for this service
+      # (<config>/pki/<add-on>/<service>, owned by the image's uid 10001).
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/pki/espocrm/espocrm-mcp
+        target: /run/papaia/tls
+        read_only: true
+        bind:
+          # Issued by the core before the add-on starts.
+          create_host_path: false
+      # The server's state folder with the audit outbox (rows not yet
+      # acknowledged and the source_seq counter), and the copy of the audit
+      # client certificate that espocrm-mcp-audit-init makes. Never recreate
+      # this volume while papaia-audit holds rows of mcp-espocrm.
+      - espocrm-mcp-audit:/var/lib/espocrm-mcp
+      - espocrm-mcp-audit-client:/run/papaia/audit:ro
+      # The core's state folder: tells the audit outbox that the platform is being
+      # updated, so a row refused meanwhile is held back, not set aside. The folder,
+      # never a file in it, which the core replaces by rename.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/state
+        target: /run/papaia-halt
+        read_only: true
+        bind:
+          # Made by the core's render before the add-on starts.
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3).status==200 else 1)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - espocrm-net
+      - espocrm-api
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: mcp-server
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  EVENT RELAY — espocrm-bridge (./bridge)
+  #
+  #  Takes EspoCRM's signed webhooks on espocrm-events and delivers the
+  #  catalog events of espocrm.crm (account.created, opportunity.won,
+  #  case.created) as signed CloudEvents to the receiver the core renders
+  #  into ESPOCRM_EVENTS_TARGET_URL (events.send, generation 23). The core
+  #  docks it onto papaia Flow's module network while Flow is installed
+  #  (networks.join_addons, optional). Sends nothing while the target is
+  #  empty. Webhooks exist after `papaia-ctl addon run espocrm events-setup`.
+  # ═══════════════════════════════════════════════════════════════════════════
+  espocrm-bridge:
+    image: ${ESPOCRM_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-espocrm-bridge:0.1.1@sha256:a2c8ab48ee4518d01997f88eeffb3affd6deb202bb07a53166f01c8e132e5c0e}
+    restart: unless-stopped
+    environment:
+      ESPOCRM_WEBHOOK_SECRET: ${ESPOCRM_WEBHOOK_SECRET:-}
+      ESPOCRM_EVENTS_TARGET_URL: ${ESPOCRM_EVENTS_TARGET_URL:-}
+      ESPOCRM_EVENTS_SECRET: ${ESPOCRM_EVENTS_SECRET:-}
+      ESPOCRM_EVENTS_WON_STAGE: ${ESPOCRM_EVENTS_WON_STAGE:-Closed Won}
+      ESPOCRM_EVENTS_UNHEALTHY_AFTER: ${ESPOCRM_EVENTS_UNHEALTHY_AFTER:-900}
+      # A CA bundle for an https receiver (module TLS): the core's local CA is
+      # mounted below.
+      ESPOCRM_EVENTS_CA_FILE: ${ESPOCRM_EVENTS_CA_FILE:-}
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python3", "-m", "espocrm_bridge.relay", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    volumes:
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      # The account of each opportunity (ids only), for opportunity.won.
+      - espocrm-bridge-state:/var/lib/espocrm-bridge
+    networks:
+      - espocrm-events
+    labels:
+      de.fidonis.module: papaia-espocrm
+      de.fidonis.role: event-relay
+
+networks:
+  espocrm-net:
+    driver: bridge
+    # Scoped to the deployment so several papaia stacks can share a host;
+    # papaia-ctl resolves the same value when it generates the network override.
+    name: ${PAPAIA_PROJECT:-papaia}-espocrm-net
+  espocrm-api:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-espocrm-api
+  espocrm-db:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-espocrm-db
+  espocrm-events:
+    driver: bridge
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-espocrm-events
+
+volumes:
+  espocrm-dbdata:
+  espocrm-data:
+  espocrm-custom:
+  espocrm-client-custom:
+  espocrm-bridge-state:
+  # The tool server's state folder /var/lib/espocrm-mcp with the audit outbox:
+  # rows not yet acknowledged and the source_seq counter.
+  espocrm-mcp-audit:
+  # The copy of the audit client certificate for the tool server's account.
+  espocrm-mcp-audit-client:

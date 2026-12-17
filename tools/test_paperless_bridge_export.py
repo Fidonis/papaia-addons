@@ -72,7 +72,7 @@ class Base(unittest.TestCase):
     def export(self, exporter, **kwargs) -> dict:
         kwargs.setdefault("free_bytes", lambda _p: 10 * 2**30)
         return export.run_export(export_dir=self.export_dir, media_dir=self.media,
-                                 exporter=exporter, version="3.5.1", **kwargs)
+                                 exporter=exporter, version="3.6.1", **kwargs)
 
 
 class Export(Base):
@@ -82,7 +82,7 @@ class Export(Base):
         self.assertEqual(numbers["files"], 2)
         info = json.loads((self.export_dir / export.INFO_NAME).read_text())
         self.assertEqual(info["format"], export.INFO_FORMAT)
-        self.assertEqual(info["paperless_version"], "3.5.1")
+        self.assertEqual(info["paperless_version"], "3.6.1")
         self.assertIs(info["ok"], True)
         self.assertEqual(info["state"], "done")
         sums = (self.export_dir / export.SUMS_NAME).read_text().splitlines()
@@ -172,7 +172,7 @@ class Intervals(unittest.TestCase):
 
 
 class Messages:
-    """Stands in for Paperless' SanityCheckMessages (3.5.1): counts and, per document,
+    """Stands in for Paperless' SanityCheckMessages (3.6.1): counts and, per document,
     its messages with their level."""
 
     def __init__(self, errors: int = 0, warnings: int = 0) -> None:

@@ -59,35 +59,35 @@ components:
     role: primary
     kind: upstream
     image_var: PAPERLESS_IMAGE
-    version: "3.5.1"
+    version: "3.6.1"
     source: https://github.com/paperless-ngx/paperless-ngx
   - id: paperless-mcp-rbac
     name: paperless-mcp-rbac
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.3.0"
+    version: "0.3.1"
     source: https://github.com/Fidonis/paperless-mcp-rbac
   - id: nginx
     name: nginx
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_GATE_IMAGE
-    version: "1.31.10-alpine-slim"
+    version: "1.31.11-alpine-slim"
     source: https://nginx.org
   - id: valkey
     name: Valkey
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_REDIS_IMAGE
-    version: "9.2.1-alpine"
+    version: "9.2.2-alpine"
     source: https://github.com/valkey-io/valkey
   - id: postgres
     name: PostgreSQL
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_DB_IMAGE
-    version: "18.7"
+    version: "18.7-trixie"
     source: https://www.postgresql.org
   - id: gotenberg
     name: Gotenberg
@@ -110,7 +110,7 @@ components:
     role: sidecar
     kind: fidonis
     image_var: PAPERLESS_BRIDGE_IMAGE
-    version: "0.2.0"
+    version: "0.2.1"
     source: https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge
 
 networks:
@@ -158,9 +158,12 @@ pki:
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
 # when auth_provider=external_oidc, so requests/httpx fall back to the
 # system CA bundle instead of failing on the absent local-ca.crt.
+# OIDC_REQUIRED_ROLES is no CA variable. It is listed because the same override
+# clears it: an external provider does not issue the module roles, and the MCP
+# server would refuse every person. The gate's name list decides there.
 local_ca_env:
   paperless: [REQUESTS_CA_BUNDLE]
-  paperless-mcp: [SSL_CERT_FILE]
+  paperless-mcp: [SSL_CERT_FILE, OIDC_REQUIRED_ROLES]
 
 # Per-variable metadata: label (human-readable prompt text), hint (secondary
 # explanation), default (overrides .env.example value), default_from_core
@@ -306,7 +309,7 @@ env_prompts:
   # ── Paperless-ngx — Document processing ───────────────────────────────────
   PAPERLESS_TIKA_ENABLED:
     label: "Enable Tika/Gotenberg (Office document support)"
-    hint: "1 = enabled (default), 0 = disabled. Office files (.docx, .xlsx) require Tika."
+    hint: "1 = enabled (default), 0 = Paperless refuses Office files (.docx, .xlsx). Mails (.eml) are converted either way."
     type: integer
     min: 0
     max: 1
@@ -1387,8 +1390,8 @@ exposes:
 # https endpoint). The MCP server serves it on its own TLS port, behind the
 # same token check as its tools, for persons and the client papaia-me only:
 # the summary counts and the export lists (metadata only, never a file) the
-# documents, tags, correspondents, document types and storage paths the
-# person owns and the notes the person wrote, read in Paperless as the person
+# documents, tags, correspondents, document types, storage paths and OCR
+# templates the person owns and the notes the person wrote, read in Paperless as the person
 # through the gate. Me exchanges the person's token for mcp-paperless after
 # the pairing papaia-me -> mcp-paperless with the effect r (README, Personal
 # area). No settings of its own.
@@ -1457,6 +1460,8 @@ actions:
     args: [post-restore]
 
 install_notes:
+  - "Set MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY to absolute paths outside the add-on's folder before the first start; with the defaults the documents lie in the folder of this version, and an upgrade leaves them behind (README, Where the documents are stored)."
+  - "A Keycloak client paperless from an earlier installation needs the root URL PAPERLESS_PUBLIC_URL and the exact redirect URI /accounts/oidc/keycloak/login/callback/. The core removes the redirect URI *, which the client file had up to papaia-addons 1.6.0, and nobody can sign in without another one (README, Register Keycloak clients)."
   - "Give people the realm role paperless-user or paperless-admin (the MCP server names only their holders to Paperless), and list the Paperless groups those roles map to in PAPERLESS_BOOTSTRAP_GROUPS; then grant each group its permissions in Paperless (README, Register Keycloak clients)."
   - "For document events to papaia Flow: install Flow, start the add-on again (the core renders PAPERLESS_EVENTS_TARGET_URL and the secret), then run papaia-ctl addon run paperless events-setup (README, Events)."
   - "For the tile in the module switcher: PAPERLESS_PUBLIC_URL must be an https address, and people need the realm role paperless-user or paperless-admin (README, Catalog entry)."

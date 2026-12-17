@@ -1,5 +1,5 @@
 name: qdrant-ingest
-version: 2.1.3
+version: 2.1.4
 addon_repo: papaia-addon-qdrant-ingest
 requires:
   # Contract generation this add-on is built against; checked against the
@@ -21,7 +21,7 @@ components:
     role: primary
     kind: fidonis
     image_var: QI_INGEST_IMAGE
-    version: "0.3.3"
+    version: "0.3.4"
     source: https://github.com/Fidonis/qdrant-ingest
   - id: tika
     name: Apache Tika

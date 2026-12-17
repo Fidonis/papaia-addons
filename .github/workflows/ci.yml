@@ -92,6 +92,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - name: Run hadolint
         run: |
           set -euo pipefail
@@ -305,6 +307,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -320,6 +324,8 @@ jobs:
           echo "report=trivy-${name//[^A-Za-z0-9._-]/_}.json" >> "$GITHUB_OUTPUT"
       # The pinned digest is the image index; TRIVY_PLATFORM picks the
       # manifest of this platform from it.
+      # No cache: the action keeps one vulnerability database per day, so a rerun
+      # would judge by the state of the day's first scan.
       - name: Scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         env:
@@ -328,6 +334,7 @@ jobs:
           image-ref: ${{ matrix.image }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: ${{ steps.name.outputs.report }}
           exit-code: '0'
@@ -370,6 +377,7 @@ jobs:
           scan-ref: tools/ci
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-tools-ci.json
           exit-code: '0'

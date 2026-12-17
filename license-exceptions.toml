@@ -10,13 +10,41 @@ version = 1
 # applies, where GPL passes only with its obligations met.
 [[exception]]
 package = "docker.io/library/mediawiki"
-version = "1.43.11"
+version = "1.43.13"
 license = "GPL-2.0-or-later"
 scope = "service"
-reason = "Separately running wiki service, upstream code unmodified; the image build (mediawiki/image/Dockerfile) names the upstream image and every extension commit, so the corresponding source stays available from upstream."
+reason = "Separately running wiki service. MediaWiki's own code is unmodified; bundled vendor packages are only raised to published fixed releases. The image build names the upstream image and every extension commit (mediawiki/image/Dockerfile) and every raised package (mediawiki/image/core-vendor.lock), so the corresponding source stays available from upstream."
 adr = "docs/development.md#licenses"
 expires = 2027-05-21
-approved_by = "pending (owner approval)"
+approved_by = "owner (Marko Boehm, 2026-12-16)"
+
+# Base of the espocrm add-on's image: EspoCRM's official image, pinned by digest.
+# The add-on runs it only inside the derived image below. AGPL-3.0-or-later with
+# additional terms under section 7(b): the notice "EspoCRM" and the link to
+# espocrm.com in the interface stay (espocrm/README.md, License and trademark).
+[[exception]]
+package = "docker.io/espocrm/espocrm"
+version = "10.0.13"
+license = "AGPL-3.0-or-later"
+scope = "service"
+reason = "Base image of the CRM service, which runs as its own container and is reached over HTTP only. The add-on runs it only inside the derived image papaia-espocrm, a modified version (next entry). espocrm/image/Dockerfile names this image by digest, EspoCRM publishes its source at the tag 10.0.13, and the section 7(b) notice and link are kept."
+adr = "docs/development.md#licenses"
+expires = 2027-06-13
+approved_by = "owner (Marko Boehm, 2026-12-16)"
+
+# The derived image of the espocrm add-on, a modified version of EspoCRM:
+# EspoCRM, the modules OidcBearer (its own public repository, AGPL-3.0-or-later)
+# and PapaiaSource, and newer releases of bundled libraries.
+# espocrm/image/README.md lists the source of every part.
+[[exception]]
+package = "ghcr.io/fidonis/papaia-espocrm"
+version = "10.0.13-0.1.1"
+license = "AGPL-3.0-or-later"
+scope = "service"
+reason = "Separately running CRM service, a modified version of EspoCRM 10.0.13: the modules OidcBearer and PapaiaSource are added, six bundled PHP libraries (MIT) and Debian packages are raised to fixed releases; no file of EspoCRM's own code is changed. The footer and the page About offer everyone signed in the source at the commit the image was built from (AGPL section 13): espocrm/image, EspoCRM's tag and the repository Fidonis/espocrm-oidc-bearer."
+adr = "docs/development.md#licenses"
+expires = 2027-06-13
+approved_by = "owner (Marko Boehm, 2026-12-16)"
 
 # Dependency of papaia-kit (CI tool set). Its metadata only carries the
 # classifier "BSD License"; LICENSE.txt in the wheel is the BSD 3-clause text.

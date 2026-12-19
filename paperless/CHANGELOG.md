@@ -62,6 +62,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   a superuser sees the feature until a group gets its permissions (*OCR template*).
   `transfer-ownership` hands a person's templates to the new owner, and `person-erase`
   refuses while the person owns one.
+- **One four-eyes rule.** The README, the answer of `person-export` (`review.note`) and
+  the schema no longer say that a second person must review an export, release single
+  documents, confirm a request or approve a pairing or a service account. These
+  approvals follow the installation's setting `approvals.four_eyes` (Fidonis/papaia#808):
+  a second person while it is on (always in the profile `kritis`), the requester alone,
+  audited as `selbstfreigabe`, while it is off.
 - `person-export` also names the values of the two new interface settings
   `tags.show_hierarchy` and `whats_new.last_seen_version`.
 - **"What's new".** Paperless shows a dialog with its release notes after an update. It

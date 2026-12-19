@@ -408,7 +408,7 @@ two callers reach Paperless:
 | Known names | The MCP server's `X-Papaia-Remote-User` passes only for a name on the list the realm sync writes (see below), compared byte for byte (`Anna` is not `anna`). Any other name is answered with `403` and `{"error":"paperless_unknown_user"}` before Paperless, so Paperless creates no account for it, and the gate prints one `papaia.audit/1` row (event `paperless_unknown_user`, the request's `X-Papaia-Correlation-Id` or a request id, never the name). |
 | Browser path | The proxy clears both headers on every request and sets only its secret, so a browser request never carries an identity: the person signs in to Paperless with Keycloak. |
 | Networks | `papaia-paperless-net`: Paperless, its data services, the MCP server and the proxy. LibreChat, `papaia-work-bff`, `me-web` and `papaia-audit` are only on `papaia-paperless-front` with the MCP server. Gotenberg and Tika are each only on their own internal network with Paperless. |
-| Service accounts | A module's service account that two host accounts approved for Paperless passes by the name its tokens carry, `service-account-<account>`, when the realm sync lists it in `services.json` (see below), compared byte for byte, and only with `GET` or `HEAD`. Any other method (also `OPTIONS` and the `POST` bulk endpoints) is answered with `403` and `{"error":"paperless_service_read_only"}` before Paperless, with one `papaia.audit/1` row (the gate's refusal event `paperless_unknown_user` with error `paperless_service_read_only`, `identity_kind` `service` and the account, never the path). A name on both lists is refused as unknown. |
+| Service accounts | A module's service account approved for Paperless (by a second host account while `approvals.four_eyes` is on) passes by the name its tokens carry, `service-account-<account>`, when the realm sync lists it in `services.json` (see below), compared byte for byte, and only with `GET` or `HEAD`. Any other method (also `OPTIONS` and the `POST` bulk endpoints) is answered with `403` and `{"error":"paperless_service_read_only"}` before Paperless, with one `papaia.audit/1` row (the gate's refusal event `paperless_unknown_user` with error `paperless_service_read_only`, `identity_kind` `service` and the account, never the path). A name on both lists is refused as unknown. |
 | Log | One JSON line per request with the caller (`proxy`, `mcp` or empty) and the status; no path, query, header value or secret. Messages about the name list give the number of names, never a name; those about the service list the number of accounts. |
 
 **Name list.** `papaia-ctl realm sync` (also run on every `start`) writes
@@ -825,10 +825,11 @@ Check what arrived with `papaia-ctl audit verify --source=mcp-paperless`.
 ## Requests of a person
 
 The add-on declares the reserved actions of contract generation 15. `papaia-ctl person
-export|erase` runs them for a person whose request a second person confirmed; they are
-not offered by `addon run`. The person is the Paperless account linked to the sign-in
-service under the person's `sub` (accounts made by the first SSO login); only when no
-account is linked to the `sub` and the core passes a user name in `PAPAIA_PERSON_USERNAME`
+export|erase` runs them for a person whose request was confirmed (by a second person while
+`approvals.four_eyes` is on); they are not offered by `addon run`. The person is the
+Paperless account linked to the sign-in service under the person's `sub` (accounts made
+by the first SSO login); only when no account is linked to the `sub` and the core passes
+a user name in `PAPAIA_PERSON_USERNAME`
 (the core of release 1.12 does not), the account of that user name is taken, provided it
 is linked to no other `sub` and was made by a sign-in (a sign-in link, or no local
 password: made from the gate's header); never a local-only account, never by mail
@@ -839,14 +840,16 @@ and the add-on's erasure journal as root with only `DAC_OVERRIDE`, `SETUID` and
 
 | Action | What it does |
 |---|---|
-| `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. In Paperless the owner of a document is whoever filed it (a clerk, the owner of a mail rule), not the person it is about, so **by default the answer holds no title, no content and no original of any document**. Its `manifest` holds what Paperless keeps about the person, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, interface settings (the keys Paperless' web app writes with their values; others, such as the default owner and viewers of new documents, by key name only), saved views, share links (without their address), mail accounts (without password and tokens), mail rules, processed mails (without subjects), tasks (without inputs), her notes (without text) and the history she caused (fields, not values). `needs_review` lists **every document linked to her** as a reference: id, date, document type id, the correspondent id only when it carries her name, the names (not values) of the custom fields of a document filed under her, and why (`owner`: filed under her account; `changed`; `note`; with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name). Single documents come in full only when a second person released them for this request (below). `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
+| `person-export` | One JSON object (`papaia.paperless-person-export/1`, at most 100 MiB) as the core reads it. In Paperless the owner of a document is whoever filed it (a clerk, the owner of a mail rule), not the person it is about, so **by default the answer holds no title, no content and no original of any document**. Its `manifest` holds what Paperless keeps about the person, as rows of Paperless' own exporter (`{model, pk, fields}`, the item shape of the exit export): the account and groups, interface settings (the keys Paperless' web app writes with their values; others, such as the default owner and viewers of new documents, by key name only), saved views, share links (without their address), mail accounts (without password and tokens), mail rules, processed mails (without subjects), tasks (without inputs), her notes (without text) and the history she caused (fields, not values). `needs_review` lists **every document linked to her** as a reference: id, date, document type id, the correspondent id only when it carries her name, the names (not values) of the custom fields of a document filed under her, and why (`owner`: filed under her account; `changed`; `note`; with `PAPERLESS_PERSON_EXPORT_MATCH_NAMES=true` also `candidate`: the correspondent carries her name). Single documents come in full only when the reviewer released them for this request (below). `schemas/paperless-export-1.json` describes both the exit export and this answer; the core puts it into the archive next to the answer. |
 | `transfer-ownership` | Hands what the person owns and others work with to the new owner, who must have signed in to Paperless once: documents, tags, correspondents, document types, storage paths, OCR templates, and workflows that assign new documents to her. Her mail accounts and rules hold her credentials and are not handed over: her enabled rules are switched off (`halted`) and erased with her. A mail account of hers that rules of other owners use goes to the new owner **without password and tokens**, and those rules are switched off too until the new owner enters credentials. |
 | `person-erase` | Refuses (exit 3, nothing changed) while the person still owns objects others work with, a workflow assigns documents to her or a rule of another owner uses her mail account. Otherwise deletes the account with sign-in links, tokens and multi-factor devices; her settings, saved views, share links (for good: Paperless' share links are only marked deleted by default), mail accounts, mail rules and processed mails; her tasks; her notes with their history; pseudonymises the change history she caused; writes one journal entry per category, and prints the receipt. Notes on a document whose retention date lies ahead stay until that date (`kept`, `legal_obligation`). A second run changes nothing. |
 
 **The export is a draft.** It is marked `review.state: draft`, `review.required:
 four_eyes` and `review.content: excluded`. It can be handed out as it is: it discloses
 nothing of a document (Art. 15(4) GDPR). The copy of the data (Art. 15(3) GDPR) is put
-together by a second person after review:
+together by a reviewer after review. Whether the reviewer must be a second person follows
+the installation's four-eyes setting (`approvals.four_eyes`, always on in the profile
+`kritis`), as for every approval; `review.required: four_eyes` names that rule:
 
 1. Go through `needs_review`. Open each document in Paperless by its id (`/documents/<id>`)
    and decide what of it is data about the person and what would disclose others: a
@@ -1236,7 +1239,7 @@ yet:
 | Product | What it gets | State |
 |---|---|---|
 | Chat (LibreChat) | the tools of `mcp-paperless`, with the rights of the person | effective while the `librechat` profile is on |
-| Workplace (`papaia-work`) | the same tools after a pairing (see [Catalog entry](#catalog-entry-exposes)) | effective after `papaia-ctl pairing approve`; writing and deleting need a second host account |
+| Workplace (`papaia-work`) | the same tools after a pairing (see [Catalog entry](#catalog-entry-exposes)) | effective after `papaia-ctl pairing approve`; writing and deleting need a second host account while `approvals.four_eyes` is on |
 | Knowledge map | the source `paperless.docs` | effective while the `knowledge-map` profile is on |
 | papaia Flow | the link `paperless-documents` with the event `document.added` (version 1) | address and secret rendered by the core while Flow is installed; the Paperless workflow after `events-setup` (see [Events](#events)) |
 | Module switcher | the tile `paperless.web` for holders of `paperless-user` or `paperless-admin` | at the https address in `DOCUMENTS_HOST`, or at `PAPERLESS_PUBLIC_URL` while that is empty (see [Catalog entry](#catalog-entry-exposes)) |
@@ -1309,9 +1312,10 @@ Without it the token exchange is refused and Mein Bereich can show neither the
 person's rights nor the person's data in the archive.
 
 The writing and deleting tools need the effects `w` and `d`, approved with the
-same command (`--effects rwd`); such a pairing waits until a second host account
-confirms it.
-(With `approvals.four_eyes` off, the requester confirms it; ADR 0042 of the core.)
+same command (`--effects rwd`). While `approvals.four_eyes` is on (always in the
+profile `kritis`) such a pairing waits until a second host account confirms it; while it
+is off (the default) the requester confirms it, audited as `selbstfreigabe` (ADR 0042 of
+the core).
 
 Data classes use the eight-class scale of papaia-kit. A general archive can hold
 health data (Art. 9 GDPR) and secrets entrusted to professions bound to
@@ -1463,8 +1467,8 @@ certificate, which stays with the ingest CA of `papaia-audit`.
 
 ## Known limitations
 
-- **No recorded review of a person's export.** The answer is marked as a draft for a
-  second person, but the core packs it into the archive of the request without a review
+- **No recorded review of a person's export.** The answer is marked as a draft for
+  review, but the core packs it into the archive of the request without a review
   step, and no one's decision is recorded. The add-on hands out nothing of others'
   documents for that reason (references only, see
   [Requests of a person](#requests-of-a-person)). A recorded review needs the core.

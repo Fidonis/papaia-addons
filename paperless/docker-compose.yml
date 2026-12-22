@@ -582,7 +582,7 @@ services:
   #  exists after the action events-setup (README, Events).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge:
-    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.2.1@sha256:e19a9fab520eb958336d64d95adaf07920ee1b3f7200126af06419fa3c9ec2cf}
+    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.2.2@sha256:7b516c9efab98cbac72b9b880506468c8f8aa33cef4d45832e7c2307e56f6994}
     restart: unless-stopped
     environment:
       PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}

@@ -507,7 +507,7 @@ services:
   #  empty. Webhooks exist after `papaia-ctl addon run espocrm events-setup`.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-bridge:
-    image: ${ESPOCRM_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-espocrm-bridge:0.1.1@sha256:a2c8ab48ee4518d01997f88eeffb3affd6deb202bb07a53166f01c8e132e5c0e}
+    image: ${ESPOCRM_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-espocrm-bridge:0.1.2@sha256:dc633260dd1b16860d5a7060016b8484f5325d78313c3350e9d35c740afa117f}
     restart: unless-stopped
     environment:
       ESPOCRM_WEBHOOK_SECRET: ${ESPOCRM_WEBHOOK_SECRET:-}

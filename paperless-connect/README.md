@@ -148,7 +148,8 @@ shown. Without a terminal, name it yourself:
 `papaia-ctl addon chat allow paperless-connect --approve=mcp-paperless`. `-y` is refused.
 
 **2. Approval.** The four-eyes setting of the installation (`approvals.four_eyes`)
-decides who approves:
+decides who approves. This needs papaia 1.14.0 or later; an older core always asks for
+the second host account for this add-on.
 
 - `off` (the default): the opt-in takes effect at once. Because tools of this add-on write
   and delete, its audit row carries `selbstfreigabe: true`. If the setting is switched on

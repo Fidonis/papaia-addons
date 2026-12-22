@@ -454,10 +454,12 @@ does not depend on these roles: to block it, clear *Active* for the user in Pape
 (*Users & Groups*), which also ends running sessions and refuses the tools at once.
 
 **Service accounts.** A module's service account with the audience `mcp-paperless` (for
-example a Flow job that reads documents) is not admitted by its declaration. Two host
-accounts approve it with the core's `papaia-ctl paperless-gate approve --account=<id>`
-(core 1.13.0 and later; the first records the request, a second one approves it, read
-only), and the realm sync then writes
+example a Flow job that reads documents) is not admitted by its declaration. A host
+account approves it, read only, with the core's `papaia-ctl paperless-gate approve
+--account=<id>`. While `approvals.four_eyes` is on (always in the profile `kritis`) the
+first account records the request and a second one approves it; while it is off (the
+default) the first one admits the account alone, audited as `selbstfreigabe`, for as long as
+the setting stays off. The realm sync then writes
 `$PAPAIA_CONFIG_DIR/security/paperless-gate/services.json` beside the name list:
 
 ```json
@@ -849,7 +851,9 @@ four_eyes` and `review.content: excluded`. It can be handed out as it is: it dis
 nothing of a document (Art. 15(4) GDPR). The copy of the data (Art. 15(3) GDPR) is put
 together by a reviewer after review. Whether the reviewer must be a second person follows
 the installation's four-eyes setting (`approvals.four_eyes`, always on in the profile
-`kritis`), as for every approval; `review.required: four_eyes` names that rule:
+`kritis`), as for every approval; `review.required: four_eyes` names that rule. For this
+review it is a rule for the organisation: neither the add-on nor the core checks who
+reviews.
 
 1. Go through `needs_review`. Open each document in Paperless by its id (`/documents/<id>`)
    and decide what of it is data about the person and what would disclose others: a
@@ -1314,7 +1318,7 @@ person's rights nor the person's data in the archive.
 The writing and deleting tools need the effects `w` and `d`, approved with the
 same command (`--effects rwd`). While `approvals.four_eyes` is on (always in the
 profile `kritis`) such a pairing waits until a second host account confirms it; while it
-is off (the default) the requester confirms it, audited as `selbstfreigabe` (ADR 0042 of
+is off (the default) the requester confirms it, audited as `selbstfreigabe` (ADR 0047 of
 the core).
 
 Data classes use the eight-class scale of papaia-kit. A general archive can hold

@@ -17,7 +17,8 @@ add-on's catalog entry and tools, and the relay alone joins the add-on's network
 `librechat` client still carries no `mcp-paperless` audience. `addon chat revoke` removes
 all of it again. Every decision is one audit row.
 `PaperlessConnectChatOptInFourEyesOffTests` runs it with the setting off: the host account
-that asks allows it alone, and the audit row carries `selbstfreigabe` (Fidonis/papaia#808).
+that asks allows it alone, and the audit row carries `selbstfreigabe` (Fidonis/papaia#808);
+this class needs papaia 1.14.0 or newer.
 
 It needs a checkout of the core (papaia 1.10.0 or newer, with its tool environment) and
 runs only when the variable names one:

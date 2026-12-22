@@ -7,6 +7,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- **One four-eyes rule.** The README, the answer of `person-export` (`review.note`) and
+  the schema no longer say that a second person must review an export, release single
+  documents, confirm a request or approve a pairing or a service account. These follow
+  the installation's setting `approvals.four_eyes` (Fidonis/papaia#808): a second person
+  while it is on (always in the profile `kritis`). While it is off, a request, a pairing
+  or a service account is approved by the requester alone, audited as `selbstfreigabe`.
+  The review of an export and the release of documents are a rule for the organisation,
+  which neither the add-on nor the core checks.
+
 ## [3.2.0] - 2026-12-17
 
 ### Added

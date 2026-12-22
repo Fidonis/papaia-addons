@@ -7,6 +7,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- README, "Chat access (operator opt-in)": the approval of the opt-in follows the
+  installation's setting `approvals.four_eyes` (Fidonis/papaia#808). While it is off (the
+  default) the opt-in takes effect at once, audited as `selbstfreigabe`; while it is on
+  (always in the profile `kritis`) a second host account approves it.
+  A core before 1.14.0 always asks for the second host account.
+
 ## [2.3.0] - 2026-12-17
 
 ### Added

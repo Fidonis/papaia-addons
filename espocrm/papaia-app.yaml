@@ -80,7 +80,7 @@ components:
     role: sidecar
     kind: fidonis
     image_var: ESPOCRM_BRIDGE_IMAGE
-    version: "0.1.1"
+    version: "0.1.2"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge
 
 networks:

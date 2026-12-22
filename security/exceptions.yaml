@@ -12661,6 +12661,16 @@ exceptions:
     added: 2026-12-22
     expires: 2027-01-05
     approved_by: pending (security officer)
+  - id: CVE-2026-93750
+    package: http-cache-semantics
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:38ea87b081e46cef58ab12bd61f6778073f760a8212091bce0fd7b7485fa5561
+    severity: HIGH
+    reason: >-
+      http-cache-semantics 4.2.0 (node-pkg Node.js) in ghcr.io/professionalwiki/mediawiki-mcp-server:0.26.0; fixed in 4.3.0, but 0.26.0 is the newest release of the server and its digest, checked 2026-12-22 on linux/amd64 and linux/arm64, does not ship it yet. The package is the copy that the npm command line of the image bundles (usr/local/lib/node_modules/npm); the add-on starts the server with node /app/dist/index.js and never runs npm, so no code of the package runs. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-22
+    expires: 2027-01-05
+    approved_by: pending (security officer)
   - id: CVE-2026-141683
     package: chromium
     image: docker.io/gotenberg/gotenberg

@@ -157,6 +157,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -193,6 +195,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: ${{ steps.name.outputs.report }}
           exit-code: '0'
@@ -250,6 +253,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -337,6 +342,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-paperless-bridge-amd64.json
           exit-code: '0'
@@ -348,6 +354,7 @@ jobs:
           image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
           version: ${{ env.TRIVY_VERSION }}
           scanners: vuln
+          cache: 'false'
           format: json
           output: trivy-paperless-bridge-arm64.json
           exit-code: '0'

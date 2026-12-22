@@ -12,8 +12,8 @@ The stack is `paperless/docker-compose.yml` plus an override written at run time
 `.env`, Tika and Gotenberg left out, and probe containers that stand in for the proxy
 (with the proxy's secret), the MCP server (with the gate's MCP secret volume), a stranger
 on the Paperless network, a container in the host network and one on a foreign Compose
-network. The name list of the realm sync is written by the test the way the core writes
-it. All secrets are generated per run. No port is published; the project is removed with
+network. The name list and the service list of the realm sync are written by the test
+the way the core writes them. All secrets are generated per run. No port is published; the project is removed with
 `down -v` at the end.
 """
 
@@ -41,22 +41,30 @@ ADMIN = "gate-admin"
 ANNA = "anna-" + secrets.token_hex(3)
 # Names equal to parameters of nginx' map must stay plain names.
 LISTED = [ANNA, "default", "include"]
+# An approved service account (Fidonis/papaia#619), by the name its tokens carry.
+SERVICE_ACCOUNT = "svc-flow-" + secrets.token_hex(3)
+SERVICE = "service-account-" + SERVICE_ACCOUNT
 # The gate rereads the list every 5 seconds; a reload takes a moment more.
 LIST_DELAY = 12
 PROFILE = "http://paperless:8001/api/profile/"
 
 # Sends one request and prints a JSON line: {"status": <int>|"refused"|"unreachable",
 # "count": <documents or users>|null, "error": <error code of a refusal>|null}. A header value "@<path>" is read from that file
-# inside the container, so a secret never shows up in a process list.
+# inside the container, so a secret never shows up in a process list. The third argument
+# is the method; POST, PUT and PATCH send an empty JSON object.
 PROBE = r"""
 import json, socket, sys, urllib.error, urllib.request
-url, raw = sys.argv[1], json.loads(sys.argv[2])
+url, raw, method = sys.argv[1], json.loads(sys.argv[2]), sys.argv[3]
 headers = {}
 for name, value in raw.items():
     if value.startswith("@"):
         value = open(value[1:], encoding="ascii").read().strip()
     headers[name] = value
-request = urllib.request.Request(url, headers=headers)
+data = None
+if method in ("POST", "PUT", "PATCH"):
+    data = b"{}"
+    headers["Content-Type"] = "application/json"
+request = urllib.request.Request(url, headers=headers, data=data, method=method)
 out = {"status": None, "count": None, "error": None}
 try:
     with urllib.request.urlopen(request, timeout=5) as response:
@@ -116,6 +124,7 @@ class LiveGate(unittest.TestCase):
         (config / "security" / "paperless-gate").mkdir(parents=True)
         (config / "security" / "paperless-gate").chmod(0o755)
         cls.write_users(LISTED)
+        cls.write_services([SERVICE_ACCOUNT])
         for name in ("media", "export", "consume"):
             (cls.tmp / name).mkdir()
         override = cls.tmp / "override.yml"
@@ -224,6 +233,18 @@ networks:
         part.replace(path)
 
     @classmethod
+    def write_services(cls, accounts: list[str], raw: str | None = None) -> None:
+        """services.json as the realm sync writes it: approved accounts, read only."""
+        path = cls.tmp / "config" / "security" / "paperless-gate" / "services.json"
+        part = path.with_name(".services.json.new")
+        doc = {"format": "papaia.paperless-services/1", "services": [
+            {"name": "service-account-" + a, "account": a, "effects": ["read"]} for a in sorted(accounts)
+        ]}
+        part.write_text(raw if raw is not None else json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        part.chmod(0o644)
+        part.replace(path)
+
+    @classmethod
     def accounts(cls, name: str) -> int:
         """Number of Paperless accounts with exactly this user name, read in its database."""
         if not re.fullmatch(r"[A-Za-z0-9-]{1,64}", name):
@@ -246,9 +267,10 @@ networks:
         return result
 
     @classmethod
-    def probe(cls, service: str, url: str, headers: dict[str, str] | None = None) -> dict:
+    def probe(cls, service: str, url: str, headers: dict[str, str] | None = None,
+              method: str = "GET") -> dict:
         result = cls.compose(
-            "exec", "-T", service, "python", "-c", PROBE, url, json.dumps(headers or {})
+            "exec", "-T", service, "python", "-c", PROBE, url, json.dumps(headers or {}), method
         )
         return json.loads(result.stdout.strip().splitlines()[-1])
 
@@ -419,6 +441,55 @@ networks:
         self.assertNotIn(ADMIN, logs)
         self.assertNotIn(ANNA, logs)
 
+    # --- service accounts (Fidonis/papaia#619) --------------------------------------------
+
+    def as_service(self, url: str, method: str = "GET", name: str = SERVICE, **extra: str) -> dict:
+        return self.probe("probe-mcp", url, {"X-Papaia-Gate": "@/s/secret",
+                                              "X-Papaia-Remote-User": name, **extra}, method)
+
+    def test_a_listed_service_account_reads_with_get_and_head(self) -> None:
+        # Paperless creates its account on the first call, without permissions.
+        self.assertEqual(self.as_service(PROFILE)["status"], 200)
+        self.assertEqual(self.accounts(SERVICE), 1)
+        self.assertEqual(self.as_service(PROFILE, "HEAD")["status"], 200)
+
+    def test_a_listed_service_account_may_not_write(self) -> None:
+        for method, url in (
+            ("POST", "http://paperless:8001/api/documents/bulk_edit/"),
+            ("POST", "http://paperless:8001/api/bulk_download/"),
+            ("OPTIONS", "http://paperless:8001/api/documents/"),
+            ("PUT", "http://paperless:8001/api/documents/1/"),
+            ("PATCH", "http://paperless:8001/api/documents/1/"),
+            ("DELETE", "http://paperless:8001/api/documents/1/"),
+        ):
+            with self.subTest(method=method, url=url):
+                got = self.as_service(url, method)
+                self.assertEqual(got, {"status": 403, "count": None,
+                                       "error": "paperless_service_read_only"})
+
+    def test_a_refused_method_writes_one_audit_row_with_the_account(self) -> None:
+        cid = "f15-" + secrets.token_hex(8)
+        self.as_service("http://paperless:8001/api/documents/bulk_edit/?query=secret-text", "POST",
+                        **{"X-Papaia-Correlation-Id": cid})
+        logs = self.compose("logs", "--no-log-prefix", "paperless-gate").stdout
+        rows = [json.loads(line) for line in logs.splitlines()
+                if line.startswith("{") and '"papaia.audit/1"' in line and cid in line]
+        self.assertEqual(len(rows), 1, rows)
+        row = rows[0]
+        self.assertEqual(row["identity_kind"], "service")
+        self.assertEqual(row["service_account"], SERVICE_ACCOUNT)
+        self.assertEqual(row["error_code"], "paperless_service_read_only")
+        self.assertEqual(row["result"], "denied")
+        self.assertEqual(row["writer"], "paperless/paperless-gate")
+        self.assertNotIn("secret-text", logs)
+        self.assertNotIn("bulk_edit", logs)
+
+    def test_a_listed_service_name_in_other_case_is_refused(self) -> None:
+        name = SERVICE.replace("service-account", "Service-Account")
+        got = self.as_service(PROFILE, name=name)
+        self.assertEqual(got, {"status": 403, "count": None, "error": "paperless_unknown_user"})
+        self.assertEqual(self.accounts(name), 0)
+
     # --- list changes (late: they change the list) ------------------------------------
 
     def test_y_list_changes_take_effect_without_a_restart(self) -> None:
@@ -443,6 +514,47 @@ networks:
         self.assertEqual(got, {"status": 403, "count": None, "error": "paperless_unknown_user"})
         got = self.probe("probe-mcp", PROFILE, {**headers, "X-Papaia-Remote-User": ANNA})
         self.assertEqual(got["status"], 200)
+
+    def wait_status(self, check, want) -> dict:
+        deadline = time.monotonic() + LIST_DELAY
+        got: dict = {}
+        while time.monotonic() < deadline:
+            got = check()
+            if got["status"] == want:
+                break
+            time.sleep(1)
+        return got
+
+    def test_y_service_list_changes_and_a_broken_list_leave_persons_and_health_alone(self) -> None:
+        def profile() -> dict:
+            return self.as_service(PROFILE)
+
+        # A name on both lists is refused.
+        self.write_users([*LISTED, SERVICE])
+        got = self.wait_status(profile, 403)
+        self.assertEqual(got, {"status": 403, "count": None, "error": "paperless_unknown_user"})
+        self.write_users(LISTED)
+        self.assertEqual(self.wait_status(profile, 200)["status"], 200)
+        # A broken list admits no service account; persons and the health route stay.
+        self.write_services([], raw="{")
+        got = self.wait_status(profile, 403)
+        self.assertEqual(got, {"status": 403, "count": None, "error": "paperless_unknown_user"})
+        person = self.probe("probe-mcp", PROFILE, {"X-Papaia-Gate": "@/s/secret",
+                                                   "X-Papaia-Remote-User": ANNA})
+        self.assertEqual(person["status"], 200)
+        health = self.compose("exec", "-T", "paperless-gate", "wget", "-q", "-O", "-",
+                              "http://127.0.0.1:8002/__gate/health")
+        self.assertEqual(json.loads(health.stdout)["status"], "ok")
+        logs = self.compose("logs", "--no-log-prefix", "paperless-gate").stdout
+        self.assertIn("services.json is not a valid service list", logs)
+        self.assertNotIn(SERVICE_ACCOUNT, "\n".join(
+            line for line in logs.splitlines() if not line.startswith("{")))
+        # Revoked: off the list, refused after the next check.
+        self.write_services([SERVICE_ACCOUNT])
+        self.assertEqual(self.wait_status(profile, 200)["status"], 200)
+        self.write_services([])
+        got = self.wait_status(profile, 403)
+        self.assertEqual(got, {"status": 403, "count": None, "error": "paperless_unknown_user"})
 
     # --- rotation (last: changes the secrets) -----------------------------------------
 

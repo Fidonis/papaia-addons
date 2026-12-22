@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [3.0.2] - 2026-12-17
+
+### Security
+- qdrant-mcp-rbac 0.5.2 -> 0.5.3 (index `sha256:c98a5188…`), a security
+  release whose image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1
+  (CVE-2026-150246, HIGH). The server and the configuration stay as in 0.5.2.
+  The add-on `qdrant` pins the same reference.
+
+### Upgrade notes
+- Configuration and environment are unchanged.
+- Needs papaia 1.14.0: papaia 1.13.0 lists qdrant-mcp-rbac 0.5.2 in its suite
+  bill of materials and refuses another tag of a listed repository, so a host
+  on papaia 1.13.0 stays on 3.0.1.
+
 ## [3.0.1] - 2026-12-12
 
 ### Security

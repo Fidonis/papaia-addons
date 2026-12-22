@@ -398,6 +398,10 @@ def check_addon(path: Path) -> list[str]:
                     f"{ENV_EXAMPLE}:{number}: {found['var']} is `{found['ref']}`, "
                     f"{COMPOSE} pulls `{images[found['var']]}`"
                 )
+            # `addon install` and `addon upgrade` copy active keys into the .env, where
+            # they override every later pin of the compose file.
+            if found and found["var"] in images and not found["prefix"]:
+                problems.append(f"{ENV_EXAMPLE}:{number}: {found['var']} must stay commented out")
 
     readme = path / README
     if readme.is_file() and not problems:

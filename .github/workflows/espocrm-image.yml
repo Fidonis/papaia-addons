@@ -1,0 +1,501 @@
+name: espocrm image
+
+# Builds, scans, publishes and signs the EspoCRM image of the espocrm add-on,
+# ghcr.io/fidonis/papaia-espocrm:<EspoCRM version>-<add-on version>: the
+# upstream image docker.io/espocrm/espocrm plus the module OidcBearer, the
+# add-on's start script and Apache configuration, and pinned security updates
+# (espocrm/image/Dockerfile). The same steps as mediawiki-image.yml.
+#
+# The build fetches the module from its own repository
+# (https://github.com/Fidonis/espocrm-oidc-bearer.git) at the commit pinned in
+# the Dockerfile, without credentials; that repository must be reachable from
+# the runner, or the build and every job after it fail.
+#
+# - check: derives the tag from the Dockerfile and the manifest and holds the
+#   default in docker-compose.yml (one value for all EspoCRM services) to a
+#   published tag and its digest (`$IMAGE:<tag>@sha256:<digest>`, the digest
+#   the registry serves). A new tag cannot be pinned before it exists, so the
+#   default may name the previous tag only while the new one is not published
+#   yet. On a milestone the default may instead name the signed candidate of
+#   the new tag from a local test registry; main and pull requests into it
+#   refuse that.
+# - test (pull requests and pushes): builds linux/amd64 and linux/arm64,
+#   checks the contents of each build (espocrm/tests/image_contents.sh), signs
+#   people in to the amd64 build as a browser does, against a stand-in for the
+#   identity provider (tools/test_espocrm_signin_live.py), and scans each
+#   build with Trivy; tools/scan_gate.py fails on
+#   CRITICAL or HIGH findings with a fix (exceptions: security/exceptions.yaml).
+#   A seeded critical report must fail the same gate, so a broken gate cannot
+#   pass silently.
+# - publish (main and releases/** except *-prepare): pushes the build by digest, without
+#   a tag. It scans and gates the manifest of each platform, attaches one
+#   CycloneDX SBOM per platform as a signed attestation (to the platform
+#   manifest and to the index), signs the index and its manifests with the
+#   release key into the signature repository the core verifies against and
+#   verifies all of it. Only then does the tag appear, pointing at that
+#   digest. A failure in any step leaves an untagged digest and no tag, so
+#   the next run builds and tries again. A published tag is never
+#   overwritten; a change under espocrm/image/ needs a new add-on version.
+#   A tag that is published already is verified instead, and the job fails
+#   when its signature or SBOM attestation is missing.
+#
+# The scan of the published, pinned image on every pull request and every
+# night is the vulnerability job of ci.yml, together with the other images.
+
+on:
+  push:
+    branches: [main, 'releases/**']
+    paths:
+      - 'espocrm/image/**'
+      - 'espocrm/papaia-app.yaml'
+      - 'espocrm/docker-compose.yml'
+      - 'security/exceptions.yaml'
+      - 'tools/scan_gate.py'
+      - 'espocrm/tests/**'
+      - 'espocrm/runtime/**'
+      - 'tools/espocrm_live.py'
+      - 'tools/oidc_provider.py'
+      - 'tools/test_espocrm_signin_live.py'
+      - 'tools/image_refs.py'
+      - 'kit.lock'
+      - 'tools/ci/**'
+      - '.github/workflows/espocrm-image.yml'
+  pull_request:
+    paths:
+      - 'espocrm/image/**'
+      - 'espocrm/papaia-app.yaml'
+      - 'espocrm/docker-compose.yml'
+      - 'security/exceptions.yaml'
+      - 'tools/scan_gate.py'
+      - 'tools/image_refs.py'
+      - 'kit.lock'
+      - 'tools/ci/**'
+      - 'espocrm/tests/**'
+      - 'espocrm/runtime/**'
+      - 'tools/espocrm_live.py'
+      - 'tools/oidc_provider.py'
+      - 'tools/test_espocrm_signin_live.py'
+      - '.github/workflows/espocrm-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/fidonis/papaia-espocrm
+  # The core verifies add-on signatures in this repository (cosign's
+  # COSIGN_REPOSITORY); the image repositories hold no signatures.
+  SIGNATURES: ghcr.io/fidonis/papaia-signatures
+  # ghcr.io/sigstore/cosign/cosign:v2.4.1, the version the core's verifier is tested against.
+  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31
+  TRIVY_VERSION: v0.76.2
+  UV_VERSION: "0.11.28"
+  PYTHON_VERSION: "3.12"
+  UV_PROJECT: tools/ci
+
+jobs:
+  check:
+    name: Image tag and pin
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      kit: ${{ steps.tag.outputs.kit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Derive the tag
+        id: tag
+        run: |
+          set -euo pipefail
+          espo="$(sed -n 's#^FROM docker.io/espocrm/espocrm:\([0-9.]*\)-apache@sha256:[0-9a-f]\{64\}$#\1#p' espocrm/image/Dockerfile)"
+          addon="$(sed -n 's/^version: *//p' espocrm/papaia-app.yaml)"
+          kit="$(python3 -c 'import tomllib; print(tomllib.load(open("kit.lock", "rb"))["version"])')"
+          [[ -n "$espo" && -n "$addon" && -n "$kit" ]] || { echo "::error::cannot read the EspoCRM, add-on or kit version"; exit 1; }
+          echo "tag=$espo-$addon" >> "$GITHUB_OUTPUT"
+          echo "kit=$kit" >> "$GITHUB_OUTPUT"
+      - name: Hold the compose default to a published tag and its digest
+        id: pin
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          RELEASE_LINE: ${{ github.ref == 'refs/heads/main' || github.base_ref == 'main' }}
+        run: |
+          set -euo pipefail
+          # The ${ESPOCRM_IMAGE:-...} below is the literal compose text sed matches.
+          # shellcheck disable=SC2016
+          defaults="$(sed -n 's#^ *image: ${ESPOCRM_IMAGE:-\([^}]*\)}$#\1#p' espocrm/docker-compose.yml | sort -u)"
+          # EspoCRM, its daemon, websocket, actions and init services run the
+          # same image; they must name one default.
+          if [[ "$(grep -c . <<<"$defaults")" -ne 1 ]]; then
+            echo "::error file=espocrm/docker-compose.yml::the services name more than one ESPOCRM_IMAGE default (or none): ${defaults//$'\n'/, }"
+            exit 1
+          fi
+          default="$defaults"
+          # While a milestone is open, the default may name the signed release
+          # candidate of exactly this tag in a local test registry (see
+          # tools/image_refs.py). A runner cannot reach that registry, so only
+          # the form and the tag are checked here; main and pull requests into
+          # it refuse it.
+          candidate='^127\.0\.0\.1:[0-9]{1,5}/unpublished/papaia-espocrm:([A-Za-z0-9._-]+)@(sha256:[0-9a-f]{64})$'
+          if [[ "$default" =~ $candidate ]]; then
+            if [[ "$RELEASE_LINE" == "true" ]]; then
+              echo "::error file=espocrm/docker-compose.yml::ESPOCRM_IMAGE default names a test registry candidate ($default); pin the published $IMAGE:$TAG on the release line"
+              exit 1
+            fi
+            if [[ "${BASH_REMATCH[1]}" != "$TAG" ]]; then
+              echo "::error file=espocrm/docker-compose.yml::the candidate default is tag ${BASH_REMATCH[1]}, the Dockerfile and manifest give $TAG"
+              exit 1
+            fi
+            echo "::notice::ESPOCRM_IMAGE default is the test registry candidate of $TAG; pin $IMAGE:$TAG with its digest once published"
+            exit 0
+          fi
+          if [[ ! "$default" =~ ^${IMAGE//./\\.}:([A-Za-z0-9._-]+)@(sha256:[0-9a-f]{64})$ ]]; then
+            echo "::error file=espocrm/docker-compose.yml::ESPOCRM_IMAGE default must be $IMAGE:<tag>@sha256:<digest>, found '$default'"
+            exit 1
+          fi
+          pinned_tag="${BASH_REMATCH[1]}" pinned_digest="${BASH_REMATCH[2]}"
+          served="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:$pinned_tag" | sha256sum | cut -d' ' -f1)"
+          if [[ "$served" != "$pinned_digest" ]]; then
+            echo "::error file=espocrm/docker-compose.yml::$IMAGE:$pinned_tag is $served in the registry, the default pins $pinned_digest"
+            exit 1
+          fi
+          if [[ "$pinned_tag" != "$TAG" ]]; then
+            if docker buildx imagetools inspect --raw "$IMAGE:$TAG" >/dev/null 2>&1; then
+              echo "::error file=espocrm/docker-compose.yml::$IMAGE:$TAG is published; pin it as the default (tag and digest)"
+              exit 1
+            fi
+            echo "::notice::$IMAGE:$TAG is not published yet; the default keeps $pinned_tag until it is"
+          fi
+      - name: Require a new add-on version for image changes
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git cat-file -e "$BASE:espocrm/papaia-app.yaml" 2>/dev/null || exit 0
+          git diff --quiet "$BASE" HEAD -- espocrm/image && exit 0
+          old="$(git show "$BASE:espocrm/papaia-app.yaml" | sed -n 's/^version: *//p')"
+          new="$(sed -n 's/^version: *//p' espocrm/papaia-app.yaml)"
+          if [[ "$old" == "$new" ]]; then
+            echo "::error file=espocrm/papaia-app.yaml::espocrm/image/ changed, so the add-on version ($new) must change too -- the image tag is derived from it"
+            exit 1
+          fi
+
+  test:
+    name: Build and scan (${{ matrix.platform }})
+    needs: check
+    # Each platform on a runner of its own architecture, so both builds are started and signed in to.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: espocrm/image
+          platforms: ${{ matrix.platform }}
+          pull: true
+          load: true
+          tags: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
+          build-args: RECIPE_REF=${{ github.sha }}
+          labels: de.fidonis.platform-kit=${{ needs.check.outputs.kit }}
+      # The module with license and source notice, start script, Apache configuration,
+      # the raised PHP libraries against image/vendor.lock, and the published host:
+      # no spelling of the token header EspoCRM's HTTP library accepts may arrive there.
+      - name: Image contents
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: espocrm/tests/image_contents.sh "$IMAGE:$TAG"
+      # New users and changed roles, against a provider on a port other than 443.
+      - name: Sign-in
+        env:
+          ESPOCRM_LIVE_PROJECT: espo-signin
+          ESPOCRM_LIVE_IMAGE: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
+        run: uv run --locked python -m unittest discover -v -s tools -p test_espocrm_signin_live.py
+      - name: Report file name
+        id: name
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: echo "report=trivy-espocrm-${PLATFORM#linux/}.json" >> "$GITHUB_OUTPUT"
+      - name: Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ needs.check.outputs.tag }}
+          version: ${{ env.TRIVY_VERSION }}
+          scanners: vuln
+          cache: 'false'
+          format: json
+          output: ${{ steps.name.outputs.report }}
+          exit-code: '0'
+          timeout: 15m
+      - name: Gate self test (seeded critical finding must fail)
+        run: |
+          set -uo pipefail
+          # The runner starts this step with bash -e; capture the expected
+          # non-zero exit instead of letting it end the step.
+          status=0
+          uv run --locked python tools/scan_gate.py tools/fixtures/scan/seeded-critical.json >/dev/null 2>&1 || status=$?
+          if [[ $status -ne 1 ]]; then echo "::error::scan gate passed a seeded critical finding (exit $status)"; exit 1; fi
+          echo "seeded critical finding rejected as expected"
+      - name: Gate
+        env:
+          REPORT: ${{ steps.name.outputs.report }}
+          PLATFORM: ${{ matrix.platform }}
+        run: >-
+          uv run --locked python tools/scan_gate.py "$REPORT"
+          --platform "$PLATFORM" --no-fix no-fix.txt --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: ${{ steps.name.outputs.report }}
+          path: |
+            ${{ steps.name.outputs.report }}
+            no-fix.txt
+          retention-days: 90
+
+  publish:
+    name: Publish, SBOM and signature
+    needs: [check, test]
+    # Only main and the milestone branches publish, also on a manual run: a
+    # run on any other branch must not claim a tag before its code is merged.
+    # A releases/<version>-prepare branch is a staging copy of a milestone
+    # before its release and never publishes.
+    if: >-
+      github.event_name != 'pull_request'
+      && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/releases/'))
+      && !endsWith(github.ref, '-prepare')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # One publish per tag: a push to releases/x.y.z and the merge of that
+    # branch into main would otherwise both pass the "already published" check
+    # below and push the same tag. The later run waits and then verifies it.
+    concurrency:
+      group: espocrm-image-publish-${{ needs.check.outputs.tag }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the runner's sign-in to Docker Hub
+        run: .github/scripts/check-docker-hub-sign-in.sh
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Is the tag published already
+        id: exists
+        run: |
+          if docker buildx imagetools inspect --raw "$IMAGE:$TAG" >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      # The image offers its source at this commit (AGPL, section 13): people who use
+      # the CRM must reach it without an account, or the image is not published.
+      - name: The source link answers without sign-in
+        if: steps.exists.outputs.published == 'false'
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors --max-time 30 -o /dev/null \
+            "https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA/espocrm/image"
+      - name: Require the signing key
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          COSIGN_PUBLIC_KEY: ${{ vars.COSIGN_PUBLIC_KEY }}
+        run: |
+          [[ -n "$COSIGN_PRIVATE_KEY" && -n "$COSIGN_PASSWORD" && -n "$COSIGN_PUBLIC_KEY" ]] \
+            || { echo "::error::COSIGN_PRIVATE_KEY, COSIGN_PASSWORD (secrets) and COSIGN_PUBLIC_KEY (variable) must be set"; exit 1; }
+          printf '%s\n' "$COSIGN_PUBLIC_KEY" > cosign.pub
+      # A published tag is left as it is, but it must carry the signature and
+      # the SBOM attestation; otherwise this job fails on every run until a
+      # new add-on version replaces the tag.
+      - name: Verify the published tag
+        if: steps.exists.outputs.published == 'true'
+        run: |
+          set -euo pipefail
+          digest="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:$TAG" | sha256sum | cut -d' ' -f1)"
+          ref="$IMAGE@$digest"
+          # cosign keeps the trust root of the transparency log under $HOME/.sigstore;
+          # the container runs as the runner's user, so it gets a writable home.
+          mkdir -p "$RUNNER_TEMP/cosign-home"
+          cosign() {
+            docker run --rm --user "$(id -u):$(id -g)" -e COSIGN_REPOSITORY="$SIGNATURES" \
+              -e HOME=/cosign-home -v "$RUNNER_TEMP/cosign-home:/cosign-home" \
+              -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" \
+              -v "$PWD:/work:ro" -w /work "$COSIGN_IMAGE" "$@"
+          }
+          if ! cosign verify --key cosign.pub "$ref" >/dev/null \
+            || ! cosign verify-attestation --key cosign.pub --type cyclonedx "$ref" >/dev/null; then
+            echo "::error::$IMAGE:$TAG ($digest) is published without a valid signature or SBOM attestation; a published tag is not replaced, so publish a new add-on version"
+            exit 1
+          fi
+          echo "$IMAGE:$TAG ($digest) is published, signed and attested; leaving it unchanged"
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
+        if: steps.exists.outputs.published == 'false'
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+        if: steps.exists.outputs.published == 'false'
+      # By digest only: no tag exists until every step below has passed.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        id: build
+        if: steps.exists.outputs.published == 'false'
+        with:
+          context: espocrm/image
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          build-args: RECIPE_REF=${{ github.sha }}
+          labels: |
+            de.fidonis.platform-kit=${{ needs.check.outputs.kit }}
+            org.opencontainers.image.version=${{ env.TAG }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Platform manifests
+        id: platforms
+        if: steps.exists.outputs.published == 'false'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          index="$(docker buildx imagetools inspect --raw "$IMAGE@$DIGEST")"
+          for arch in amd64 arm64; do
+            manifest="$(jq -r --arg arch "$arch" '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == $arch)] | if length == 1 then .[0].digest else "" end' <<<"$index")"
+            [[ "$manifest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no single linux/$arch manifest in $IMAGE@$DIGEST"; exit 1; }
+            echo "$arch=$manifest" >> "$GITHUB_OUTPUT"
+          done
+      - name: Scan (amd64)
+        if: steps.exists.outputs.published == 'false'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
+          version: ${{ env.TRIVY_VERSION }}
+          scanners: vuln
+          cache: 'false'
+          format: json
+          output: trivy-espocrm-amd64.json
+          exit-code: '0'
+          timeout: 15m
+      - name: Scan (arm64)
+        if: steps.exists.outputs.published == 'false'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
+          version: ${{ env.TRIVY_VERSION }}
+          scanners: vuln
+          cache: 'false'
+          format: json
+          output: trivy-espocrm-arm64.json
+          exit-code: '0'
+          timeout: 15m
+      - name: Gate
+        if: steps.exists.outputs.published == 'false'
+        run: |
+          set -euo pipefail
+          status=0
+          for arch in amd64 arm64; do
+            uv run --locked python tools/scan_gate.py "trivy-espocrm-$arch.json" \
+              --platform "linux/$arch" --no-fix "no-fix-espocrm-$arch.txt" \
+              --summary "$GITHUB_STEP_SUMMARY" || status=1
+          done
+          exit "$status"
+      - name: CycloneDX SBOM (amd64)
+        if: steps.exists.outputs.published == 'false'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.amd64 }}
+          version: ${{ env.TRIVY_VERSION }}
+          format: cyclonedx
+          output: sbom-amd64.cdx.json
+          timeout: 15m
+      - name: CycloneDX SBOM (arm64)
+        if: steps.exists.outputs.published == 'false'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}@${{ steps.platforms.outputs.arm64 }}
+          version: ${{ env.TRIVY_VERSION }}
+          format: cyclonedx
+          output: sbom-arm64.cdx.json
+          timeout: 15m
+      # Signing writes into $SIGNATURES before the tag exists. GitHub offers no
+      # way to test write access to another package without writing to it, so
+      # missing access shows here, as a failed step that leaves no tag behind.
+      - name: Sign, attach the SBOMs and verify
+        if: steps.exists.outputs.published == 'false'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          AMD64: ${{ steps.platforms.outputs.amd64 }}
+          ARM64: ${{ steps.platforms.outputs.arm64 }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Key material reaches the container through the environment only.
+          # cosign keeps the trust root of the transparency log under $HOME/.sigstore;
+          # the container runs as the runner's user, so it gets a writable home.
+          mkdir -p "$RUNNER_TEMP/cosign-home"
+          cosign() {
+            docker run --rm --user "$(id -u):$(id -g)" \
+              -e COSIGN_PRIVATE_KEY -e COSIGN_PASSWORD -e COSIGN_REPOSITORY="$SIGNATURES" \
+              -e HOME=/cosign-home -v "$RUNNER_TEMP/cosign-home:/cosign-home" \
+              -e DOCKER_CONFIG=/docker -v "$HOME/.docker:/docker:ro" \
+              -v "$PWD:/work:ro" -w /work "$COSIGN_IMAGE" "$@"
+          }
+          index="$IMAGE@$DIGEST"
+          cosign sign --yes --recursive --key env://COSIGN_PRIVATE_KEY "$index"
+          for arch in amd64 arm64; do
+            if [[ "$arch" == amd64 ]]; then manifest="$IMAGE@$AMD64"; else manifest="$IMAGE@$ARM64"; fi
+            for ref in "$manifest" "$index"; do
+              cosign attest --yes --key env://COSIGN_PRIVATE_KEY --type cyclonedx --predicate "sbom-$arch.cdx.json" "$ref"
+            done
+          done
+          for ref in "$index" "$IMAGE@$AMD64" "$IMAGE@$ARM64"; do
+            cosign verify --key cosign.pub "$ref" >/dev/null
+            cosign verify-attestation --key cosign.pub --type cyclonedx "$ref" >/dev/null
+          done
+      - name: Tag the verified digest
+        if: steps.exists.outputs.published == 'false'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create --tag "$IMAGE:$TAG" "$IMAGE@$DIGEST"
+          served="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:$TAG" | sha256sum | cut -d' ' -f1)"
+          if [[ "$served" != "$DIGEST" ]]; then
+            echo "::error::$IMAGE:$TAG serves $served, not the signed $DIGEST"
+            exit 1
+          fi
+          echo "::notice::published $IMAGE:$TAG@$DIGEST; pin it as the ESPOCRM_IMAGE default in espocrm/docker-compose.yml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always() && steps.exists.outputs.published == 'false'
+        with:
+          name: sbom-espocrm-${{ env.TAG }}
+          path: |
+            sbom-*.cdx.json
+            trivy-espocrm-*.json
+            no-fix-espocrm-*.txt
+          retention-days: 90

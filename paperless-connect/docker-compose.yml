@@ -29,7 +29,7 @@ services:
   #  also resolved through extra_hosts when running on the same host.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-mcp:
-    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.2.2@sha256:6189524033ad44dc245e9fbd149a8a8da1283b677bcef24526219b4db89edb68}
+    image: ${PAPERLESS_MCP_IMAGE:-ghcr.io/fidonis/paperless-mcp-rbac:0.3.1@sha256:76fddfe7b734e085713b6c46c2eabb136ad30f3515156bee1e9b819b0831fe71}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:              ${OIDC_ISSUER}

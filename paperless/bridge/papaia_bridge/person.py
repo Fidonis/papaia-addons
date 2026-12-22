@@ -37,9 +37,9 @@ which documents were released and by whom. The answer is always marked `review.s
 draft`.
 
 transfer-ownership: hands what the person owns and others work with (documents, tags,
-correspondents, document types, storage paths, and workflows that assign new documents
-to her) to the new owner, who needs an active Paperless account (signed in once). Her
-mail accounts and rules are not handed over: they hold her credentials. Her enabled
+correspondents, document types, storage paths, OCR templates, and workflows that assign
+new documents to her) to the new owner, who needs an active Paperless account (signed in
+once). Her mail accounts and rules are not handed over: they hold her credentials. Her enabled
 rules are switched off (`halted`) and erased with her. A mail account of hers that rules
 of other owners use is handed over without its password and tokens, and those rules are
 switched off too, until the new owner enters credentials. The transfer leaves a note
@@ -192,7 +192,7 @@ RELEASED_FIELDS = {
     "documents.customfieldinstance": None,  # every field: the value columns vary by type
 }
 
-# The interface settings Paperless-ngx 3.5.1's web app writes (its SETTINGS_KEYS:
+# The interface settings Paperless-ngx 3.6.1's web app writes (its SETTINGS_KEYS:
 # `general-settings:a:b-c` is stored at a.b_c), exported with their values. Defaults
 # for who may see or edit new documents name other accounts and are listed by key only,
 # like any key not in this list.
@@ -210,7 +210,8 @@ UI_SETTINGS = frozenset({
     "saved_views.sidebar_views_show_count", "saved_views.sidebar_views_sort_order",
     "saved_views.sidebar_views_visible_ids", "saved_views.warn_on_unsaved_change",
     "search.db_only", "search.more_link", "sidebar.hidden_items", "slim_sidebar",
-    "theme.color", "tour_complete", "update_checking.enabled",
+    "tags.show_hierarchy", "theme.color", "tour_complete", "update_checking.enabled",
+    "whats_new.last_seen_version",
 })
 
 
@@ -523,12 +524,20 @@ HANDED = (
     ("documents", "Document"), ("documents", "Tag"), ("documents", "Correspondent"),
     ("documents", "DocumentType"), ("documents", "StoragePath"),
 )
+# Handed over too where Paperless-ngx has them (from 3.6 on).
+HANDED_IF_PRESENT = (("documents", "OcrTemplate"),)
 
 
 def _models():
     from django.apps import apps
 
-    return [(name, apps.get_model(app, name)) for app, name in HANDED]
+    found = [(name, apps.get_model(app, name)) for app, name in HANDED]
+    for app, name in HANDED_IF_PRESENT:
+        try:
+            found.append((name, apps.get_model(app, name)))
+        except LookupError:
+            pass
+    return found
 
 
 def _manager(model):

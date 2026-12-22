@@ -10,8 +10,13 @@ import json
 import re
 import unittest
 import zlib
+from pathlib import Path
 
 import paperless_upgrade as pu
+import yaml
+
+ADDON = Path(__file__).resolve().parent.parent / "paperless"
+FOLDERS = {"MEDIA_DIRECTORY": "media", "EXPORT_DIRECTORY": "export", "CONSUME_DIRECTORY": "consume"}
 
 HEX = "0123456789abcdef" * 4
 
@@ -19,7 +24,7 @@ HEX = "0123456789abcdef" * 4
 def snapshot() -> dict:
     return {
         "format": pu.SNAPSHOT_FORMAT,
-        "version": "3.4.2",
+        "version": "3.5.1",
         "documents": [
             {
                 "id": 1, "title": "upgrade doc 1", "original": HEX, "archive": HEX[::-1],
@@ -94,7 +99,7 @@ class ParseSnapshotTest(unittest.TestCase):
             ("searches", {"bad key!": []}),
             ("visible", {"upgrade-a": [0]}),
             ("visible", {"x" * 300: []}),
-            ("version", "3.4.2; rm"),
+            ("version", "3.5.1; rm"),
         ]
         for key, value in cases:
             with self.subTest(key=key, value=str(value)[:30]):
@@ -138,7 +143,7 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.changed(lambda raw: None), [])
 
     def test_the_version_is_not_compared(self) -> None:
-        self.assertEqual(self.changed(lambda raw: raw.update(version="3.5.1")), [])
+        self.assertEqual(self.changed(lambda raw: raw.update(version="3.6.1")), [])
 
     def test_each_document_field_is_checked(self) -> None:
         changes = {
@@ -267,6 +272,43 @@ class MultipartTest(unittest.TestCase):
             pu.multipart({'ti"tle': "x"}, "doc.pdf", b"x")
         with self.assertRaises(ValueError):
             pu.multipart({"title": "x"}, "../doc.pdf", b"x")
+
+
+
+class DocumentFoldersTest(unittest.TestCase):
+    """The folders of the documents: the README, the .env example and the compose file agree."""
+
+    def setUp(self) -> None:
+        self.readme = (ADDON / "README.md").read_text(encoding="utf-8")
+
+    def test_the_readme_has_the_commands_the_live_test_runs(self) -> None:
+        move = pu.readme_commands(self.readme, "Move the documents out of the add-on's folder")
+        back = pu.readme_commands(self.readme, "Documents left in the folder of an older version")
+        self.assertEqual((len(move), len(back)), (3, 1))
+        for folder in FOLDERS.values():
+            self.assertIn(f'"$CURRENT/data/{folder}"', move[0])
+        self.assertIn('cp -an "$OLDER/data/media/." "$STORE/media/"', back[0])
+
+    def test_every_writable_folder_of_the_add_on_is_named(self) -> None:
+        compose = yaml.safe_load((ADDON / "docker-compose.yml").read_text(encoding="utf-8"))
+        sources = set()
+        for service in compose["services"].values():
+            for mount in service.get("volumes") or []:
+                source = mount["source"] if isinstance(mount, dict) else mount.rsplit(":", 1)[0]
+                read_only = isinstance(mount, dict) and mount.get("read_only")
+                if "./" in source and not read_only:
+                    sources.add(source)
+        self.assertEqual(sources, {f"${{{name}:-./data/{folder}}}"
+                                   for name, folder in FOLDERS.items()})
+
+    def test_the_env_example_sets_no_folder(self) -> None:
+        # An upgrade adds new keys of this file to the .env of an existing installation: an
+        # active line would switch a running archive to an empty folder.
+        lines = (ADDON / ".env.example").read_text(encoding="utf-8").splitlines()
+        for name, folder in FOLDERS.items():
+            value = f"{name}=/srv/papaia/addon-data/paperless/{folder}"
+            self.assertEqual([line for line in lines if f"{name}=" in line], [f"# {value}"])
+            self.assertIn(f"\n{value}\n", self.readme)
 
 
 if __name__ == "__main__":

@@ -759,7 +759,7 @@ Paperless ──(token, doc_id)──▶ paperless-bridge ──(CloudEvent, HMA
 | Retries | `429`, `5xx` and network errors are tried again (5 s, 15 s, 1 min, 5 min, then every 15 min; `Retry-After` is honoured) for up to 24 hours with the same `webhook-id`; any other answer drops the event and counts it as `refused`. The queue is in memory: events queued while the relay stops are lost. The receiver drops repeats by the CloudEvent id; `added` in the id keeps a document id that Paperless hands out again after a restore from being taken for a repeat. A workflow set up by an older release sends no `added` and gets the id `<doc>:added`: run `events-setup` again after the upgrade |
 | Health | `503` with `"status": "failing"` once no event was delivered for `PAPERLESS_EVENTS_UNHEALTHY_AFTER` seconds (default `900`) while events were refused, expired or waited for a retry; the next delivery makes it healthy again |
 | Private CA | `PAPERLESS_EVENTS_CA_FILE` names a CA bundle for an https receiver; the core's certificate folder is mounted read-only at `/certs`, so `/certs/local-ca.crt` is the core's local CA |
-| Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its own settings only, not the add-on's `.env` |
+| Image | its own (`paperless/bridge/Dockerfile`): Python's standard library, no Python package installed, user `10001`, read-only, no capabilities, 128 MiB. It gets its own settings only, not the add-on's `.env` |
 
 **Address and secret come from the core** (contract generation 23, `events.send` in the
 manifest). While papaia Flow is installed and receives catalog events, `papaia-ctl`

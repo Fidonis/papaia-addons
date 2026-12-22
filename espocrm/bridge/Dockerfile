@@ -3,7 +3,7 @@
 # by Fidonis GmbH · https://fidonis.de
 #
 # Python's standard library and one module (espocrm_bridge/relay.py): no
-# package is installed, nothing is fetched at build or start, and the base
+# Python package is installed, nothing is fetched at start, and the base
 # image's pip and SQLite are removed. The base image is pinned by tag and by
 # the digest of its image index (the same as the paperless relay's). The image
 # runs as an
@@ -26,8 +26,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # No SQLite either: the relay keeps no database, and the library would be
 # scanned as part of the image. The base image holds the libraries of Python in
 # the package .python-rundeps; a package with the same list but without SQLite
-# takes its place, so the package manager removes the library. That needs no
+# takes its place, so the package manager removes the library. That step needs no
 # network. The build fails if a file of SQLite is left.
+#
+# BusyBox is upgraded from the Alpine repository, the one thing the build fetches
+# besides the base: the base image still ships it with CVE-2026-124747. The
+# build fails below the fixed release 1.38.0-r12. A floor, not an exact pin:
+# the repository serves only the newest release of a package.
 RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
         /usr/local/lib/python3*/site-packages/pip-*.dist-info \
         /usr/local/lib/python3*/ensurepip/_bundled/*.whl \
@@ -35,6 +40,10 @@ RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
         /usr/local/lib/python3*/lib-dynload/_sqlite3.*.so \
         /usr/local/lib/python3*/sqlite3 \
     && ! python3 -c "import pip" 2>/dev/null \
+    && apk upgrade --no-cache busybox busybox-binsh ssl_client \
+    && apk info -e 'busybox>=1.38.0-r12' \
+    && apk info -e 'busybox-binsh>=1.38.0-r12' \
+    && apk info -e 'ssl_client>=1.38.0-r12' \
     && apk info -R .python-rundeps > /tmp/needed \
     && sed -n -e '/^so:libsqlite3\./d' -e '/^so:/p' /tmp/needed > /tmp/kept \
     && grep -q '^so:libssl\.' /tmp/kept \

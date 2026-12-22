@@ -7,6 +7,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- README, "Chat access (operator opt-in)": the approval of the opt-in follows the
+  installation's setting `approvals.four_eyes` (Fidonis/papaia#808). While it is off (the
+  default) the opt-in takes effect at once, audited as `selbstfreigabe`; while it is on
+  (always in the profile `kritis`) a second host account approves it.
+  A core before 1.14.0 always asks for the second host account.
+
 ## [2.3.0] - 2026-12-17
 
 ### Added
@@ -16,10 +23,6 @@ operator has to do by hand are listed under `### Upgrade notes`.
   filters by correspondent, document type, tags, time added and inbox.
 
 ### Changed
-- README, "Chat access (operator opt-in)": the approval of the opt-in follows the
-  installation's setting `approvals.four_eyes` (Fidonis/papaia#808). While it is off (the
-  default) the opt-in takes effect at once, audited as `selbstfreigabe`; while it is on
-  (always in the profile `kritis`) a second host account approves it.
 - `delete_document` refuses while the custom field `Retain until` of a document lies in
   the future, and `update_document` refuses to end that date earlier. Without such a field
   nothing changes.

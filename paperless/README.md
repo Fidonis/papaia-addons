@@ -1253,7 +1253,7 @@ yet:
 | Requests of a person | `person-export`, `transfer-ownership`, `person-erase`, `erasure-replay` | effective (see [Requests of a person](#requests-of-a-person)) |
 | Personal area (Mein Bereich) | "My connections" (`describe_access`) and "My data": counts and export of what the person owns in the archive, over TLS on `paperless-mcp:8443` (see [Personal area](#personal-area)) | after the pairing `papaia-me` → `mcp-paperless` (`r`) |
 | Assist | deep links into Paperless | not part of this version |
-| Service accounts through the gate | a consuming module's own identity at the gate | not effective until the core approves them (Fidonis/papaia#619) |
+| Service accounts through the gate | a consuming module's own identity at the gate | read only, after `papaia-ctl paperless-gate approve` (see [Paperless behind its gate](#paperless-behind-its-gate)) |
 
 ## Catalog entry (`exposes:`)
 

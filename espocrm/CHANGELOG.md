@@ -7,7 +7,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-16
+## [0.1.1] - 2026-12-17
 
 The first version in a release of this repository; 0.1.0 exists as an image only.
 
@@ -27,6 +27,8 @@ The first version in a release of this repository; 0.1.0 exists as an image only
 - The image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246, HIGH) and
   the kernel headers `linux-libc-dev` to 6.12.122-1 (CVE-2026-145924, CRITICAL, and 14 HIGH).
   No other package changes.
+- The relay image `papaia-espocrm-bridge` 0.1.1 no longer contains SQLite, which the relay
+  never used (CVE-2026-119586, HIGH).
 
 ## [0.1.0] - 2026-12-13
 

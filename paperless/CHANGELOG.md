@@ -7,21 +7,29 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-17
+
 ### Added
 - **Typed answers.** Every operation of the catalog entry `paperless.documents` names
   the fields of its answer (`output_schema`), so papaia Flow and the assistant can use
   them without guessing.
 - **Module roles `paperless-user` and `paperless-admin`.** Their holders, and only they,
-  are on the gate's name list and reach Paperless through the MCP server.
+  are on the gate's name list and reach Paperless through the MCP server. The tools also
+  look for one of the roles in the person's token, so they refuse a person from the next
+  token on after the role is withdrawn (README, Withdraw access). With an external identity
+  provider the name list alone decides.
 - **A tile in the module switcher** (`paperless.web`) for holders of these roles, at
   `PAPERLESS_PUBLIC_URL` or, when set, at `DOCUMENTS_HOST`.
 - **Audit rows of the MCP server** in the core's audit store `papaia-audit`, as the
   source `mcp-paperless` (README, Audit).
 - **Mein Bereich**: the rights of a person in the archive and, under "My data", counts
   and an export of what the person owns there (README, Personal area).
-- **New operations** of the MCP server (paperless-mcp-rbac 0.3.0): `add_tags`,
+- **New operations** of the MCP server (paperless-mcp-rbac 0.3.1): `add_tags`,
   `remove_tags` and `list_custom_fields`; `search_documents` also filters by
   correspondent, document type, tags, time added and inbox.
+- **Service accounts at the gate, read only.** A module's service account that two host
+  accounts approved for Paperless passes the gate with `GET` and `HEAD`; every other method
+  is refused and audited (README, Service accounts).
 - **Retention guard**: `delete_document` refuses while a document's retention date lies
   ahead (README, Retention dates).
 - **The sign-in client `paperless` comes from the core**: with the bundled Keycloak a new
@@ -31,10 +39,22 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Paperless-ngx 3.5.1 -> 3.6.1 (index `sha256:8e9c6b70…`), the newest release. It leaves
   195 of 405 CRITICAL and HIGH findings with a fix and adds none; 10 of the 14 CRITICAL
   ones are gone (Django, nltk and the MariaDB client).
-- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+- paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions.
-- Known issue: paperless-mcp-rbac 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
+- nginx 1.31.10-alpine-slim -> 1.31.11-alpine-slim (index `sha256:16e1ee26…`) for
+  `paperless-gate`, and Valkey 9.2.1-alpine -> 9.2.2-alpine (index `sha256:ae04a502…`) for
+  `paperless-broker`, both security releases.
+- PostgreSQL 18.7 on the rebuilt image, now named `18.7-trixie` (index `sha256:768da55b…`);
+  the server version and the data directory are unchanged.
+- Known issue: Gotenberg 8.40.0 contains a Chromium and a libxml2 with published
+  vulnerabilities (among them CVE-2026-6653, CRITICAL) and no fixed Gotenberg 8 exists yet.
+  This was so in 3.1.0 as well. Keep mails and Office documents from strangers out of the
+  archive until a fixed image is pinned (README, Document converters, with what
+  `PAPERLESS_TIKA_ENABLED=0` does and does not switch off).
+- The relay image `papaia-paperless-bridge` 0.2.1 no longer contains SQLite, which the relay
+  never used (CVE-2026-119586, HIGH).
+- Known issue: paperless-mcp-rbac 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394
   (CRITICAL), for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Changed
@@ -55,16 +75,31 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (README, Outbound traffic).
 - **Document events need no settings of their own.** The core writes the receiver's
   address and the signing secret while papaia Flow is installed; the relay
-  (`paperless-bridge` 0.2.0) always runs and sends nothing without a receiver. The
+  (`paperless-bridge` 0.2.1) always runs and sends nothing without a receiver. The
   Compose profile `events` is gone. Its image is
-  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.0` (index `sha256:6c90bcd8…`,
+  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.1` (index `sha256:e19a9fab…`,
   linux/amd64 and linux/arm64).
 - `PAPERLESS_HTTP_PROTOCOL` is `https` by default, the scheme the platform's proxy serves.
 - The sign-in client of a new installation admits one redirect address,
   `/accounts/oidc/keycloak/login/callback/` under `PAPERLESS_PUBLIC_URL`, not `*`.
 - Requires papaia 1.14.0 or later (contract generation 24).
 
+### Fixed
+- The proxy reference (`integration/infra/nginx/paperless.conf`) and the manual secret steps
+  set the gate headers with `proxy_set_header`. The headers-more directives used before
+  crashed the proxy's workers next to the core's start gate (Fidonis/papaia#630).
+
 ### Upgrade notes
+- **Move the documents out of the add-on's folder first.** By default they lie in
+  `data/` of the installed version. An upgrade switches to the folder of the new version,
+  where Paperless finds none of them: every download answers `404`. Before the upgrade,
+  stop the add-on, move `data/media`, `data/export` and `data/consume` to a fixed place
+  outside it and set `MEDIA_DIRECTORY`, `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` to
+  absolute paths. papaia 1.14.0 refuses the upgrade until then.
+- **Documents missing since an earlier upgrade**, for example from papaia-addons 1.5.0 to
+  1.6.0, still lie in the folder of the older version. Do not delete that folder; the
+  README has the steps to bring them back without overwriting newer ones (README, Where the
+  documents are stored).
 - **The first start rebuilds the search index.** Paperless-ngx 3.6 has a new index format;
   the start does this by itself, and the web interface answers only afterwards. Measured on
   an SSD with documents of two to three pages: 13 seconds for 10 000 documents, 42 seconds
@@ -85,18 +120,23 @@ operator has to do by hand are listed under `### Upgrade notes`.
   with `git checkout v1.6.0` until the core is upgraded.
 - **Give people a role.** Everyone who uses the archive through the chat, the workplace or
   Mein Bereich needs the realm role `paperless-user` or `paperless-admin`; run
-  `papaia-ctl realm sync` after assigning them. Signing in to Paperless in the browser is
+  `papaia-ctl realm sync` after assigning them. Run it after withdrawing one, too: the
+  tools refuse the person by themselves, Mein Bereich follows with the sync. Signing in to Paperless in the browser is
   not affected.
-- **Check the sign-in client.** The core leaves the addresses of an existing client
-  `paperless` as they are. One with the redirect URI `<PAPERLESS_PUBLIC_URL>/*` keeps
-  working. One with only `*` does not, since the realm hardening of the core removes that
-  entry: set the root URL, the redirect URI and the post logout redirect URI in Keycloak
-  (README, Register Keycloak clients).
+- **Check the sign-in client.** A client `paperless` made from the file of an earlier
+  release has the redirect URI `*`. The realm hardening of the core removes that entry, and
+  then nobody can sign in to Paperless in the browser. Set the exact addresses in Keycloak:
+  the root URL, the redirect URI `/accounts/oidc/keycloak/login/callback/` and the post
+  logout redirect URI (README, Register Keycloak clients). One with the redirect URI
+  `<PAPERLESS_PUBLIC_URL>/*` keeps working.
 - **Check `PAPERLESS_HTTP_PROTOCOL`.** An existing `.env` keeps its value. When it says
   `http` and `PAPERLESS_PUBLIC_URL` starts with `https://`, set it to `https`; otherwise
   Keycloak refuses the sign-in with `invalid_redirect_uri`.
 - **Document events.** Remove `COMPOSE_PROFILES=events` from the add-on's `.env`. Without
   papaia Flow, empty `PAPERLESS_EVENTS_TARGET_URL` and `PAPERLESS_EVENTS_SECRET` as well.
+- **Own proxy file.** If you copied the proxy reference or wrote the gate secret by hand,
+  replace the headers-more directives in the Paperless location with the `proxy_set_header`
+  lines of the new reference.
 - **Approve the pairing for Mein Bereich**, when that profile is used: `papaia-ctl pairing
   approve --client papaia-me --audience mcp-paperless --effects r`.
 

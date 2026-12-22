@@ -38,7 +38,7 @@ services:
   #  the proxy) removes X-Oidc-Token from every request.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm:
-    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.0@sha256:ca1e9c1106e4d246aa1845c37cea1dadbe25563dbb593212c68b2945af7ab57c}
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
     restart: unless-stopped
     environment:
       # Shared by espocrm, espocrm-daemon and espocrm-websocket: database,
@@ -109,7 +109,7 @@ services:
   #  (provision, events-setup, events-remove; manifest: actions).
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-init:
-    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.0@sha256:ca1e9c1106e4d246aa1845c37cea1dadbe25563dbb593212c68b2945af7ab57c}
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -154,7 +154,7 @@ services:
   # run espocrm <action>` only (profile `actions`).
   espocrm-actions:
     profiles: [actions]
-    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.0@sha256:ca1e9c1106e4d246aa1845c37cea1dadbe25563dbb593212c68b2945af7ab57c}
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
     restart: "no"
     user: www-data
     entrypoint: ["php", "/papaia/provision.php"]
@@ -203,7 +203,7 @@ services:
   #  could meet a cache file still owned by root.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-daemon:
-    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.0@sha256:ca1e9c1106e4d246aa1845c37cea1dadbe25563dbb593212c68b2945af7ab57c}
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
     restart: unless-stopped
     entrypoint: ["docker-daemon.sh"]
     command: []
@@ -258,7 +258,7 @@ services:
   #  websocket off; the interface then polls.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-websocket:
-    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.0@sha256:ca1e9c1106e4d246aa1845c37cea1dadbe25563dbb593212c68b2945af7ab57c}
+    image: ${ESPOCRM_IMAGE:-ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1@sha256:9fb89761bfc3aea54f06963318b320e9e1f1ec28fe8d9ee335f90948b76f1a32}
     profiles: [websocket]
     restart: unless-stopped
     entrypoint: ["docker-websocket.sh"]
@@ -507,7 +507,7 @@ services:
   #  empty. Webhooks exist after `papaia-ctl addon run espocrm events-setup`.
   # ═══════════════════════════════════════════════════════════════════════════
   espocrm-bridge:
-    image: ${ESPOCRM_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-espocrm-bridge:0.1.0@sha256:2d16dcddb2e3414ae9c136f1670235e1251408227d9311a982a519f72c8f6ed2}
+    image: ${ESPOCRM_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-espocrm-bridge:0.1.1@sha256:a2c8ab48ee4518d01997f88eeffb3affd6deb202bb07a53166f01c8e132e5c0e}
     restart: unless-stopped
     environment:
       ESPOCRM_WEBHOOK_SECRET: ${ESPOCRM_WEBHOOK_SECRET:-}

@@ -141,6 +141,16 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-97050
+    package: stdlib
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/pebble) in docker.io/apache/tika:3.4.0.0; fixed in 1.27.5, but 3.4.0.0 is the newest Apache Tika 3 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Tika 4.3.0, a new major version, was published on 2026-12-09, before this CVE. The flaw costs processor time and memory when encoding/json decodes crafted input. Not reachable: pebble, a service manager of the Ubuntu base image, is never started; the container starts Java with the Tika server and nothing else (entry point of the image, checked 2026-12-16). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-97053
     package: stdlib
     image: docker.io/apache/tika
@@ -151,6 +161,26 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-150246
+    package: login.defs
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      login.defs 1:4.17.4-2ubuntu3 in docker.io/apache/tika:3.4.0.0; fixed in 1:4.17.4-2ubuntu3.2, but 3.4.0.0 is the newest Apache Tika 3 release and its digest, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet; Tika 4.3.0 is a new major version. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The container starts Java with the Tika server as user 35002 and nothing else (entry point of the image, checked 2026-12-17). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-150246
+    package: passwd
+    image: docker.io/apache/tika
+    digest: sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
+    severity: HIGH
+    reason: >-
+      passwd 1:4.17.4-2ubuntu3 in docker.io/apache/tika:3.4.0.0; fixed in 1:4.17.4-2ubuntu3.2, but 3.4.0.0 is the newest Apache Tika 3 release and its digest, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet; Tika 4.3.0 is a new major version. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The container starts Java with the Tika server as user 35002 and nothing else (entry point of the image, checked 2026-12-17). paperless-tika: no published port, reached only by Paperless; extracts text from uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-107364
     package: libgssapi-krb5-2
     image: docker.io/gotenberg/gotenberg
@@ -9121,6 +9151,26 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-148088
+    package: chromium
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. The description of the CVE names crafted network traffic and a page of Chromium's WebUI; this Chromium gets neither. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-148088
+    package: chromium-common
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      chromium-common 156.0.8078.79-1~deb13u1 (debian 13.7) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 156.0.8078.149-1~deb13u1, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. paperless-gotenberg: no published port, reached only by Paperless on its own internal network without egress; JavaScript off, and Chromium loads nothing but file:///tmp (private and public addresses denied), so a document cannot make it fetch a remote resource. The description of the CVE names crafted network traffic and a page of Chromium's WebUI; this Chromium gets neither. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-16
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-143951
     package: dbus
     image: docker.io/gotenberg/gotenberg
@@ -9521,6 +9571,26 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-150246
+    package: login
+    image: docker.io/library/mariadb
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    severity: HIGH
+    reason: >-
+      login 1:4.13+dfsg1-4ubuntu3.2 in docker.io/library/mariadb:11.8.10-noble; fixed in 1:4.13+dfsg1-4ubuntu3.4, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image (docker-entrypoint.sh, checked 2026-12-17) runs none of these tools, and neither does MariaDB. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-150246
+    package: passwd
+    image: docker.io/library/mariadb
+    digest: sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
+    severity: HIGH
+    reason: >-
+      passwd 1:4.13+dfsg1-4ubuntu3.2 in docker.io/library/mariadb:11.8.10-noble; fixed in 1:4.13+dfsg1-4ubuntu3.4, but 11.8.10 is the newest MariaDB 11.8 release and its newest build, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets a local attacker who controls an argument of usermod or a like tool, run by a privileged process, overwrite the account file. The start script of this image (docker-entrypoint.sh, checked 2026-12-17) runs none of these tools, and neither does MariaDB. mediawiki-db and espocrm-db: no published port, each reached only by its own application, the wiki or the CRM. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-140044
     package: busybox
     image: docker.io/library/nginx
@@ -9551,6 +9621,36 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-38754
+    package: busybox
+    image: docker.io/library/nginx
+    digest: sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
+    severity: HIGH
+    reason: >-
+      busybox 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.11-alpine-slim; fixed in 1.37.0-r33, but 1.31.11-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script /docker-entrypoint.sh, with values the add-on sets; nginx answers requests without a shell. paperless-gate runs only its start script and nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-38754
+    package: busybox-binsh
+    image: docker.io/library/nginx
+    digest: sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
+    severity: HIGH
+    reason: >-
+      busybox-binsh 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.11-alpine-slim; fixed in 1.37.0-r33, but 1.31.11-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script /docker-entrypoint.sh, with values the add-on sets; nginx answers requests without a shell. paperless-gate runs only its start script and nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-38754
+    package: ssl_client
+    image: docker.io/library/nginx
+    digest: sha256:16e1ee2677b0d3bd86f318c5d92e53e77fd84ee60a51313f712b805367059865
+    severity: HIGH
+    reason: >-
+      ssl_client 1.37.0-r31 (alpine 3.24.4) in docker.io/library/nginx:1.31.11-alpine-slim; fixed in 1.37.0-r33, but 1.31.11-alpine-slim is the newest nginx mainline build and its digest, checked 2026-12-17 on linux/amd64 and linux/arm64, does not ship it yet. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script /docker-entrypoint.sh, with values the add-on sets; nginx answers requests without a shell. paperless-gate runs only its start script and nginx. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2025-61726
     package: stdlib
     image: docker.io/library/postgres
@@ -12501,6 +12601,36 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-38754
+    package: busybox
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
+    severity: HIGH
+    reason: >-
+      busybox 1.37.0-r31 in ghcr.io/professionalwiki/mediawiki-mcp-server:0.25.0; fixed in 1.37.0-r33; the newer 0.26.0 of 2026-12-15 is not yet checked for the fix. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script docker-entrypoint.sh before Node.js starts the server, with values the add-on sets. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-38754
+    package: busybox-binsh
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
+    severity: HIGH
+    reason: >-
+      busybox-binsh 1.37.0-r31 in ghcr.io/professionalwiki/mediawiki-mcp-server:0.25.0; fixed in 1.37.0-r33; the newer 0.26.0 of 2026-12-15 is not yet checked for the fix. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script docker-entrypoint.sh before Node.js starts the server, with values the add-on sets. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
+  - id: CVE-2026-38754
+    package: ssl_client
+    image: ghcr.io/professionalwiki/mediawiki-mcp-server
+    digest: sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc
+    severity: HIGH
+    reason: >-
+      ssl_client 1.37.0-r31 in ghcr.io/professionalwiki/mediawiki-mcp-server:0.25.0; fixed in 1.37.0-r33; the newer 0.26.0 of 2026-12-15 is not yet checked for the fix. The flaw is a heap overflow in the word splitting of the BusyBox shell (ash) that a crafted input can use to crash the shell. The shell runs only the image's start script docker-entrypoint.sh before Node.js starts the server, with values the add-on sets. mediawiki-mcp: reached only through the wiki's /mcp proxy after OAuth sign-in; calls only the wiki. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-141683
     package: chromium
     image: docker.io/gotenberg/gotenberg
@@ -13791,6 +13921,16 @@ exceptions:
     added: 2026-12-16
     expires: 2026-12-30
     approved_by: ISB, Fidonis GmbH, 2026-12-16
+  - id: CVE-2026-97050
+    package: stdlib
+    image: docker.io/gotenberg/gotenberg
+    digest: sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    severity: HIGH
+    reason: >-
+      stdlib v1.27.3 (gobinary usr/bin/gotenberg and usr/bin/pdfcpu) in docker.io/gotenberg/gotenberg:8.40.0; fixed in 1.27.5, but 8.40.0 is still the newest Gotenberg 8 release and its digest, checked 2026-12-16 on linux/amd64 and linux/arm64, does not ship it yet; Gotenberg 9 drops the PDF merge route and renames the PDF/A option that Paperless-ngx 3.6.1 uses. The flaw costs processor time and memory when encoding/json decodes crafted input. Gotenberg decodes JSON only from the form fields of a request, which only Paperless sends and fills itself; the documents go to Chromium and LibreOffice, not to this decoder. The worst case is a stalled converter, bounded by its memory limit of 2 GiB. paperless-gotenberg: no published port, reached only by Paperless; converts uploaded documents with JavaScript off. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-17
+    expires: 2026-12-30
+    approved_by: ISB, Fidonis GmbH, 2026-12-17
   - id: CVE-2026-97053
     package: stdlib
     image: docker.io/gotenberg/gotenberg

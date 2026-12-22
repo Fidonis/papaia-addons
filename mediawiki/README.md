@@ -99,7 +99,7 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.13-1.2.1` | primary | `MEDIAWIKI_IMAGE` |
+| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.13-1.2.2` | primary | `MEDIAWIKI_IMAGE` |
 | [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server) | `0.25.0` | primary | `MEDIAWIKI_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10-noble` | sidecar | `MEDIAWIKI_DB_IMAGE` |
 <!-- components:end -->
@@ -110,7 +110,7 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 
 ```bash
 # 1. Clone this add-on into your workspace
-git clone https://github.com/Fidonis/papaia-addon-mediawiki addons/mediawiki
+git clone https://github.com/Fidonis/papaia-addons addons
 
 # 2. Install — seeds .env in the config bundle, registers in deployment.yaml, renders config
 papaia-ctl addon install mediawiki --path=addons/mediawiki
@@ -651,7 +651,7 @@ the add-on's own settings — a logo, a skin default, another bundled extension.
 ## Testing
 
 ```bash
-tests/run.sh            # [--port=18020] [--keep]
+tests/run.sh            # [--port=18020] [--provider-port=18443] [--lang=en] [--keep]
 ```
 
 Starts the wiki and its database from this `docker-compose.yml` under a
@@ -675,7 +675,17 @@ former password is refused, and an unchanged one survives a restart. The
 entrypoint's script refuses a password outside `0-9` and `a-w`, an existing
 account with a password and the admin under another spelling; after a change
 of `MW_SERVICE_LOGIN` the former login is refused, and an empty
-`MW_SERVICE_PASSWORD` leaves no way in. Everything is removed afterwards.
+`MW_SERVICE_PASSWORD` leaves no way in.
+
+Local login then goes off, and `tests/signin_check.py` signs in the way a
+browser does: from the login page, by the automatic redirect, and through the
+MCP server up to a page made with one of its tools. A stand-in for Keycloak
+(`tools/oidc_provider.py`) refuses every callback that
+`integration/infra/keycloak/mediawiki.json` does not name. Everything is
+removed afterwards.
+
+`--lang` sets `MW_LANG`. MediaWiki names its special pages and namespaces in
+that language, so the workflow runs all checks with `en` and with `de`.
 
 The `mediawiki-image` workflow runs it on every change to the add-on, before
 an image is published, against the image it has just built

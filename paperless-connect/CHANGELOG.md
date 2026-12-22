@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-17
+
 ### Added
 - The fields of every answer (`output_schema`) in the catalog entry
   `paperless.documents`.
@@ -23,10 +25,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   nothing changes.
 
 ### Security
-- paperless-mcp-rbac 0.2.2 -> 0.3.0 (index `sha256:8e6d0711…`), which raises
+- paperless-mcp-rbac 0.2.2 -> 0.3.1 (index `sha256:76fddfe7…`), which raises
   fastmcp, python-multipart, opentelemetry-api, joserfc and pydantic-settings to their
   first fixed versions. The add-on `paperless` pins the same reference.
-- Known issue: 0.3.0, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394 (CRITICAL),
+- Known issue: 0.3.1, like 0.2.2, ships python-jose 3.5.0 with CVE-2026-85394 (CRITICAL),
   for which no fixed version exists (Fidonis/paperless-mcp-rbac#38).
 
 ### Upgrade notes

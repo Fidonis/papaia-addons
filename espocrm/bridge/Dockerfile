@@ -4,8 +4,9 @@
 #
 # Python's standard library and one module (espocrm_bridge/relay.py): no
 # package is installed, nothing is fetched at build or start, and the base
-# image's pip is removed. The base image is pinned by tag and by the digest of
-# its image index (the same as the paperless relay's). The image runs as an
+# image's pip and SQLite are removed. The base image is pinned by tag and by
+# the digest of its image index (the same as the paperless relay's). The image
+# runs as an
 # unprivileged user and expects a read-only root file system; only the state
 # directory /var/lib/espocrm-bridge (a volume) is writable.
 #
@@ -21,11 +22,29 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # No pip at run time; the state directory belongs to the relay's user, so a
 # new named volume mounted there takes that owner.
+#
+# No SQLite either: the relay keeps no database, and the library would be
+# scanned as part of the image. The base image holds the libraries of Python in
+# the package .python-rundeps; a package with the same list but without SQLite
+# takes its place, so the package manager removes the library. That needs no
+# network. The build fails if a file of SQLite is left.
 RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
         /usr/local/lib/python3*/site-packages/pip-*.dist-info \
         /usr/local/lib/python3*/ensurepip/_bundled/*.whl \
         /usr/local/bin/pip /usr/local/bin/pip3* \
+        /usr/local/lib/python3*/lib-dynload/_sqlite3.*.so \
+        /usr/local/lib/python3*/sqlite3 \
     && ! python3 -c "import pip" 2>/dev/null \
+    && apk info -R .python-rundeps > /tmp/needed \
+    && sed -n -e '/^so:libsqlite3\./d' -e '/^so:/p' /tmp/needed > /tmp/kept \
+    && grep -q '^so:libssl\.' /tmp/kept \
+    && xargs apk add --no-network --virtual .relay-rundeps < /tmp/kept \
+    && apk del --no-network .python-rundeps \
+    && rm /tmp/needed /tmp/kept \
+    && ! apk info -e sqlite-libs \
+    && [ -z "$(find / -xdev \( -name 'libsqlite3*' -o -name '_sqlite3*' -o -path '*/python3*/sqlite3' \) -print)" ] \
+    && ! python3 -c "import sqlite3" 2>/dev/null \
+    && python3 -c "import hashlib, http.server, json, ssl, uuid" \
     && mkdir -p /var/lib/espocrm-bridge \
     && chown 10001:10001 /var/lib/espocrm-bridge \
     && chmod 0700 /var/lib/espocrm-bridge

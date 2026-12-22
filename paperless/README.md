@@ -65,13 +65,13 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
-| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.0` | primary | `PAPERLESS_MCP_IMAGE` |
+| [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
-| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.0` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
+| [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.1` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
 <!-- components:end -->
 
 ---
@@ -79,15 +79,16 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 ## Installation via papaia-ctl
 
 ```bash
-# 1. Clone this addon into your workspace
-git clone https://github.com/Fidonis/papaia-addon-paperless addons/paperless
+# 1. Clone the add-ons into your workspace
+git clone https://github.com/Fidonis/papaia-addons addons
 
 # 2. Install — seeds .env in the config bundle, registers in deployment.yaml, renders config
 papaia-ctl addon install paperless --path=addons/paperless
 
 # 3. Follow the Keycloak checklist printed by install (see below)
 
-# 4. Edit CHANGE_ME values in <papaia-config>/addons/paperless/.env
+# 4. Edit <papaia-config>/addons/paperless/.env: the CHANGE_ME values, and absolute
+#    paths for the documents (see "Where the documents are stored")
 
 # 5. Start the addon
 papaia-ctl addon start paperless
@@ -117,6 +118,10 @@ Edit `.env` and fill in all `CHANGE_ME` values:
 | `PAPERLESS_SECRET_KEY` | Django secret key (generate ≥ 64 chars randomly) |
 | `PAPERLESS_ADMIN_PASSWORD` | Bootstrap admin password (generate randomly) |
 | `KC_PAPERLESS_CLIENT_SECRET` | Keycloak client secret for the `paperless` OIDC client |
+
+Set `MEDIA_DIRECTORY`, `EXPORT_DIRECTORY` and `CONSUME_DIRECTORY` to absolute paths
+outside this directory as well (see
+[Where the documents are stored](#where-the-documents-are-stored)).
 
 Paperless accepts requests only for the host name of `PAPERLESS_PUBLIC_URL`,
 `localhost` and the names in `PAPERLESS_ALLOWED_HOSTS` (default `paperless`,
@@ -377,7 +382,9 @@ client file nor runs the realm sync. Create by hand in the identity provider wha
 
 `OIDC_ISSUER` of the core is used for the sign-in, and the core clears the add-on's CA
 variables (`local_ca_env`), so Paperless and the MCP server trust the system's
-certificate authorities. Without the realm sync the gate's name list
+certificate authorities. It also clears `OIDC_REQUIRED_ROLES`: the MCP server does not look
+for the module roles in a token, and the gate's name list alone decides who may use the
+tools. Without the realm sync the gate's name list
 (`$PAPAIA_CONFIG_DIR/security/paperless-gate/users.json`) is not written: until you
 maintain it (by hand as under [Paperless behind its gate](#paperless-behind-its-gate),
 or with your own job), the gate refuses every call of the MCP server, and only the browser
@@ -438,6 +445,14 @@ chmod 0644 "$dir/.users.json.new" && mv -f "$dir/.users.json.new" "$dir/users.js
 A listed person still needs permissions in Paperless (groups synced from realm roles,
 see `PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS`); the list only decides who may be named.
 
+**Withdraw access.** After `paperless-user` and `paperless-admin` are withdrawn, the tools
+refuse the person with `role_missing` from the next access token on, at most four minutes
+later with the bundled Keycloak: the MCP server reads the roles in the token
+(`OIDC_REQUIRED_ROLES`). The name list, and with it the archive in Mein Bereich, follows
+with `papaia-ctl realm sync` or the next `start`. Signing in to Paperless in the browser
+does not depend on these roles: to block it, clear *Active* for the user in Paperless
+(*Users & Groups*), which also ends running sessions and refuses the tools at once.
+
 **Service accounts.** A module's service account with the audience `mcp-paperless` (for
 example a Flow job that reads documents) is not admitted by its declaration. Two host
 accounts approve it with the core's `papaia-ctl paperless-gate approve --account=<id>`
@@ -493,6 +508,103 @@ only), and the realm sync then writes
 list and creates the proxy host) and paperless-mcp-rbac 0.2.0 or newer (it sends its gate secret;
 0.1.1 sends none, and the gate refuses every call).
 
+
+---
+
+## Where the documents are stored
+
+Paperless keeps the documents in folders of the host, not in Docker volumes:
+
+| Variable | Default | Content |
+|---|---|---|
+| `MEDIA_DIRECTORY` | `./data/media` | every document: original, archive file and thumbnail |
+| `EXPORT_DIRECTORY` | `./data/export` | what the exporter writes (see [Scheduled export](#scheduled-export)) |
+| `CONSUME_DIRECTORY` | `./data/consume` | files Paperless has yet to take in |
+
+**Set all three to absolute paths outside the add-on's folder, in a new installation
+before the first start.** A good place is `addon-data/paperless` in the workspace, the
+folder that holds the `papaia` checkout (`PAPAIA_WORKSPACE_DIR`, here `/srv/papaia`). In
+`<papaia-config>/addons/paperless/.env`:
+
+```ini
+MEDIA_DIRECTORY=/srv/papaia/addon-data/paperless/media
+EXPORT_DIRECTORY=/srv/papaia/addon-data/paperless/export
+CONSUME_DIRECTORY=/srv/papaia/addon-data/paperless/consume
+```
+
+The defaults lie in the folder of the installed version, and `papaia-ctl addon upgrade`
+switches to the folder of another one. There `data/` is empty: Paperless still lists every
+document, every download answers `404`, and deleting the old folder deletes the documents.
+papaia 1.14.0 and later refuses the upgrade as long as the folders in use lie in the
+add-on's folder. Docker creates folders that do not exist.
+
+Another place works too, such as a separate disk, with two limits. A backup started in the
+manager leaves out folders outside the workspace, because the manager does not see them, and
+names them in its output; `papaia-ctl backup` on the host takes them. Below `PAPAIA_CONFIG_DIR`,
+no backup takes them with the add-on (see
+[Personal data and backup](#personal-data-and-backup)).
+
+### Move the documents out of the add-on's folder
+
+For an installation that runs with the defaults, before its next upgrade. A folder whose
+variable already names a place outside stays where it is. `papaia-ctl addon list --json`
+shows the folder of the installed version (`path`).
+
+1. Stop the add-on and move the three folders, empty ones too. `mv` keeps the owner and
+   the rights of the files, which Paperless needs:
+
+   ```bash
+   CURRENT=/path/to/the/installed/version/paperless
+   STORE=/srv/papaia/addon-data/paperless
+   papaia-ctl addon stop paperless
+   sudo mkdir -p "$STORE"
+   sudo mv "$CURRENT/data/media" "$CURRENT/data/export" "$CURRENT/data/consume" "$STORE/"
+   ```
+
+2. Set the three variables as above and start the add-on again. Open a document that was
+   there before, and check the archive: the second command names each document whose file
+   is missing (`original_missing`) and then ends with an error. `"documents": 0` in its
+   output means no document with a finding, not an empty archive.
+
+   ```bash
+   papaia-ctl addon start paperless
+   papaia-ctl addon run paperless sanity-check
+   ```
+
+3. Make a new backup. One from before the move belongs to the old folder: a restore from it
+   does not bring the documents to the new place.
+
+   ```bash
+   papaia-ctl backup --only=addon:paperless
+   ```
+
+Then upgrade.
+
+### Documents left in the folder of an older version
+
+An upgrade that ran without the move, for example from papaia-addons 1.5.0 to 1.6.0, left
+the older documents in the folder of the older version: Paperless lists them but cannot
+open them, while newer ones work. **Do not delete the older folder**, neither by hand nor
+in the manager, and bring the files back:
+
+1. Move the folders of the installed version as in step 1 above and set the three
+   variables, but do not start the add-on yet.
+2. Copy the older documents to them. `-n` overwrites nothing and `-a` keeps owner and
+   rights; `cp` may print a warning about `-n`. With several older versions, repeat this
+   for each, the newest first.
+
+   ```bash
+   OLDER=/path/to/the/older/version/paperless
+   sudo cp -an "$OLDER/data/media/." "$STORE/media/"
+   ```
+
+3. Go on with steps 2 and 3 above. The check also names files of documents deleted since
+   the upgrade (`orphaned_file`).
+4. Look into `$OLDER/data/consume`: files there were never taken in. Copy them to
+   `$STORE/consume` while the add-on runs. `$OLDER/data/export` can stay behind, the next
+   export is written anew.
+
+Delete the older folder only when no document is missing any more.
 
 ---
 
@@ -1025,6 +1137,23 @@ Not set: `--chromium-deny-list` keeps its default (`^file:(?!//\/tmp/).*`, every
 allow list, which already admits no URL but `file:///tmp/…`. Image and digest are
 unchanged.
 
+**Files from strangers.** Gotenberg 8.40.0, the newest Gotenberg 8 release, contains a
+Chromium and a libxml2 with published vulnerabilities, for which no fixed Gotenberg 8
+exists yet (`security/exceptions.yaml` in this repository lists the ones with a fix
+elsewhere; CVE-2026-6653 in libxml2 has no fix in Debian 13). Paperless converts mails
+and Office documents with them. A crafted file can crash a converter, and code execution
+in its container cannot be ruled out. The limits below keep such code away from the
+database, the secrets and other networks, but not from documents that are converted at
+the same time. Until a fixed image is pinned:
+
+- Set up no mail rules for mailboxes that receive mail from strangers.
+- Upload no mails (`.eml`) and no Office documents from sources you do not trust; ask for
+  a PDF instead. PDF files and images do not go through Gotenberg.
+- If you need no Office documents at all, set `PAPERLESS_TIKA_ENABLED=0` in the add-on's
+  `.env` and restart it. Paperless then refuses Office documents, also the ones that
+  arrive by mail. Mails themselves are still converted, so this setting does not replace
+  the first two points.
+
 **Own internal networks.** Each converter sits alone with Paperless in its own network
 with `internal: true`: `${PAPAIA_PROJECT:-papaia}-paperless-gotenberg-net` and
 `${PAPAIA_PROJECT:-papaia}-paperless-tika-net`. Neither is on `papaia-paperless-net`.
@@ -1139,7 +1268,7 @@ own description of the server.
 | Standard operations | `describe_access`, `check_access` |
 | Header identity | `header_identity: true`: Paperless takes the person from `X-Papaia-Remote-User`, so the core never publishes a port of the entry's service |
 | Output schemas | typed for every operation: the shapes the server builds itself (text, download, deletion, task id, rights) are closed; Paperless' own answers passed through (documents, pages of results, tags, correspondents, document types, metadata, notes) name their fields and stay open for fields a later Paperless adds |
-| Roles | `paperless-user` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server; Paperless' groups and permissions decide the rest |
+| Roles | `paperless-user` (use the archive) and `paperless-admin` (manage it). The realm sync puts every active person holding one of them on the gate's name list, so only they reach Paperless through the MCP server, and the tools look for one of the roles in the person's token; Paperless' groups and permissions decide the rest (see "Withdraw access" in [Paperless behind its gate](#paperless-behind-its-gate)) |
 
 A second entry, `paperless.web` (kind `ui`), puts Paperless' own interface into the
 module switcher: the tile "Dokumente" opens `/` on the archive's address in a new tab,
@@ -1220,7 +1349,8 @@ The documents themselves live in the bind mounts `MEDIA_DIRECTORY`,
 takes every directory an add-on service mounts writable from the host, beside the named
 volumes. A relative path such as the default `./data/media` is resolved against the
 add-on's directory (the `--path` of `addon install`), so the default lands in
-`<add-on directory>/data/…`. Left out are read-only mounts (`bridge/`), anything below
+`<add-on directory>/data/…`, which an upgrade leaves behind (see
+[Where the documents are stored](#where-the-documents-are-stored)). Left out are read-only mounts (`bridge/`), anything below
 `$PAPAIA_CONFIG_DIR` (in the configuration archive), single files, and a directory that
 does not exist when the backup runs. The scheduled export in `EXPORT_DIRECTORY` is a
 second full copy of the archive and makes the backup about twice as large; put it on a
@@ -1237,10 +1367,12 @@ describes its `manifest.json`.
 
 **Upgrade test.** `tools/test_paperless_upgrade_live.py` installs the add-on with
 Paperless-ngx 3.5.1, writes synthetic documents, users, groups and permissions,
-switches to the add-on's default image on the same volumes and checks that files,
-tag tree, search, users, permissions and the gate are unchanged, that the start alone
-rebuilt the search index, and that the sign-in, the MCP server, the event relay and the
-bridge jobs work. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
+switches to the add-on's default image on the same volumes, from the folder of another
+version, and checks that files, tag tree, search, users, permissions and the gate are
+unchanged, that the start alone rebuilt the search index, and that the sign-in, the MCP
+server, the event relay and the bridge jobs work. It runs the commands of
+[Where the documents are stored](#where-the-documents-are-stored), also for an upgrade that
+left the documents behind. `PAPERLESS_UPGRADE_LIVE_BULK=40000` adds that many documents to measure
 the rebuild. It needs Docker and runs only when asked for:
 
 ```bash
@@ -1267,14 +1399,14 @@ token check as its tools (details in the
 | `GET /api/v1/me/data/summary` | per category the number of the person's objects, no content |
 | `GET /api/v1/me/data/export` | the objects as one JSON object (`paperless.me-export/1`), metadata only, built on every call; needs a sign-in at most 300 s old |
 
-The person's objects are the documents, tags, correspondents, document types and
-storage paths the person owns in Paperless, and the notes the person wrote, as far as
+The person's objects are the documents, tags, correspondents, document types, storage
+paths and OCR templates the person owns in Paperless, and the notes the person wrote, as far as
 Paperless lets the person see them. The export holds metadata only, never a file or its
 text: at most 1000 objects per category and 200 notes, 8 MiB and 8 s in all. The summary
 answers within 1.8 s (Mein Bereich waits 2 s) and leaves out a category it cannot count
 in time. Data classes follow the catalog entry: documents and notes
-`professional_secret`, correspondents `partner_contact`, tags, document types and
-storage paths `internal`. There is no erasure here (`erasure: none`): archived documents
+`professional_secret`, correspondents `partner_contact`, tags, document types, storage
+paths and OCR templates `internal`. There is no erasure here (`erasure: none`): archived documents
 are business records kept under the operator's retention rule, and a person cannot have
 them deleted on request. The person's account, notes and settings go with
 `papaia-ctl person erase` (see [Requests of a person](#requests-of-a-person)).
@@ -1317,7 +1449,8 @@ certificate, which stays with the ingest CA of `papaia-audit`.
   Paperless, as its image's unprivileged user, without capabilities, with a read-only
   root file system and process and memory limits; Gotenberg's start flags keep
   Chromium and LibreOffice from loading anything but their own files and switch off
-  webhook and `downloadFrom` (see [Document converters](#document-converters)).
+  webhook and `downloadFrom`. Gotenberg has open vulnerabilities, so keep mails and
+  Office documents from strangers out (see [Document converters](#document-converters)).
 - **No way around the gate:** Paperless listens on its container's loopback and
   publishes no port; `paperless-gate` passes a request only with the proxy's or the
   MCP server's own secret, and a person only by a name on the realm's list (see

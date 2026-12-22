@@ -1,5 +1,5 @@
 name: paperless-connect
-version: 2.2.2
+version: 2.3.0
 addon_repo: papaia-addon-paperless-connect
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -28,7 +28,7 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPERLESS_MCP_IMAGE
-    version: "0.3.0"
+    version: "0.3.1"
     source: https://github.com/Fidonis/paperless-mcp-rbac
 
 networks:

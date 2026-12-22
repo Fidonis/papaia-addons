@@ -5,7 +5,18 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [1.2.2] - 2026-12-16
+## [1.2.2] - 2026-12-17
+
+### Fixed
+- Signing in works with a wiki in another language than English. With `MW_LANG=de` the wiki
+  named its callback `index.php/Spezial:PluggableAuthLogin`, which Keycloak refused with
+  "Invalid parameter: redirect_uri". The wiki now sends the English address the client names,
+  in every language; all other special pages keep their names. Signing in through the MCP
+  server was affected as well (#194).
+
+### Changed
+- The access checks also run with a German wiki, and a new check signs in with and without the
+  automatic redirect and through the MCP server.
 
 ### Security
 - The wiki image raises `passwd` and `login.defs` to 1:4.17.5-0+deb13u1 (CVE-2026-150246,
@@ -14,11 +25,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
   commits of the extensions and every other Debian package stay as in 1.2.1. The extensions
   name their PHP libraries by range, so the build takes two newer ones: `firebase/php-jwt`
   7.3.1 (7.3.0 before) and `composer/installers` 2.4.0 (2.3.0 before).
+- MariaDB 11.8.10 on the rebuilt image, now named `11.8.10-noble` (index `sha256:2b25eed0…`),
+  which carries the fixed glibc (CVE-2026-136270, HIGH). The server version and the database
+  volume are unchanged.
 
 ### Upgrade notes
 - Needs papaia 1.14.0: an earlier core lists the wiki image 1.43.13-1.2.1 in its suite bill of
   materials and refuses another tag of a listed repository, so a host on it stays on 1.2.1.
 - Configuration, ports, networks, the user and the database volume are unchanged.
+- The client `mediawiki` in Keycloak needs no change. Addresses with `Spezial:` that were added
+  to it because of #194 can stay or go, as long as the English ones are there.
 
 ## [1.2.1] - 2026-12-12
 

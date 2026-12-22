@@ -10,6 +10,143 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-17
+
+The CRM joins the catalog: the new add-on `espocrm` runs EspoCRM with the
+rights of the calling person. `paperless` gets module roles, a tile, its
+part of Mein Bereich and typed answers, and delivers its audit rows to the
+core. The changed add-ons need papaia 1.14.0, whose suite bill of materials
+lists their images; a host on papaia 1.13.0 keeps papaia-addons 1.6.0. Add-on
+versions: `espocrm` 0.1.1 (new), `paperless` 3.2.0, `paperless-connect` 2.3.0,
+`mediawiki` 1.2.2, `qdrant` 3.0.2, `qdrant-connect` 3.0.2, `qdrant-ingest`
+2.1.4; `n8n` 1.0.0 is unchanged.
+
+### Added
+- **New add-on `espocrm` 0.1.1:** EspoCRM 10.0.13 with sign-in through the
+  platform's Keycloak and the roles `espocrm-user` and `espocrm-admin`.
+  - Its tool server espocrm-mcp-rbac 0.1.1 acts in EspoCRM as the calling
+    person; what EspoCRM hides from a person, the tools hide as well.
+  - A tile in the module switcher, the open CRM tasks and the person's data in
+    Mein Bereich, system mail through the platform's relay, and signed events
+    for papaia Flow.
+  - Two own images, `ghcr.io/fidonis/papaia-espocrm:10.0.13-0.1.1` and
+    `ghcr.io/fidonis/papaia-espocrm-bridge:0.1.1` (linux/amd64 and
+    linux/arm64), signed with the release key and with a CycloneDX SBOM per
+    platform as a signed attestation. The EspoCRM image is a modified version
+    under the AGPL; the CRM offers its source to everyone signed in.
+  - An operator script imports an existing EspoCRM instance.
+  - Known limits: the tools refuse people with the role `espocrm-admin`, and
+    their CRM tasks are probably missing in Mein Bereich for the same reason. A
+    session has no fixed end; a changed role counts from the next sign-in on
+    (#193).
+- **`paperless` 3.2.0:**
+  - The module roles `paperless-user` and `paperless-admin`, a tile for their
+    holders, and the rights and data of a person in Mein Bereich. The tools look
+    for one of the roles in the person's token.
+  - Audit rows of the MCP server in the core's audit store.
+  - Approved service accounts of other modules pass the gate, read only.
+  - A new installation gets its sign-in client from the core.
+- **`paperless` 3.2.0 and `paperless-connect` 2.3.0:** typed answers of every
+  operation, the operations `add_tags`, `remove_tags` and
+  `list_custom_fields`, and more filters in `search_documents`.
+
+### Changed
+- `paperless` 3.2.0: document events need no settings of their own; the core
+  writes them while papaia Flow is installed. The relay runs
+  `ghcr.io/fidonis/papaia-paperless-bridge:0.2.1` (index `sha256:e19a9fab…`)
+  and the Compose profile `events` is gone.
+- `paperless` 3.2.0 and `paperless-connect` 2.3.0: `delete_document` refuses
+  while the retention date of a document lies ahead.
+- **`paperless` 3.2.0 runs Paperless-ngx 3.6.1** (before: 3.5.1). Its new OCR
+  templates belong to a person like a tag does: `transfer-ownership` hands them
+  over, and `person-erase` refuses while the person owns one.
+- The CI tool set uses papaia-kit 0.4.0, and every scan loads the current
+  vulnerability database instead of the first one of the day.
+
+### Fixed
+- `paperless` 3.2.0: the proxy reference sets the gate headers with
+  `proxy_set_header`; headers-more crashed the proxy's workers next to the
+  core's start gate. `PAPERLESS_HTTP_PROTOCOL` is `https` by default.
+- `mediawiki` 1.2.2: signing in works with a wiki in another language than
+  English, in the browser and through the MCP server. With `MW_LANG=de`
+  Keycloak refused the wiki's callback address (#194).
+
+### Security
+- paperless-mcp-rbac 0.2.2 -> 0.3.1 (`sha256:76fddfe7…`) in `paperless` and
+  `paperless-connect` raises fastmcp, python-multipart, opentelemetry-api,
+  joserfc and pydantic-settings to their first fixed versions.
+- **CVE-2026-150246 (HIGH) in Debian's `passwd` and `login.defs`:** the own
+  images take the fixed version 1:4.17.5-0+deb13u1. `mediawiki` runs the new
+  image `ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.2`, `qdrant` and
+  `qdrant-connect` run qdrant-mcp-rbac 0.5.3 (`sha256:c98a5188…`), and
+  `qdrant-ingest` runs qdrant-ingest 0.3.4 (`sha256:22d630c2…`), whose rclone
+  1.76.1 is also built with fixed Go libraries. Google Drive was not tested with
+  this rclone.
+- **CVE-2026-145924 (CRITICAL) and 14 HIGH findings in Debian's `linux-libc-dev`:**
+  the EspoCRM image and the wiki image take the fixed kernel headers 6.12.122-1.
+- **CVE-2026-119586 (HIGH) in SQLite:** the relay images of `paperless` 0.2.1 and
+  `espocrm` 0.1.1 no longer contain SQLite, which neither relay uses.
+- **Newest builds of six third-party images:** Paperless-ngx 3.6.1, nginx
+  1.31.11-alpine-slim, Valkey 9.2.2-alpine and the rebuilt PostgreSQL 18.7
+  (now named `18.7-trixie`) in `paperless`, Qdrant v1.20.4 in `qdrant`, and the
+  rebuilt MariaDB 11.8.10 (now named `11.8.10-noble`) in `mediawiki` and
+  `espocrm`. They remove 237 findings with a fix, 210 of them and 10 CRITICAL
+  ones through Paperless-ngx 3.6.1.
+- **Scan exceptions reviewed against a fresh scan of 2026-12-16.** 980
+  entries of unchanged pins are renewed, 278 move to the new builds and 30
+  cover findings published since, all until 2026-12-30. Every CRITICAL entry states whether its finding affects
+  this catalog; none does. The security officer countersigned every entry.
+- **Known issue: document converters of `paperless`.** Gotenberg 8.40.0
+  contains a Chromium and a libxml2 with published vulnerabilities (among them
+  CVE-2026-6653, CRITICAL), and no fixed Gotenberg 8 exists yet. 1.6.0 has the
+  same image. Keep mails and Office documents from strangers out of the archive
+  until a fixed image is pinned; `paperless/README.md`, section Document
+  converters, says how. The wiki image of `mediawiki` contains the same
+  libxml2; only people who are signed in can upload files there.
+- Three Chromium findings the scanner no longer reports in Gotenberg 8.40.0
+  lose their six scan exceptions.
+- **Scan exceptions for the Gotenberg findings of 2026-12-15.** A newer
+  vulnerability database finds 85 more HIGH findings with a fix (43 CVEs) in
+  Gotenberg 8.40.0: Chromium 156.0.8078.129 and 156.0.8078.149 and the
+  GStreamer base plugins. The tag is not rebuilt with the fixes and 8.40.0 is
+  still the newest Gotenberg 8 release. 85 new entries cover these findings
+  until 2026-12-29; the security officer countersigned every one of them.
+- **Scan exceptions for two later findings.** CVE-2026-148088 (HIGH) in
+  `chromium` and `chromium-common` 156.0.8078.79 of Gotenberg 8.40.0 (fixed in
+  156.0.8078.149), and CVE-2026-97050 (HIGH) in the Go standard library
+  1.27.3 of Gotenberg 8.40.0 and Apache Tika 3.4.0.0 (fixed in 1.27.5); no
+  build of either image in its major version has the fixes yet. Four entries
+  cover them until 2026-12-30; the security officer countersigned all four.
+- **Known issue: python-jose in paperless-mcp-rbac.** 0.3.1, like 0.2.2, ships
+  python-jose 3.5.0 with CVE-2026-85394 (CRITICAL), for which no fixed
+  version exists (Fidonis/paperless-mcp-rbac#38).
+
+### Upgrade notes
+- **Upgrade the core to papaia 1.14.0 before these add-ons.** With a checkout
+  that already stands on this release, go back with `git checkout v1.6.0`
+  until the core is upgraded.
+- **`paperless`: move the documents out of the add-on's folder before the
+  upgrade.** By default they lie in `data/` of the installed version, and the
+  upgrade switches to the folder of the new one, where every download answers
+  `404`. papaia 1.14.0 refuses the upgrade until then. Documents missing since
+  an earlier upgrade, for example from 1.5.0 to 1.6.0, still lie in the older
+  version's folder: do not delete it. The README has both ways (Where the
+  documents are stored).
+- `paperless`: a Keycloak client `paperless` made from the file of an earlier
+  release has the redirect URI `*`. The core removes it, and nobody can sign in
+  in the browser until the exact address is set (README, Register Keycloak
+  clients).
+- `paperless`: the first start rebuilds the search index by itself (42 seconds
+  for 40 000 documents in a test). Back up first; there is no way back to
+  Paperless-ngx 3.5.1 without the backup.
+- `paperless`: people who use the archive through the chat, the workplace or
+  Mein Bereich need one of the two module roles. Run
+  `papaia-ctl realm sync` after assigning a role and after withdrawing one; the
+  tools themselves refuse a person whose role was withdrawn from the next access
+  token on. The add-on's changelog lists
+  every step, also for the sign-in client, the events and an own proxy file.
+- `espocrm`: a new installation follows the add-on's README.
+
 ## [1.6.0] - 2026-12-12
 
 `paperless` joins the lifecycle of the platform: health checks, bridge jobs,
@@ -126,12 +263,6 @@ papaia-addons 1.5.0. Add-on versions: `mediawiki` 1.2.1, `paperless` 3.1.0,
   8.40.0 is the newest Gotenberg 8 release, and Paperless-ngx 3.6.0 still
   ships the affected version. 38 new entries cover these findings until
   2026-12-26; the security officer countersigned every one of them.
-- **Scan exceptions for the Gotenberg findings of 2026-12-15.** A newer
-  vulnerability database finds 85 more HIGH findings with a fix (43 CVEs) in
-  Gotenberg 8.40.0: Chromium 156.0.8078.129 and 156.0.8078.149 and the
-  GStreamer base plugins. The tag is not rebuilt with the fixes and 8.40.0 is
-  still the newest Gotenberg 8 release. 85 new entries cover these findings
-  until 2026-12-29; the security officer countersigned every one of them.
 - **Known issue: python-jose in paperless-mcp-rbac.** paperless-mcp-rbac 0.2.2
   in `paperless` and `paperless-connect` ships python-jose 3.5.0, as 0.2.1
   did, with CVE-2026-85394 (CRITICAL). Trivy names no fixed version, so the

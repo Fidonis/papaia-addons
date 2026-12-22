@@ -7,12 +7,15 @@ groups, object permissions, the results of fixed full-text searches and the docu
 user sees. `parse_snapshot` checks one strictly (it comes out of a container), `compare`
 names every difference by kind, id or user name and field, never by content, and `counts`
 gives the numbers for the protocol. `text_pdf` and `multipart` build the synthetic uploads.
+`readme_commands` takes the shell commands of a README section, so that the test runs what
+operators are told to run.
 """
 
 from __future__ import annotations
 
 import re
 import secrets
+import textwrap
 import zlib
 from typing import Any
 
@@ -322,3 +325,11 @@ def multipart(fields: dict[str, str], filename: str, data: bytes) -> tuple[bytes
             ).encode("ascii")
     out += data + f"\r\n--{boundary}--\r\n".encode("ascii")
     return bytes(out), f"multipart/form-data; boundary={boundary}"
+
+
+def readme_commands(readme: str, heading: str) -> list[str]:
+    """The shell blocks below one third-level heading, in order, without list indentation."""
+    section = re.split(r"^#{2,3} ", readme.split(f"\n### {heading}\n", 1)[1], maxsplit=1,
+                       flags=re.MULTILINE)[0]
+    return [textwrap.dedent(block) for block in
+            re.findall(r"^ *```bash\n(.*?)^ *```$", section, flags=re.MULTILINE | re.DOTALL)]

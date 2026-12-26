@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Forward a port of this container's loopback address to another host.
 
     forward_loopback.py <port> <target IPv4 address>
@@ -27,7 +26,7 @@ async def main(port: int, target: str) -> None:
     async def serve(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             upstream = await asyncio.wait_for(asyncio.open_connection(target, port), 10)
-        except (OSError, asyncio.TimeoutError) as exc:
+        except (TimeoutError, OSError) as exc:
             print(f"papaia-mediawiki: {target}:{port}: {exc!r}", file=sys.stderr, flush=True)
             writer.close()
             return

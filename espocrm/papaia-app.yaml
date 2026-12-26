@@ -1403,17 +1403,23 @@ knowledge:
         e-mails with them. The place where "what is going on with customer X"
         is answered.
       topics:
-        - {id: crm.accounts, label: "Customers & accounts", synonyms: [clients, companies, Kunden]}
-        - {id: crm.sales, label: "Opportunities & sales pipeline", synonyms: [deals, offers]}
-        - {id: crm.activities, label: "Customer activities", synonyms: [calls, meetings, contact history]}
+        - {id: crm.accounts, label: "Customers & accounts", synonyms: [clients, companies, Kunden, Ansprechpartner, Interessenten, Kontakte]}
+        - {id: crm.sales, label: "Opportunities & sales pipeline", synonyms: [deals, offers, Angebote, Vertrieb, Verkaufschancen, Pipeline]}
+        - {id: crm.activities, label: "Customer activities", synonyms: [calls, meetings, contact history, Telefonate, Anrufe, Besprechungen, Kontakthistorie]}
+        - {id: crm.cases, label: "Cases & complaints", synonyms: [support cases, Reklamationen, Beschwerden, Supportfälle]}
       not_covered:
         - {what: "invoices or signed contracts as documents"}
         - {what: "process documentation or how-tos"}
+        - {what: "Rechnungen oder unterschriebene Verträge als Dokument"}
+        - {what: "Anleitungen und Arbeitsanweisungen"}
       example_queries:
         - "what is the status with customer X"
         - "which opportunities with X are open"
-        - "when did we last talk to X"
+        - "Welche Verkaufschancen gibt es bei Kunde X"
+        - "Wer hat zuletzt mit Kunde X gesprochen"
+        - "Gibt es offene Anfragen von Kunde X"
       counter_examples:
         - "show me the signed contract with X"
+        - "Unterschriebenen Vertrag öffnen"
       required_roles: [espocrm-user, espocrm-admin]
       source_of_truth_for: [crm.accounts, crm.sales]

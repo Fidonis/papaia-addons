@@ -7,6 +7,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- The knowledge-map entry `espocrm.crm` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
+
 ## [0.1.1] - 2026-12-17
 
 The first version in a release of this repository; 0.1.0 exists as an image only.

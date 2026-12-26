@@ -16,6 +16,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   or a service account is approved by the requester alone, audited as `selbstfreigabe`.
   The review of an export and the release of documents are a rule for the organisation,
   which neither the add-on nor the core checks.
+- The knowledge-map entry `paperless.docs` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
 
 ## [3.2.0] - 2026-12-17
 

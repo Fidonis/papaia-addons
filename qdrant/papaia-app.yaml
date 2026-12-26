@@ -504,12 +504,17 @@ knowledge:
         Good for "where is this written down" questions across documents;
         collection access follows the caller's roles.
       topics:
-        - {id: docs.search, label: "Document search", synonyms: [full-text, semantic search]}
+        - {id: docs.search, label: "Document search", synonyms: [full-text, semantic search, Volltextsuche, durchsuchen, Textstellen, "wo steht", "in welchem Dokument"]}
       not_covered:
         - {what: "live records such as customers, tickets or invoices"}
+        - {what: "Kunden, Tickets oder Rechnungen als Datensatz"}
       example_queries:
         - "find documents about the onboarding process"
         - "which document mentions the maintenance interval"
+        - "In welchem Handbuch steht etwas zur Kalibrierung"
+        - "Finde alle Texte, in denen von Lieferbedingungen die Rede ist"
+        - "Wo steht in unseren Unterlagen etwas zur Arbeitssicherheit"
       counter_examples:
         - "create a new customer record"
+        - "Lege einen neuen Kunden an"
       required_roles: []

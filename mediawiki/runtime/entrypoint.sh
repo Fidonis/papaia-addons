@@ -73,6 +73,33 @@ if [[ -n "${MW_OIDC_CA_FILE:-}" ]]; then
     fi
 fi
 
+# ── 1a. Local identity provider below .localhost ─────────────────────────
+# libcurl (the sign-in's calls to the provider) resolves every name below
+# .localhost to 127.0.0.1 and ignores /etc/hosts. On a local installation the
+# core maps the provider's host to the Docker host (extra_hosts), where the
+# proxy's https port is published: the port in the issuer's address, 443 when
+# it names none. Forward that port of 127.0.0.1 there, so these calls reach
+# it. Other installations skip this.
+oidc_host="${OIDC_ISSUER#https://}"
+oidc_host="${oidc_host%%/*}"
+oidc_port=443
+if [[ "$oidc_host" =~ ^(.+):([0-9]{1,5})$ ]]; then
+    oidc_host="${BASH_REMATCH[1]}"
+    oidc_port="${BASH_REMATCH[2]}"
+fi
+if [[ "$oidc_host" == *.localhost ]]; then
+    proxy_ip="$(awk -v h="$oidc_host" '$1 ~ /^[0-9.]+$/ && $1 !~ /^127\./ { for (i = 2; i <= NF; i++) if ($i == h) { print $1; exit } }' /etc/hosts)"
+    if [[ -z "$proxy_ip" ]]; then
+        log "WARNING: $oidc_host has no IPv4 entry in /etc/hosts; signing in will fail"
+    elif [[ "$oidc_port" == 80 || "$oidc_port" == 443 ]]; then
+        # Apache serves the wiki on these ports of every address.
+        log "WARNING: the port $oidc_port of $oidc_host is the wiki's own in this container; signing in will fail. Give the proxy another https port (INGRESS_HTTPS_EXT_PORT)"
+    else
+        python3 "$RUNTIME_DIR/forward_loopback.py" "$oidc_port" "$proxy_ip" &
+        log "local identity provider: 127.0.0.1:$oidc_port forwarded to the proxy"
+    fi
+fi
+
 # ── 1b. TLS for the published port ────────────────────────────────────────
 # MCP clients refuse a plain-http MCP server, and LibreChat reaches the wiki
 # under the same URL as the browser. The published port therefore speaks

@@ -142,15 +142,21 @@ papaia-ctl addon chat allow paperless-connect
 
 The command first shows what the chat would reach: the catalog entry
 `paperless.documents`, the audience `mcp-paperless`, every tool with its effect and data
-class, the data class cap `professional_secret`, and that a second host account must
-approve. It then asks you to confirm the audience that was shown. Without a terminal, name
-it yourself: `papaia-ctl addon chat allow paperless-connect --approve=mcp-paperless`.
-`-y` is refused. Because tools of this add-on write and delete, the opt-in now waits.
+class, the data class cap `professional_secret`, and, while four eyes are in effect, that
+a second host account must approve. It then asks you to confirm the audience that was
+shown. Without a terminal, name it yourself:
+`papaia-ctl addon chat allow paperless-connect --approve=mcp-paperless`. `-y` is refused.
 
-**2. Approval.** A second host account (another login on the host) runs the same command.
-The account that asked is refused. Only then does the opt-in take effect. The four-eyes
-rule (`approvals.four_eyes`, always on in the profile `kritis`) adds nothing here, because
-this add-on always needs the second account.
+**2. Approval.** The four-eyes setting of the installation (`approvals.four_eyes`)
+decides who approves. This needs papaia 1.14.0 or later; an older core always asks for
+the second host account for this add-on.
+
+- `off` (the default): the opt-in takes effect at once. Because tools of this add-on write
+  and delete, its audit row carries `selbstfreigabe: true`. If the setting is switched on
+  later, the opt-in waits for a second host account again.
+- `on`, and always in the profile `kritis`: the opt-in now waits. A second host account
+  (another login on the host) runs the same command; the account that asked is refused.
+  Only then does the opt-in take effect.
 
 **3. Check and apply.** `papaia-ctl addon chat list` shows the opt-in with its state
 (`waiting for approval`, `allowed`, or `allowed, not served` with the reason). Then run

@@ -8,9 +8,9 @@
 # provider, plus a Mailpit mail catcher as the wiki's relay, seeds three users
 # and runs tier_check.py and service_check.py against it. Then local login
 # goes off, tools/oidc_provider.py stands in for Keycloak on --provider-port,
-# and signin_check.py signs in with and without the automatic redirect and
-# through the MCP server. Everything is removed afterwards, volumes included,
-# unless --keep is given.
+# and signin_check.py signs in with and without the automatic redirect,
+# through the MCP server, and with a provider named below .localhost.
+# Everything is removed afterwards, volumes included, unless --keep is given.
 #
 #   tests/run.sh [--port=18020] [--provider-port=18443] [--lang=en] [--keep]
 #
@@ -76,8 +76,9 @@ MEDIAWIKI_MCP_SIGNING_KEY=$(openssl rand -hex 32)
 MEDIAWIKI_MCP_ALLOWED_REDIRECTS=http://localhost:3080/api/mcp/MediaWiki/oauth/callback
 EOF
 
+files=(-f "$addon_dir/docker-compose.yml")
 compose() {
-    docker compose -p "$project" --env-file "$work/.env" -f "$addon_dir/docker-compose.yml" "$@"
+    docker compose -p "$project" --env-file "$work/.env" "${files[@]}" "$@"
 }
 
 provider=
@@ -188,31 +189,47 @@ python3 "$addon_dir/tests/service_check.py" --base "https://127.0.0.1:$port" \
 # The stand-in provider runs on this machine; the containers reach it as
 # host.docker.internal, like the bundled Keycloak of a local installation.
 echo "signing in through an identity provider"
-provider_host=host.docker.internal
 provider_secret="$(openssl rand -hex 24)"
-mkdir -p "$work/provider"
-python3 "$addon_dir/../tools/oidc_provider.py" --host "$provider_host" --port "$provider_port" \
-    --folder "$work/provider" --client-file "$addon_dir/integration/infra/keycloak/mediawiki.json" \
-    --secret "$provider_secret" --root-url "https://127.0.0.1:$port" --user uwe --groups management &
-provider=$!
-for _ in $(seq 1 60); do
-    [[ -e "$work/provider/ready" ]] && break
-    sleep 0.5
-done
-[[ -e "$work/provider/ready" ]] || { echo "FAIL  the stand-in identity provider did not start"; exit 1; }
-cp "$work/provider/ca.crt" "$work/config/certs/local-ca.crt"
-setting OIDC_ISSUER "https://$provider_host:$provider_port/realms/papaia"
+start_provider() {  # <host name> <user>
+    provider_host="$1"
+    provider_user="$2"
+    [[ -z "$provider" ]] || { kill "$provider" 2>/dev/null || true; wait "$provider" 2>/dev/null || true; }
+    rm -rf "$work/provider"
+    mkdir -p "$work/provider"
+    python3 "$addon_dir/../tools/oidc_provider.py" --host "$provider_host" --port "$provider_port" \
+        --folder "$work/provider" --client-file "$addon_dir/integration/infra/keycloak/mediawiki.json" \
+        --secret "$provider_secret" --root-url "https://127.0.0.1:$port" --user "$provider_user" --groups management &
+    provider=$!
+    for _ in $(seq 1 60); do
+        [[ -e "$work/provider/ready" ]] && break
+        sleep 0.5
+    done
+    [[ -e "$work/provider/ready" ]] || { echo "FAIL  the stand-in identity provider did not start"; exit 1; }
+    cp "$work/provider/ca.crt" "$work/config/certs/local-ca.crt"
+    setting OIDC_ISSUER "https://$provider_host:$provider_port/realms/papaia"
+}
+start_provider host.docker.internal uwe
 setting KC_MEDIAWIKI_CLIENT_SECRET "$provider_secret"
 setting MW_ENABLE_LOCAL_LOGIN false
 
 failed=false
 signin_check() {
     python3 "$addon_dir/tests/signin_check.py" --base "https://127.0.0.1:$port" \
-        --provider-host "$provider_host" --user uwe --groups management --lang "$lang" "$@" || failed=true
+        --provider-host "$provider_host" --user "$provider_user" --groups management --lang "$lang" "$@" || failed=true
 }
 compose up -d --wait mediawiki
 signin_check --mode=button
 setting MW_AUTO_LOGIN true
 compose up -d --wait mediawiki mediawiki-mcp
 signin_check --mode=auto --mcp
+
+# A local installation names the provider below .localhost and maps the name to
+# the Docker host, as papaia-ctl does; libcurl does not read that mapping.
+echo "signing in through a provider below .localhost"
+# A person of its own: the wiki tells accounts apart by issuer as well.
+start_provider auth.papaia.localhost vera
+printf 'services:\n  mediawiki:\n    extra_hosts: ["%s:host-gateway"]\n' "$provider_host" > "$work/local.yml"
+files+=(-f "$work/local.yml")
+compose up -d --wait --force-recreate mediawiki
+signin_check --mode=auto
 [[ "$failed" == false ]]

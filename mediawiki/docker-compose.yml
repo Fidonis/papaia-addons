@@ -170,7 +170,7 @@ services:
   #  entrypoint to the shared credentials volume.
   # ═══════════════════════════════════════════════════════════════════════════
   mediawiki-mcp:
-    image: ${MEDIAWIKI_MCP_IMAGE:-ghcr.io/professionalwiki/mediawiki-mcp-server:0.25.0@sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc}
+    image: ${MEDIAWIKI_MCP_IMAGE:-ghcr.io/professionalwiki/mediawiki-mcp-server:0.26.0@sha256:38ea87b081e46cef58ab12bd61f6778073f760a8212091bce0fd7b7485fa5561}
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/papaia/mcp-start.sh"]
     environment:

@@ -115,8 +115,9 @@ result = {
     **snapshot(),
 }
 
-if "optin" in sys.argv[5:]:
-    # The operator's opt-in, step by step, as two host accounts would run it.
+mode = sys.argv[5] if len(sys.argv) > 5 else ""
+if mode in ("optin", "optin-off"):
+    # The operator's opt-in, step by step, under the four-eyes setting of the mode.
     from lib import pairing_approval, realm_sync
 
     def as_person(login, *args):
@@ -128,11 +129,27 @@ if "optin" in sys.argv[5:]:
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
                 ] if path.is_file() else []
         return [{k: r.get(k) for k in ("operation", "result", "error_code", "sub",
-                                         "object_ref", "data_class", "correlation_id")}
+                                         "object_ref", "data_class", "correlation_id",
+                                         "detail")}
                 for r in rows if (r.get("operation") or "").startswith("chat_relay.")]
 
     steps = {}
     steps["running"] = run("addon-state", "--name", name, "--state", "running")[0]
+    steps["four_eyes"] = run("settings-set", "--key", "approvals.four_eyes",
+                             "--value", "off" if mode == "optin-off" else "on")[0]
+
+if mode == "optin-off":
+    # approvals.four_eyes off: the host account that asks allows the opt-in alone.
+    steps["show"] = as_person("anna", "addon-chat-show", "--name", name)
+    steps["allow"] = as_person("anna", "addon-chat-allow", "--name", name,
+                               "--approve=mcp-paperless")
+    steps["allowed"] = snapshot()
+    steps["list"] = as_person("anna", "addon-chat-list", "--json")
+    steps["audit"] = chat_rows()
+    result["optin"] = steps
+
+if mode == "optin":
+    # approvals.four_eyes on: a second host account approves, the first is refused.
     steps["show"] = as_person("anna", "addon-chat-show", "--name", name)
     steps["allow_wrong_audience"] = as_person(
         "anna", "addon-chat-allow", "--name", name, "--approve=mcp-wiki")
@@ -158,11 +175,13 @@ def core_tools() -> Path:
     return Path(CORE).resolve() / "tools"
 
 
-def install_on_core(test: type[unittest.TestCase], addon: Path, *, opt_in: bool = False) -> dict:
+def install_on_core(test: type[unittest.TestCase], addon: Path, *, opt_in: bool = False,
+                    four_eyes: bool = True) -> dict:
     """Install the add-on in `addon` under its directory name on a temporary copy of the
     core checkout and return what the core rendered. With `opt_in`, the result also holds
-    `optin`: the operator's chat opt-in run step by step (allow, approval by a second host
-    account, revoke) and what the core rendered after each step. Skips the class when the
+    `optin`: the operator's chat opt-in run step by step and what the core rendered after
+    each step. With `four_eyes` (approvals.four_eyes on): allow, approval by a second host
+    account, revoke; without: allow by one host account alone. Skips the class when the
     checkout does not generate chat entries."""
     tools = core_tools()
     if not (tools / "lib" / "chat_servers.py").is_file():
@@ -174,7 +193,8 @@ def install_on_core(test: type[unittest.TestCase], addon: Path, *, opt_in: bool 
     test.addClassCleanup(shutil.rmtree, work, True)
     proc = subprocess.run(
         ["uv", "run", "--locked", "--extra", "dev", "python", "-c", DRIVER,
-         str(work), str(addon), str(tools), addon.name, *(["optin"] if opt_in else [])],
+         str(work), str(addon), str(tools), addon.name,
+         *([("optin" if four_eyes else "optin-off")] if opt_in else [])],
         cwd=tools, capture_output=True, text=True, timeout=600, check=False,
     )
     if proc.returncode != 0:

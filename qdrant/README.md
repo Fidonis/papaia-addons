@@ -262,8 +262,11 @@ papaia-ctl pairing approve --client papaia-work --audience mcp-qdrant --effects 
 ```
 
 The suite never offers the writing and deleting tools. They need the effects `w`
-and `d`, approved with the same command (`--effects rwd`); such a pairing waits
-until a second host account confirms it.
+and `d`, approved with the same command (`--effects rwd`). While
+`approvals.four_eyes` is on (always in the profile `kritis`) such a pairing waits until a
+second host account confirms it; while it is off (the default) the requester confirms it,
+audited as `selbstfreigabe`. Approving alone needs papaia 1.14.0 or later; an older core
+always asks for the second host account.
 
 | Volume | Backup |
 |---|---|

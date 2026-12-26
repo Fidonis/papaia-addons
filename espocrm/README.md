@@ -43,7 +43,7 @@ never attached; the chat reaches the tool server through the core's chat relay.
 | [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.13-0.1.1` | primary | `ESPOCRM_IMAGE` |
 | [espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac) | `0.1.1` | primary | `ESPOCRM_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10-noble` | sidecar | `ESPOCRM_DB_IMAGE` |
-| [espocrm-bridge](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge) | `0.1.1` | sidecar | `ESPOCRM_BRIDGE_IMAGE` |
+| [espocrm-bridge](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge) | `0.1.2` | sidecar | `ESPOCRM_BRIDGE_IMAGE` |
 <!-- components:end -->
 
 ## Installation via papaia-ctl

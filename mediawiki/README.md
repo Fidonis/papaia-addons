@@ -639,6 +639,41 @@ empty value allows no papaia-work callback.
 papaia-work's backend must reach `<MW_SERVER>/mcp` and trust its certificate,
 like LibreChat (see [LibreChat](#librechat)).
 
+### Fill the wiki through interviews
+
+The add-on brings a template for the workplace, *Record knowledge* (German:
+*Wissen festhalten*). It asks a person about a topic, one question at a time,
+and writes a wiki page from the answers. The page is saved under the person's
+own name, and only after they confirm the call. Where a system would fill a gap
+better than an interview, such as a CRM or a document archive, the template
+says so.
+
+The template arrives with `papaia-ctl addon install` or `addon upgrade` and
+needs papaia 1.16.0 and papaia-work 0.6.0; older versions ignore it. An
+administrator of the workplace sets it up once:
+
+1. Add the wiki's MCP server and sign in. Approve the reading tools, among
+   them `search-page`, `get-page` and `get-category-members`, and the writing
+   tools `create-page` and `update-page`.
+2. In the server's settings, set *The server's instructions* to *replace with
+   own text* and paste `integration/work/search-hints.en.md` (German:
+   `search-hints.de.md`). The wiki's search finds exact words only; without the
+   hints, a question in other words finds nothing.
+3. Open the new template, choose the wiki as its tool, add the knowledge search
+   if there is one, save and enable it.
+
+Every person connects the server to their wiki account once before their first
+interview. The template cannot name the wiki's server itself: it may only name
+servers of the platform catalogue, and the wiki has no entry there. For the
+same reason, choose the wiki again after taking a new version of the template.
+
+An interview is voluntary. The texts keep names, judgements of colleagues,
+customer data and passwords out of the page, and tell the model to add nothing
+of its own. A model can still miss one or add a detail nobody mentioned, and
+later interviews and answers take over what a page says. Read the draft
+sentence by sentence before you confirm it. A page is visible to everyone who
+may read its namespace.
+
 ---
 
 ## Site-specific settings

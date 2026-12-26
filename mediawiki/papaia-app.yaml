@@ -295,6 +295,15 @@ env_prompts:
 # without it.
 exports: [MW_SERVICE_LOGIN, MW_SERVICE_PASSWORD]
 
+# Templates of the workplace (contract generation 31). Older cores ignore the
+# key, so `requires.addon_api` does not name it. The administrator of the
+# workplace picks the wiki's server for the template and enables it.
+work:
+  presets:
+    - id: mediawiki.interview
+      title: {de: "Wissen festhalten", en: "Record knowledge"}
+      file: work/presets/interview.yaml
+
 integration:
   keycloak:
     clients:

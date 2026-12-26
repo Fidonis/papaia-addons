@@ -475,7 +475,7 @@ step 2.
 
 | Variable | Description |
 |---|---|
-| `OIDC_ISSUER` | Keycloak issuer URL, browser-facing (same value as the core `OIDC_ISSUER`) |
+| `OIDC_ISSUER` | Keycloak issuer URL, browser-facing (same value as the core `OIDC_ISSUER`). A name below `.localhost` needs a proxy port other than 80 and 443, which are the wiki's own in its container |
 | `PAPAIA_CONFIG_DIR` | papaia config directory; its `certs/local-ca.crt` is trusted for the OIDC calls and by the MCP server, and `certs/local-ca.key` issues the certificate of the https port (since papaia 1.9.0 trusted for `host.docker.internal`, `localhost` and IP addresses only) |
 | `MW_SERVER` | URL of the wiki that the browser and LibreChat both reach over https, see [Before you start](#before-you-start-one-url-for-the-browser-and-librechat) |
 | `MW_SECRET_KEY`, `MW_UPGRADE_KEY` | Random values |

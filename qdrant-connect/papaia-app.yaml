@@ -507,5 +507,5 @@ knowledge:
         - "Wo steht in unseren Unterlagen etwas zur Arbeitssicherheit"
       counter_examples:
         - "create a new customer record"
-        - "Lege einen neuen Kunden an"
+        - "Neuen Kunden anlegen"
       required_roles: []

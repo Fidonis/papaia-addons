@@ -1420,6 +1420,6 @@ knowledge:
         - "Gibt es offene Anfragen von Kunde X"
       counter_examples:
         - "show me the signed contract with X"
-        - "Zeig mir den unterschriebenen Vertrag mit Kunde X"
+        - "Unterschriebenen Vertrag öffnen"
       required_roles: [espocrm-user, espocrm-admin]
       source_of_truth_for: [crm.accounts, crm.sales]

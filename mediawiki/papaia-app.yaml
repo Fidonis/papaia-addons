@@ -340,7 +340,7 @@ knowledge:
         - "Wer ist für die Haustechnik zuständig"
       counter_examples:
         - "open tickets of customer X"
-        - "Offene Tickets von Kunde X"
+        - "Offene Tickets Kunde"
       key_tools: [search-page, get-page]
       required_roles: []
       source_of_truth_for: [org.processes]

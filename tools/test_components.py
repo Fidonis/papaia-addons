@@ -225,6 +225,14 @@ class CheckTests(unittest.TestCase):
                 (addon / path).unlink()
                 self.assertReported(addon, f"`{path}` does not exist")
 
+    def test_missing_preset_file_is_reported(self) -> None:
+        block = "work:\n  presets:\n    - id: demo.one\n      file: work/presets/one.yaml\n"
+        addon = self.edited(components.MANIFEST, "name: demo\n", f"name: demo\n{block}")
+        self.assertReported(addon, "work.presets file `work/presets/one.yaml` does not exist")
+        (addon / "work" / "presets").mkdir(parents=True)
+        write(addon / "work" / "presets" / "one.yaml", 'version: "1"\n')
+        self.assertEqual(components.check_addon(addon), [])
+
     def test_client_secrets_must_name_a_listed_client_and_documented_keys(self) -> None:
         block = (
             "  keycloak:\n    client_secrets:\n      {path}:\n"

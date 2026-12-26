@@ -14,7 +14,7 @@ declared next to it or derived from it, and this script keeps the two honest:
 * the generated table between the `components` markers of each README.
 
 It also checks what the rest of a manifest says against the files next to it
-(`name`, `env_prompts`, `integration`, `networks.app_network`, the variables
+(`name`, `env_prompts`, `integration`, `work.presets`, `networks.app_network`, the variables
 Compose substitutes, the `exposes:` section through `exposes.py`) and that each add-on keeps a `CHANGELOG.md` with a section
 for its current version. `check` also runs the check of the module catalogue
 (`catalogue.yaml`, `catalogue.py`).
@@ -232,6 +232,15 @@ def integration_paths(manifest: dict[str, Any]) -> list[str]:
     return [p for p in paths if isinstance(p, str)]
 
 
+def preset_paths(manifest: dict[str, Any]) -> list[str]:
+    """The file of every template of the workplace under `work.presets`."""
+    work = manifest.get("work")
+    presets = work.get("presets") if isinstance(work, dict) else None
+    entries = presets if isinstance(presets, list) else []
+    files = [entry.get("file") for entry in entries if isinstance(entry, dict)]
+    return [file for file in files if isinstance(file, str)]
+
+
 def check_manifest(path: Path, manifest: dict[str, Any]) -> list[str]:
     """What the manifest claims about the files next to it."""
     problems = []
@@ -248,6 +257,9 @@ def check_manifest(path: Path, manifest: dict[str, Any]) -> list[str]:
     for relative in integration_paths(manifest):
         if not (path / relative).is_file():
             problems.append(f"{MANIFEST}: integration path `{relative}` does not exist")
+    for relative in preset_paths(manifest):
+        if not (path / relative).is_file():
+            problems.append(f"{MANIFEST}: work.presets file `{relative}` does not exist")
 
     keycloak = (manifest.get("integration") or {}).get("keycloak")
     secrets = keycloak.get("client_secrets") if isinstance(keycloak, dict) else None

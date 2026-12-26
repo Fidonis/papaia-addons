@@ -80,6 +80,29 @@ fi
 # proxy's https port is published: the port in the issuer's address, 443 when
 # it names none. Forward that port of 127.0.0.1 there, so these calls reach
 # it. Other installations skip this.
+apache_ports=/etc/apache2/ports.conf
+# A restart keeps the container's file system but may change its addresses:
+# start from the image's own file.
+[[ ! -e "$apache_ports.papaia" ]] || cp "$apache_ports.papaia" "$apache_ports"
+apache_off_loopback() {
+    # Apache takes port 443 of every address for the published port. Bound to
+    # the container's network addresses only, it leaves 127.0.0.1:443 free.
+    local addresses
+    addresses="$(hostname -I)"
+    [[ -n "${addresses// /}" ]] || return 1
+    cp "$apache_ports" "$apache_ports.papaia"
+    awk -v addresses="$addresses" '
+        /^[[:space:]]*Listen 443[[:space:]]*$/ {
+            n = split(addresses, list, " ")
+            for (i = 1; i <= n; i++) {
+                host = index(list[i], ":") ? "[" list[i] "]" : list[i]
+                print "\tListen " host ":443"
+            }
+            next
+        }
+        { print }
+    ' "$apache_ports.papaia" > "$apache_ports"
+}
 oidc_host="${OIDC_ISSUER#https://}"
 oidc_host="${oidc_host%%/*}"
 oidc_port=443
@@ -91,9 +114,11 @@ if [[ "$oidc_host" == *.localhost ]]; then
     proxy_ip="$(awk -v h="$oidc_host" '$1 ~ /^[0-9.]+$/ && $1 !~ /^127\./ { for (i = 2; i <= NF; i++) if ($i == h) { print $1; exit } }' /etc/hosts)"
     if [[ -z "$proxy_ip" ]]; then
         log "WARNING: $oidc_host has no IPv4 entry in /etc/hosts; signing in will fail"
-    elif [[ "$oidc_port" == 80 || "$oidc_port" == 443 ]]; then
-        # Apache serves the wiki on these ports of every address.
-        log "WARNING: the port $oidc_port of $oidc_host is the wiki's own in this container; signing in will fail. Give the proxy another https port (INGRESS_HTTPS_EXT_PORT)"
+    elif [[ "$oidc_port" == 80 ]]; then
+        # Apache serves the wiki on this port of every address.
+        log "WARNING: the port 80 of $oidc_host is the wiki's own in this container; signing in will fail. Give the proxy another https port (INGRESS_HTTPS_EXT_PORT)"
+    elif [[ "$oidc_port" == 443 ]] && ! apache_off_loopback; then
+        log "WARNING: this container has no network address, so port 443 cannot be forwarded for $oidc_host; signing in will fail"
     else
         python3 "$RUNTIME_DIR/forward_loopback.py" "$oidc_port" "$proxy_ip" &
         log "local identity provider: 127.0.0.1:$oidc_port forwarded to the proxy"

@@ -43,6 +43,7 @@ First check whether such a tool is already switched on in this conversation; the
 
 - Call the writing tool only once the person has expressly confirmed the draft: `create-page` for a new page, `update-page` for an existing one.
 - **One draft, one save.** For an existing page, read it with `get-page` immediately before and call `update-page` exactly once, with `operation: replace`, the whole new page in `source` and `latestId` from the reading. Keep everything that does not change as it is. Do not split the changes over several calls: a half-changed page would remain if the person stops.
+- If `get-page` returned the page only in part, do not replace it. Suggest saving the new information as a page of its own instead.
 - Take settled points out of "Open points".
 - The wiki's search finds exact words only. At the end of every page, before the category, therefore write a line `''Search words: …''` with eight to fifteen single words someone would search with: other words for the same thing, singular and plural, for example "defect, broken, fault, failure, warranty". Words only, no statements. Show this line in the draft too.
 - If the tool reports that someone has changed the page in the meantime, read it again and show the person what has changed.

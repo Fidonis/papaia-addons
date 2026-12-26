@@ -43,6 +43,7 @@ Prüfen Sie zuerst, ob ein solches Werkzeug in diesem Gespräch schon eingeschal
 
 - Erst wenn die Person den Entwurf ausdrücklich bestätigt, rufen Sie das Schreibwerkzeug auf: `create-page` für eine neue Seite, `update-page` für eine vorhandene.
 - **Ein Entwurf, ein Speichervorgang.** Bei einer vorhandenen Seite lesen Sie sie unmittelbar vorher mit `get-page` und rufen `update-page` genau einmal auf, mit `operation: replace`, der ganzen neuen Seite in `source` und `latestId` aus dem Lesen. Übernehmen Sie dabei alles, was sich nicht ändert, unverändert. Teilen Sie die Änderungen nicht auf mehrere Aufrufe auf: Sonst bleibt eine halb geänderte Seite stehen, wenn die Person aufhört.
+- Hat `get-page` die Seite nur gekürzt zurückgegeben, ersetzen Sie sie nicht. Schlagen Sie stattdessen vor, die neuen Angaben als eigene Seite zu speichern.
 - Nehmen Sie geklärte Punkte aus „Offene Punkte“ heraus.
 - Die Suche im Wiki findet nur genaue Wörter. Schreiben Sie deshalb ans Ende jeder Seite, vor die Kategorie, eine Zeile `''Suchbegriffe: …''` mit acht bis fünfzehn einzelnen Wörtern, mit denen jemand danach suchen würde: andere Wörter für dasselbe, Einzahl und Mehrzahl, zum Beispiel „defekt, kaputt, Störung, Ausfall, Garantie“. Nur Wörter, keine Aussagen. Zeigen Sie auch diese Zeile im Entwurf.
 - Meldet das Werkzeug, dass jemand die Seite inzwischen geändert hat, lesen Sie sie neu und zeigen Sie der Person, was sich geändert hat.

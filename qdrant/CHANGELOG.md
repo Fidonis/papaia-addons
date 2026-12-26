@@ -5,6 +5,13 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [Unreleased]
+
+### Changed
+- The knowledge-map entry `qdrant.search` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
+
 ## [3.0.2] - 2026-12-17
 
 ### Security

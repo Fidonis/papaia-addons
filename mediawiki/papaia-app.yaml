@@ -325,16 +325,22 @@ knowledge:
         knowledge, documentation pages. Curated text written for colleagues —
         the place where "how do we do X here" is answered.
       topics:
-        - {id: org.processes, label: "Processes & how-tos", synonyms: [SOP, instructions, howto]}
-        - {id: org.structure, label: "Organisation & responsibilities"}
+        - {id: org.processes, label: "Processes & how-tos", synonyms: [SOP, instructions, howto, Anleitung, Arbeitsanweisung, Richtlinie, Leitfaden]}
+        - {id: org.structure, label: "Organisation & responsibilities", synonyms: [Zuständigkeiten, zuständig, Verantwortlichkeiten, Organigramm]}
       not_covered:
         - {what: "customer records, contacts or tickets"}
         - {what: "original files, scans or invoices"}
+        - {what: "Kundendaten, Kontakte oder Tickets"}
+        - {what: "Originaldokumente, Scans oder Rechnungen"}
       example_queries:
         - "how do I request vacation"
         - "what is the escalation procedure"
+        - "Wie funktioniert bei uns das Onboarding neuer Kollegen"
+        - "Wie ist der Ablauf für eine Dienstreise"
+        - "Wer ist für die Haustechnik zuständig"
       counter_examples:
         - "open tickets of customer X"
+        - "Offene Tickets Kunde"
       key_tools: [search-page, get-page]
       required_roles: []
       source_of_truth_for: [org.processes]

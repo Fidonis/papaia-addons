@@ -13,6 +13,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   default) the opt-in takes effect at once, audited as `selbstfreigabe`; while it is on
   (always in the profile `kritis`) a second host account approves it.
   A core before 1.14.0 always asks for the second host account.
+- The knowledge-map entry `paperless.docs` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
 
 ## [2.3.0] - 2026-12-17
 

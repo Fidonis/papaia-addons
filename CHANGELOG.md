@@ -10,6 +10,11 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+
+### Changed
+
+- The CI tool set runs papaia-kit 0.6.0.
+
 ## [1.7.0] - 2026-12-17
 
 The CRM joins the catalog: the new add-on `espocrm` runs EspoCRM with the

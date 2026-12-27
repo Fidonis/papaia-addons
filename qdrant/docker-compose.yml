@@ -76,6 +76,26 @@ services:
       RBAC_ACL_COLLECTION:       ${QDRANT_MCP_RBAC_ACL_COLLECTION:-_rbac_acl}
       RBAC_ACL_CACHE_TTL:        ${QDRANT_MCP_RBAC_ACL_CACHE_TTL:-60}
       RBAC_SERVICE_TOKEN_TTL:    ${QDRANT_MCP_RBAC_SERVICE_TOKEN_TTL:-300}
+      # Text search. Hybrid ranking applies only to collections with the sparse
+      # vector text-sparse, every other one is searched by its dense vector. No
+      # reranking while the model is empty; it is asked at the embeddings endpoint.
+      SEARCH_HYBRID:             ${QDRANT_MCP_SEARCH_HYBRID:-true}
+      SEARCH_TEXT_FIELD:         ${QDRANT_MCP_SEARCH_TEXT_FIELD:-text}
+      RERANK_MODEL:              ${QDRANT_MCP_RERANK_MODEL:-}
+      # Returned text fields are wrapped in a marker per request.
+      RBAC_FENCE_RESULTS:        ${QDRANT_MCP_RBAC_FENCE_RESULTS:-true}
+      RBAC_FENCE_FIELDS:         ${QDRANT_MCP_RBAC_FENCE_FIELDS:-text,content,page_content}
+      # Which roles of the token count, and the collections whose points name the
+      # persons and groups that may read them.
+      OIDC_ROLE_SOURCE:          ${QDRANT_MCP_OIDC_ROLE_SOURCE:-both}
+      RBAC_IDENTITY_COLLECTIONS: ${QDRANT_MCP_RBAC_IDENTITY_COLLECTIONS:-}
+      RBAC_IDENTITY_USER_CLAIM:  ${QDRANT_MCP_RBAC_IDENTITY_USER_CLAIM:-preferred_username}
+      # Data classes: the class a request without X-Papaia-Route-Class is given,
+      # and the highest class any request gets.
+      RBAC_DEFAULT_ROUTE_CLASS:  ${QDRANT_MCP_RBAC_DEFAULT_ROUTE_CLASS:-internal}
+      RBAC_MAX_ROUTE_CLASS:      ${QDRANT_MCP_RBAC_MAX_ROUTE_CLASS:-professional_secret}
+      # Embedding model of a person's own collection; empty: none is created.
+      PERSONAL_EMBEDDING_MODEL:  ${QDRANT_MCP_PERSONAL_EMBEDDING_MODEL:-}
       MCP_HOST:                  ${QDRANT_MCP_HOST:-0.0.0.0}
       MCP_PORT:                  ${QDRANT_MCP_PORT:-8000}
       MCP_PATH:                  ${QDRANT_MCP_PATH:-/mcp}

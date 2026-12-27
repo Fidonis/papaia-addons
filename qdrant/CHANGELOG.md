@@ -16,6 +16,21 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The knowledge-map entry `qdrant.search` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
+- **The catalog entry and the configuration follow qdrant-mcp-rbac 0.7.0 and 0.8.0.** The
+  entry `qdrant.collections` declares every tool of 0.8.0, the one the core's `rag` profile
+  declares: searching all own collections, keyword search, reading, outlining and quoting a
+  document, writing documents as text, personal documents, the export and erasure of a
+  person's collection and `set_collection_class`. The three searches with new parameters have
+  version 2.
+- **New optional settings** for search, fenced results, the roles that count, the identity
+  filter, data classes and personal documents, all `QDRANT_MCP_*` and commented out in
+  `.env.example` with their defaults.
+- **Returned text is fenced by default.** The text fields of every hit carry marker lines
+  (`QDRANT_MCP_RBAC_FENCE_RESULTS=false` turns this off).
+- **Hybrid search is on by default** for collections with the sparse vector `text-sparse`.
+  Every other collection is searched as before.
+- Data classes: a collection without `data_class` is `internal`, and a request without a route
+  class reads up to `internal`.
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
@@ -23,6 +38,33 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing `.env` keeps its `QDRANT_MCP_EMBEDDING_API_URL`. Empty a value of
   `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
   is the active gateway. The key of the endpoint is unchanged.
+- No collection has to be migrated or re-indexed, and no variable is renamed or removed.
+- **Check the grants before the upgrade.** An entry of the grant collection with a field other
+  than `role`, `collection`, `access` and `doc_policy` is skipped from now on; 0.5.x ignored
+  such fields. So is a grant for a role whose name starts with `group:` or `user:`, because
+  these prefixes now name groups and persons. List the entries with the api-key
+  (`QDRANT_JWT_SECRET`), adjusting the address and, where it was renamed, the collection:
+
+  ```bash
+  curl -s -H "api-key: $QDRANT_JWT_SECRET" -H 'Content-Type: application/json' \
+    -d '{"limit": 1000, "with_payload": true}' \
+    http://localhost:6333/collections/_rbac_acl/points/scroll
+  ```
+
+- `grant_access` takes `access: "m"` only for the collection `*`. Stored grants of another
+  collection with `m` keep working and are logged.
+- Collection names with `/`, `?`, `#`, control characters or `%` followed by two hex digits,
+  and the names `.` and `..`, are refused. The data tools refuse the grant and metadata
+  collections for reads as well.
+- A client that compares returned text byte for byte with the stored text has to turn the
+  fence off.
+- Embedding requests carry `x-papaia-data-class`. With a model gateway key other than the
+  master key, the gateway refuses a collection above the class of the embedding route.
+- The catalog entry changes, so modules that approved the server ask for a new approval.
+- **Going back to 0.5.3:** grants of groups and persons and grants with the identity marker
+  are skipped. Personal collections, data classes and fencing are unknown to it: global
+  manage can read personal collections with the generic tools, and classified collections are
+  served. Export or erase the personal collections first.
 
 ## [3.0.2] - 2026-12-17
 

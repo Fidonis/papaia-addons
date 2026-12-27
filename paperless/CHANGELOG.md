@@ -32,6 +32,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT` keeps its value. Remove a line that holds
   `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
   is the active gateway.
+- Values saved on Paperless' settings page take precedence over the environment. Change an
+  `http://litellm:4000/v1` saved there, for the chat endpoint or the embedding endpoint, to
+  `http://model-gateway:4000/v1`.
 
 ## [3.2.0] - 2026-12-17
 

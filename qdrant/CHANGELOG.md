@@ -31,6 +31,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   Every other collection is searched as before.
 - Data classes: a collection without `data_class` is `internal`, and a request without a route
   class reads up to `internal`.
+- **The server applies the effects of a confirmed pairing.** A calling client may use only the
+  effects released for it: the chat all of them, a client with a confirmed pairing with
+  `mcp-qdrant` those of the pairing, any other client reads only. New optional variable
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`, by default `librechat=rwdm`.
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
@@ -51,6 +55,14 @@ operator has to do by hand are listed under `### Upgrade notes`.
     http://localhost:6333/collections/_rbac_acl/points/scroll
   ```
 
+- **Clients other than the chat.** From now on a client without a confirmed pairing, for
+  example a script with its own audience mapper, reads only: name it in
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS` if it has to write or administer. A pairing releases no
+  administration, so `grant_access`, `revoke_access`, `list_acl`, `refresh_acl`,
+  `set_collection_class`, `export_personal_data` and `erase_personal_data` are refused to the
+  workplace, also for a holder of `qdrant-admin`; they work in the chat.
+- With an external identity provider, check that the tokens carry `azp` and that the chat's
+  client id is the one in `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
 - `grant_access` takes `access: "m"` only for the collection `*`. Stored grants of another
   collection with `m` keep working and are logged.
 - Collection names with `/`, `?`, `#`, control characters or `%` followed by two hex digits,
@@ -62,7 +74,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
   master key, the gateway refuses a collection above the class of the embedding route.
 - The catalog entry changes, so modules that approved the server ask for a new approval.
 - **Going back to 0.5.3:** grants of groups and persons and grants with the identity marker
-  are skipped. Personal collections, data classes and fencing are unknown to it: global
+  are skipped. Personal collections, data classes, client effects and fencing are unknown to it: global
   manage can read personal collections with the generic tools, and classified collections are
   served. Export or erase the personal collections first.
 

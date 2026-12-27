@@ -187,6 +187,36 @@ above the class of the embedding route.
 
 ---
 
+## Client effects
+
+The server applies the effects of a confirmed pairing itself: the client a token was issued to
+(claim `azp`) may use only the effects released for it, whatever the person holds.
+
+| Calling client | Effects at the server |
+|---|---|
+| the chat (`librechat`) | all, administration included |
+| a client with a confirmed pairing with `mcp-qdrant` | those of the pairing: `r` reads, `w` writes, `d` deletes |
+| any other client, and a token without `azp` | reads only |
+
+- **A pairing never releases administration:** `grant_access`, `revoke_access`, `list_acl`,
+  `refresh_acl`, `set_collection_class`, `export_personal_data` and `erase_personal_data`. A
+  person holding `qdrant-admin` uses them in the chat, or through a client named in
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
+- `QDRANT_MCP_RBAC_CLIENT_EFFECTS` names clients with their effects, as `client=letters`,
+  comma-separated (`r`, `w`, `d`, and `m` for administration). The default is `librechat=rwdm`
+  and a value replaces it, so keep the chat in it. A client named there is not governed by its
+  pairing. With an external identity provider whose chat client has another id, name that id.
+- papaia-ctl writes the pairings to `security/addon-azp/mcp-qdrant/` in the configuration
+  directory. The server reads the list on each call, so a changed pairing needs no restart.
+  While the list is empty, missing or invalid, no pairing releases anything: those clients read
+  only.
+- The server looks up its own audience in the list. With another `QDRANT_MCP_OIDC_AUDIENCE` no
+  pairing matches.
+- A refused call answers `forbidden: the calling client '<client>' is not released for effect`,
+  followed by the effect and the operation.
+
+---
+
 ## Personal documents
 
 Every person can keep documents that only they read, in a collection of their own that no grant
@@ -406,6 +436,8 @@ and `d`, approved with the same command (`--effects rwd`). While
 second host account confirms it; while it is off (the default) the requester confirms it,
 audited as `selbstfreigabe`. Approving alone needs papaia 1.14.0 or later; an older core
 always asks for the second host account.
+
+The server holds a paired client to these effects, see [Client effects](#client-effects).
 
 ---
 

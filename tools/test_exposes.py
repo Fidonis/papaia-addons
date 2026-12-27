@@ -926,6 +926,21 @@ class QdrantTests(unittest.TestCase):
     def test_both_addons_declare_the_same_operations(self) -> None:
         self.assertEqual(self.operations("qdrant-connect"), self.operations("qdrant"))
 
+    def server(self, name: str) -> dict:
+        return exposes.compose_file(REPO_ROOT / name)["services"]["qdrant-mcp"]
+
+    def test_the_server_applies_the_effects_of_the_confirmed_pairings(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            mcp = self.server(name)
+            env = mcp["environment"]
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS"],
+                             "${QDRANT_MCP_RBAC_CLIENT_EFFECTS:-librechat=rwdm}")
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS_FILE"],
+                             "/run/papaia/client-effects/azp-allowlist.json")
+            # The folder of the audience, read-only: the file in it is replaced by rename.
+            self.assertIn("${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant"
+                          ":/run/papaia/client-effects:ro", mcp["volumes"])
+
 
 class RepositoryTests(unittest.TestCase):
     def test_no_manifest_carries_the_undecided_marker(self) -> None:

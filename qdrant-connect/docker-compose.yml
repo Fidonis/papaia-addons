@@ -69,6 +69,11 @@ services:
       RBAC_MAX_ROUTE_CLASS:      ${QDRANT_MCP_RBAC_MAX_ROUTE_CLASS:-professional_secret}
       # Embedding model of a person's own collection; empty: none is created.
       PERSONAL_EMBEDDING_MODEL:  ${QDRANT_MCP_PERSONAL_EMBEDDING_MODEL:-}
+      # A calling client (claim azp) may use only the effects released for it: the
+      # chat those named here, every other client those of its confirmed pairing with
+      # mcp-qdrant from the list papaia-ctl writes, and without one it reads only.
+      RBAC_CLIENT_EFFECTS:       ${QDRANT_MCP_RBAC_CLIENT_EFFECTS:-librechat=rwdm}
+      RBAC_CLIENT_EFFECTS_FILE:  /run/papaia/client-effects/azp-allowlist.json
       MCP_HOST:                  ${QDRANT_MCP_HOST:-0.0.0.0}
       MCP_PORT:                  ${QDRANT_MCP_PORT:-8000}
       MCP_PATH:                  ${QDRANT_MCP_PATH:-/mcp}
@@ -89,6 +94,9 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      # The list of the confirmed pairings with mcp-qdrant: the folder, not the file,
+      # because the list is replaced by rename. papaia-ctl creates it before `up`.
+      - ${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant:/run/papaia/client-effects:ro
     networks:
       - papaia-qdrant-connect-net
     healthcheck:

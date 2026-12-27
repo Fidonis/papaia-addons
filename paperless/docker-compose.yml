@@ -36,7 +36,7 @@ services:
   #  can reach Keycloak's external port for OIDC token validation and login.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     env_file:
       - ./.env
@@ -294,7 +294,7 @@ services:
   #  errors the sanity check finds in the archive are reported, not failed.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-jobs:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -379,7 +379,7 @@ services:
   #  Paperless' settings and the papaia_bridge package, like the jobs.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-actions:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -461,7 +461,7 @@ services:
   # supplementary group, and only then loads Paperless
   # (paperless/bridge/papaia_bridge/privileges.py).
   paperless-bridge-lifecycle:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -796,7 +796,7 @@ services:
   #  redis:// scheme.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-broker:
-    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a}
+    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c}
     restart: unless-stopped
     volumes:
       - paperless-valkeydata:/data
@@ -816,7 +816,7 @@ services:
   #  DATABASE — PostgreSQL
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-db:
-    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7-trixie@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1}
+    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc}
     restart: unless-stopped
     environment:
       POSTGRES_DB:       ${PAPERLESS_DB:-paperless}

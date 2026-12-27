@@ -49,6 +49,10 @@ CORE_ADDON_API = """\
 #      every exchange scope carries the flat `roles` claim, so a tool server can check the
 #      module role of an exchanged token; every `mcp-*` audience of the register is an
 #      audit source
+#   32  `model-gateway`, the neutral name of the model gateway: `networks.attach` and
+#      `networks.isolated` may name it, `http://model-gateway:4000` answers on every network
+#      the gateway joins, and `PAPAIA_MODEL_GATEWAY_URL` carries its address (ADR 0026
+#      addendum, docs/model-gateway.md)
 current=24
 min=1
 """
@@ -359,7 +363,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24])
+        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24, 32])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -408,16 +412,16 @@ class PaperlessTests(unittest.TestCase):
     def test_declares_the_tool_server_and_the_web_interface(self) -> None:
         self.assertEqual(list(self.entries()), ["paperless.documents", "paperless.web"])
 
-    def test_requires_generation_twenty_four(self) -> None:
-        self.assertEqual(self.manifest["requires"]["addon_api"], [24])
+    def test_requires_generation_thirty_two(self) -> None:
+        self.assertEqual(self.manifest["requires"]["addon_api"], [32])
         for entry in self.entries().values():
-            self.assertEqual(entry["requires"]["addon_api"], [24], entry["id"])
-        self.assertEqual(self.manifest["papaia_compat"], ">=1.14.0")
+            self.assertEqual(entry["requires"]["addon_api"], [32], entry["id"])
+        self.assertEqual(self.manifest["papaia_compat"], ">=1.16.0")
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
         self.assertEqual(
-            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23, 24]
+            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23, 24, 32]
         )
 
     def test_every_operation_has_a_typed_output_schema(self) -> None:

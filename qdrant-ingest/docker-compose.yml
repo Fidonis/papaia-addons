@@ -6,7 +6,7 @@
 # Apache Tika sidecar for text extraction.
 #
 # Both services run on the isolated papaia-qdrant-ingest-net bridge network.
-# papaia-ctl generates a compose override that attaches librechat, litellm and
+# papaia-ctl generates a compose override that attaches librechat, the model gateway and
 # (optionally) nginx-proxy-manager to this network (Seam 1). Qdrant is not an
 # attachable core service, so every vector database is reached over its own URL
 # plus extra_hosts — the same path qdrant-connect uses for an existing
@@ -60,7 +60,7 @@ services:
       # ── Embeddings ────────────────────────────────────────────────────────
       # The model is per job in jobs.yaml (defaults.embedding.model, or a job
       # override), not an environment variable.
-      QI_EMBEDDING_API_URL:      ${QI_EMBEDDING_API_URL:-http://litellm:4000/v1}
+      QI_EMBEDDING_API_URL:      ${QI_EMBEDDING_API_URL:-${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1}
       QI_EMBEDDING_API_KEY:      ${QI_EMBEDDING_API_KEY}
       QI_EMBED_META_COLLECTION:  ${QI_EMBED_META_COLLECTION:-_collection_meta}
       QI_RBAC_ACL_COLLECTION:    ${QI_RBAC_ACL_COLLECTION:-_rbac_acl}

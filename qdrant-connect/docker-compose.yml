@@ -7,7 +7,7 @@
 #
 # The MCP server runs on the isolated papaia-qdrant-connect-net bridge
 # network. papaia-ctl generates a compose override that attaches librechat,
-# litellm and papaia-work-bff to this network (Seam 1). The existing Qdrant
+# the model gateway and papaia-work-bff to this network (Seam 1). The existing Qdrant
 # instance is reached via QDRANT_MCP_QDRANT_URL (typically
 # http://host.docker.internal:6333 when it runs on the same host).
 #
@@ -42,7 +42,7 @@ services:
       # derived JWT is rejected by the existing instance.
       QDRANT_JWT_SECRET:         ${QDRANT_MCP_QDRANT_JWT_SECRET}
       QDRANT_JWT_TTL:            ${QDRANT_MCP_QDRANT_JWT_TTL:-3600}
-      EMBEDDING_API_URL:         ${QDRANT_MCP_EMBEDDING_API_URL:-http://litellm:4000/v1}
+      EMBEDDING_API_URL:         ${QDRANT_MCP_EMBEDDING_API_URL:-${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1}
       EMBEDDING_API_KEY:         ${QDRANT_MCP_EMBEDDING_API_KEY}
       EMBEDDING_META_COLLECTION: ${QDRANT_MCP_EMBEDDING_META_COLLECTION:-_collection_meta}
       RBAC_ADMIN_ROLE:           ${QDRANT_MCP_RBAC_ADMIN_ROLE:-qdrant-admin}

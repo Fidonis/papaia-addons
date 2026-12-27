@@ -65,7 +65,7 @@ networks:
   # nginx-proxy-manager publishes the browser-facing editor. LibreChat is
   # deliberately absent: this add-on ships no MCP server, so nothing in the
   # core needs to reach n8n over the Docker network. Workflows call out to
-  # the core's public endpoints (LiteLLM, LibreChat) the same way they call
+  # the core's public endpoints (the model gateway, LibreChat) the same way they call
   # any other HTTP API.
   attach: [keycloak, nginx-proxy-manager]
 

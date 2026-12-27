@@ -1,5 +1,5 @@
 name: paperless
-version: 3.2.0
+version: 3.3.0
 addon_repo: papaia-addon-paperless
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -11,7 +11,8 @@ requires:
   # the chat and the workplace's backend `papaia-work-bff` (21), the optional
   # docking of its event relay onto papaia Flow's module network (22), the
   # event signing secret the core provisions (23) and the module roles
-  # `paperless-user` and `paperless-admin` (24), and declares 24.
+  # `paperless-user` and `paperless-admin` (24) and the neutral name of the model
+  # gateway on the isolated network (32), and declares 32.
   # Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
@@ -44,10 +45,14 @@ requires:
   #      every exchange scope carries the flat `roles` claim, so a tool server can check the
   #      module role of an exchanged token; every `mcp-*` audience of the register is an
   #      audit source
-  addon_api: [24]
-# Fallback axis for cores that do not read `requires` yet. 1.14.0 is the first
-# core serving addon_api 24.
-papaia_compat: ">=1.14.0"
+  #   32  `model-gateway`, the neutral name of the model gateway: `networks.attach` and
+  #      `networks.isolated` may name it, `http://model-gateway:4000` answers on every network
+  #      the gateway joins, and `PAPAIA_MODEL_GATEWAY_URL` carries its address (ADR 0026
+  #      addendum, docs/model-gateway.md)
+  addon_api: [32]
+# Fallback axis for cores that do not read `requires` yet. 1.16.0 is the first
+# core serving addon_api 32.
+papaia_compat: ">=1.16.0"
 description: "Paperless-ngx document management + OIDC/RBAC MCP server"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -133,13 +138,14 @@ networks:
       services: [paperless-bridge]
       network: "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
       optional: true
-  # The way to the model gateway (addon_api 16, ADR 0026): an internal network
-  # of the add-on that only Paperless and the core's `litellm` join. Paperless
-  # reaches http://litellm:4000 there and nothing else; LiteLLM reaches no other
-  # service of the add-on. The network is created by docker-compose.yml.
+  # The way to the model gateway (addon_api 16, ADR 0026; its neutral name from 32):
+  # an internal network of the add-on that only Paperless and the core's model
+  # gateway join. Paperless reaches http://model-gateway:4000 there and nothing
+  # else; the gateway reaches no other service of the add-on. The network is
+  # created by docker-compose.yml.
   isolated:
     - network: "${PAPAIA_PROJECT:-papaia}-paperless-model-net"
-      attach: [litellm]
+      attach: [model-gateway]
 
 # Certificates of the platform PKI (generation 11, docs/pki.md of the core):
 # the MCP server serves the personal area over TLS with this server
@@ -1250,7 +1256,7 @@ exposes:
             document_id: {type: integer, minimum: 1}
         data_class_max: internal
     requires:
-      addon_api: [24]
+      addon_api: [32]
     # Every named volume of docker-compose.yml is one backup item. The bind
     # mounts MEDIA_DIRECTORY, EXPORT_DIRECTORY and CONSUME_DIRECTORY are host
     # paths the operator chooses; papaia-ctl backup takes them with the
@@ -1383,7 +1389,7 @@ exposes:
           document: {pattern: "/documents/{document_id}/details"}
         opens_in: new_tab
     requires:
-      addon_api: [24]
+      addon_api: [32]
 
 # The archive in Mein Bereich (generation 8, personal-area contract version 1:
 # the version whose inline endpoint makes core 1.13 hand me-web the CA of an

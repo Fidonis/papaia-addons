@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
+## [2.2.0] - 2026-12-27
+
+### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32,
+  Fidonis/papaia#1009). The add-on attaches `model-gateway`, and an empty
+  `QI_EMBEDDING_API_URL` now means `PAPAIA_MODEL_GATEWAY_URL`
+  plus `/v1` (`http://model-gateway:4000/v1`). The example `.env` leaves it empty.
+- Requires papaia 1.16.0 or later (contract generation 32).
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
+  changes anything (`missing generation 32`); the installed version keeps running there.
+- An existing `.env` keeps its `QI_EMBEDDING_API_URL`. Empty a value of
+  `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
+  is the active gateway. The key of the endpoint is unchanged.
+
 ## [2.1.4] - 2026-12-17
 
 ### Security

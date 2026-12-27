@@ -5,9 +5,14 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [Unreleased]
+## [3.3.0] - 2026-12-27
 
 ### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32,
+  Fidonis/papaia#1009). The isolated network attaches `model-gateway`, and the
+  language-model features call `PAPAIA_MODEL_GATEWAY_URL` plus `/v1`
+  (`http://model-gateway:4000/v1`).
+- Requires papaia 1.16.0 or later (contract generation 32).
 - **One four-eyes rule.** The README, the answer of `person-export` (`review.note`) and
   the schema no longer say that a second person must review an export, release single
   documents, confirm a request or approve a pairing or a service account. These follow
@@ -19,6 +24,14 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The knowledge-map entry `paperless.docs` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
+  changes anything (`missing generation 32`); the installed version keeps running there.
+- An `.env` that sets `PAPERLESS_AI_LLM_ENDPOINT` or
+  `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT` keeps its value. Remove a line that holds
+  `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
+  is the active gateway.
 
 ## [3.2.0] - 2026-12-17
 

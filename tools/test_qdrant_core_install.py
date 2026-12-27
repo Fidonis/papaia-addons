@@ -8,7 +8,7 @@ This test holds both add-ons to that: after `addon install` the catalog lists th
 generated layer, the rendered realm maps the audience, the add-ons ship no file of the old
 format, and `addon check` reports them compatible.
 
-It needs a checkout of the core (papaia 1.11.0 or newer, with its tool environment) and
+It needs a checkout of the core (papaia 1.16.0 or newer, with its tool environment) and
 runs only when the variable names one:
 
     PAPAIA_CORE_CHECKOUT=/path/to/papaia python3 -m unittest discover -s tools \\

@@ -1,13 +1,12 @@
 name: qdrant
-version: 3.0.2
+version: 3.1.0
 addon_repo: papaia-addon-qdrant
 requires:
   # Contract generations this add-on is built against; checked against the
   # core's ADDON_API window. Generations are cumulative. The add-on uses
   # `knowledge:` (6), `exposes:` (7), the soft docking onto the chat and the
-  # workplace's backend `papaia-work-bff` (21), and declares 21, the generation
-  # every add-on of this release is built against. Meanings as in the core's
-  # table:
+  # workplace's backend `papaia-work-bff` (21) and the neutral name of the model
+  # gateway (32), and declares 32. Meanings as in the core's table:
   #   6  `knowledge:` (ADR 0014)
   #   7  `exposes:` (also `exposes.yaml` of core profiles), rendering of `services.json` and
   #      `groups.json`, declared roles, exchange scopes `aud-<addon>`, service accounts,
@@ -18,10 +17,14 @@ requires:
   #      it brings for the chat (its network, tool server entry, chat content and
   #      audience mappers) lies unused until the profile is switched on; `papaia-work-bff`
   #      (profile `work`, the workplace) attachable
-  addon_api: [21]
-# Fallback axis for cores that do not read `requires` yet. 1.11.0 is the first
-# core serving addon_api 21.
-papaia_compat: ">=1.11.0"
+  #   32  `model-gateway`, the neutral name of the model gateway: `networks.attach` and
+  #      `networks.isolated` may name it, `http://model-gateway:4000` answers on every network
+  #      the gateway joins, and `PAPAIA_MODEL_GATEWAY_URL` carries its address (ADR 0026
+  #      addendum, docs/model-gateway.md)
+  addon_api: [32]
+# Fallback axis for cores that do not read `requires` yet. 1.16.0 is the first
+# core serving addon_api 32.
+papaia_compat: ">=1.16.0"
 description: "Qdrant vector database + OIDC/RBAC MCP server"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -48,10 +51,10 @@ networks:
   # compose network name. Scopes the Seam-1 bridge per deployment; a default
   # single-stack host resolves it to papaia-qdrant-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-qdrant-net"
-  # litellm is attached because the MCP server embeds natural-language queries
-  # through it (search_collection_by_text); librechat and papaia-work-bff
+  # The model gateway is attached because the MCP server embeds natural-language
+  # queries through it (search_collection_by_text); librechat and papaia-work-bff
   # (the workplace's backend, profile `work`) are the MCP clients.
-  attach: [librechat, litellm, papaia-work-bff]
+  attach: [librechat, model-gateway, papaia-work-bff]
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -119,12 +122,12 @@ env_prompts:
   # ── MCP server — Embeddings ───────────────────────────────────────────────
   QDRANT_MCP_EMBEDDING_API_URL:
     label: "Embeddings endpoint"
-    hint: "OpenAI-compatible base URL including the API prefix; LiteLLM inside papAIa is http://litellm:4000/v1"
+    hint: "Base URL including the API prefix; empty: the model gateway of papaia (http://model-gateway:4000/v1)"
     type: url
 
   QDRANT_MCP_EMBEDDING_API_KEY:
     label: "Embeddings API key"
-    hint: "LITELLM_MASTER_KEY from <papaia-config>/ai/litellm/.env when using LiteLLM"
+    hint: "Key of the embeddings endpoint; for the model gateway of papaia, see the README"
     secret: true
 
   QDRANT_MCP_EMBEDDING_META_COLLECTION:
@@ -477,7 +480,7 @@ exposes:
         resource: {type: collection, id_field: resources}
         rights_check: server
     requires:
-      addon_api: [21]
+      addon_api: [32]
     # Every named volume of docker-compose.yml is one backup item.
     volumes:
       - name: qdrant-storage

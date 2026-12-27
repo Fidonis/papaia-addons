@@ -6,8 +6,8 @@
 # AI-assisted vector search via LibreChat.
 #
 # All services run on the isolated papaia-qdrant-net bridge network.
-# papaia-ctl generates a compose override that attaches librechat, litellm
-# and papaia-work-bff to this network (Seam 1). Qdrant itself is not proxied
+# papaia-ctl generates a compose override that attaches librechat, the model
+# gateway and papaia-work-bff to this network (Seam 1). Qdrant itself is not proxied
 # publicly — only the host port below is published, for bootstrap and
 # ingestion.
 #
@@ -69,7 +69,7 @@ services:
       # Doubles as Qdrant's api-key — see the QDRANT__SERVICE__API_KEY note above.
       QDRANT_JWT_SECRET:         ${QDRANT_JWT_SECRET}
       QDRANT_JWT_TTL:            ${QDRANT_MCP_QDRANT_JWT_TTL:-3600}
-      EMBEDDING_API_URL:         ${QDRANT_MCP_EMBEDDING_API_URL:-http://litellm:4000/v1}
+      EMBEDDING_API_URL:         ${QDRANT_MCP_EMBEDDING_API_URL:-${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1}
       EMBEDDING_API_KEY:         ${QDRANT_MCP_EMBEDDING_API_KEY}
       EMBEDDING_META_COLLECTION: ${QDRANT_MCP_EMBEDDING_META_COLLECTION:-_collection_meta}
       RBAC_ADMIN_ROLE:           ${QDRANT_MCP_RBAC_ADMIN_ROLE:-qdrant-admin}

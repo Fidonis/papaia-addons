@@ -5,8 +5,9 @@ Paperless-ngx document management addon for [papaia](https://github.com/Fidonis/
 Adds Paperless-ngx with full-text search and OCR, an OIDC-secured MCP server for
 AI-assisted document access via LibreChat, and a Keycloak SSO login for Paperless users.
 
-**Requires papaia ≥ 1.14.0** (`addon_api` 24). On an older core the add-on
-stays on version 3.1.0: the core refuses the upgrade before it changes anything.
+**Requires papaia ≥ 1.16.0** (`addon_api` 32). On an older core the add-on
+stays on its installed version: the core refuses the upgrade before it changes
+anything.
 
 > **Not a certified archive.** Paperless-ngx is a document management system, not an
 > archive certified for any records-management or retention regulation. The platform adds
@@ -661,7 +662,7 @@ attached core service except the proxy on `papaia-paperless-front`, where only t
 server sits, never on `papaia-paperless-net`. Attaching `smtp-relay` would therefore not
 reach Paperless, and the add-on does not declare it. Until the core offers a way for a
 header-identity add-on to reach the relay (for example an isolated network that
-`smtp-relay` may join, as `litellm` does), set an external mail server as above. The
+`smtp-relay` may join, as the model gateway does), set an external mail server as above. The
 values then sit in this add-on's `.env` as well as in the relay's.
 
 ### Outbound traffic
@@ -719,8 +720,8 @@ operator sets `true` in the add-on's `.env` and restarts it.
 |---|---|
 | Needs | `exposes[].models.needs` in the manifest: `papaia-chat` (`chat`, context ≥ 8192) and `papaia-embed` (`embeddings`), each with `max_class: professional_secret` |
 | Key | The core issues the add-on's module key for these needs on `papaia-ctl addon start` and writes it as `PAPAIA_MODEL_KEY` into the add-on's `.env`; compose passes it as `PAPERLESS_AI_LLM_API_KEY` and `PAPERLESS_AI_LLM_EMBEDDING_API_KEY` |
-| Endpoint | `http://litellm:4000/v1` for chat and embeddings, through Paperless' backend for API-compatible servers (set by compose in `PAPERLESS_AI_LLM_BACKEND` and `PAPERLESS_AI_LLM_EMBEDDING_BACKEND`) |
-| Network | `${PAPAIA_PROJECT:-papaia}-paperless-model-net`, `internal: true`, declared under `networks.isolated` (addon_api 16): only Paperless and the core's `litellm` join it. Paperless reaches the gateway and nothing else there; no route leaves the host |
+| Endpoint | `http://model-gateway:4000/v1` for chat and embeddings (the core's `PAPAIA_MODEL_GATEWAY_URL` plus `/v1`), through Paperless' backend for API-compatible servers (set by compose in `PAPERLESS_AI_LLM_BACKEND` and `PAPERLESS_AI_LLM_EMBEDDING_BACKEND`) |
+| Network | `${PAPAIA_PROJECT:-papaia}-paperless-model-net`, `internal: true`, declared under `networks.isolated` as `model-gateway` (addon_api 32): only Paperless and the core's model gateway join it. Paperless reaches the gateway and nothing else there; no route leaves the host |
 | Override | Each `PAPERLESS_AI_LLM_*` value can be set in `.env` (for another backend); values saved in Paperless' settings page take precedence over the environment |
 
 **Data class.** Paperless cannot send the gateway's per-request class header, so the class

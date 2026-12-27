@@ -10,7 +10,8 @@ without touching the existing Qdrant installation.
 Use the full [`qdrant`](https://github.com/Fidonis/papaia-addon-qdrant) add-on if you want papaia
 to manage the Qdrant vector database itself.
 
-**Requires papaia ≥ 1.11.0** (`addon_api` 21).
+**Requires papaia ≥ 1.16.0** (`addon_api` 32). On an older core the add-on stays on its installed
+version: the core refuses the upgrade before it changes anything.
 
 ---
 
@@ -201,26 +202,27 @@ The role name must match `QDRANT_MCP_RBAC_ADMIN_ROLE`. It reaches the MCP server
 
 `papaia-ctl` writes this override for you (`papaia-ctl addon install qdrant-connect`),
 resolving the network name from `PAPAIA_PROJECT` in the core `.env`. To wire it by hand,
-attach `librechat`, `litellm` and `papaia-work-bff` to the same network the add-on creates:
+attach `librechat`, the model gateway and `papaia-work-bff` to the same network the add-on creates:
 
 ```yaml
 # papaia-config/overrides/docker-compose.qdrant-connect.override.yml
 services:
   librechat:
+    networks: [qdrant-connect]
+  litellm:  # the service of the model gateway
     networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
-  litellm:
-    networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
+      qdrant-connect:
+        aliases: [model-gateway]
   papaia-work-bff:
-    networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
+    networks: [qdrant-connect]
 networks:
-  ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net:
+  qdrant-connect:
+    name: ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
     external: true
 ```
 
-`litellm` is attached so the MCP server can reach the embeddings endpoint. Drop it if
+The model gateway is attached so the MCP server can reach the embeddings endpoint at
+`http://model-gateway:4000`. Drop it if
 `QDRANT_MCP_EMBEDDING_API_URL` points somewhere else. `papaia-work-bff` is the backend of
 the workplace (papaia-work); it calls the MCP server with a token for the audience
 `mcp-qdrant` (see [Catalog entry](#catalog-entry-exposes)).
@@ -374,7 +376,7 @@ Your Qdrant data is untouched by any of these — this add-on does not own the i
 
 - **Network isolation:** `qdrant-mcp` runs on the add-on's own bridge
   (`papaia-qdrant-connect-net`, or `papaia-<env>-qdrant-connect-net` — one per deployment on
-  a shared host), isolated from the papaia core network. Only `librechat`, `litellm` and
+  a shared host), isolated from the papaia core network. Only `librechat`, the model gateway and
   `papaia-work-bff` are attached to it via the generated compose override.
 - **OIDC at the data boundary:** every incoming Bearer token is validated against Keycloak
   before any Qdrant request is made.

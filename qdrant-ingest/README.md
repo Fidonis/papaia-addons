@@ -14,7 +14,8 @@ and [`qdrant-connect`](https://github.com/Fidonis/papaia-addon-qdrant-connect)
 add-ons deliberately leave out. It works with either of them, and with a
 Qdrant instance running somewhere else entirely.
 
-**Requires papaia ≥ 1.3.0** (`addon_api` 2).
+**Requires papaia ≥ 1.16.0** (`addon_api` 32). On an older core the add-on stays on its installed
+version: the core refuses the upgrade before it changes anything.
 
 ---
 
@@ -439,27 +440,28 @@ Without it every MCP call is rejected with `403 missing_operator_role`.
 
 `papaia-ctl` writes this override for you (`papaia-ctl addon install qdrant-ingest`),
 resolving the network name from `PAPAIA_PROJECT` in the core `.env`. To wire it by hand,
-attach `librechat`, `litellm` and (optionally) `nginx-proxy-manager` to the same network
+attach `librechat`, the model gateway and (optionally) `nginx-proxy-manager` to the same network
 the add-on creates:
 
 ```yaml
 # papaia-config/overrides/docker-compose.qdrant-ingest.override.yml
 services:
   librechat:
+    networks: [qdrant-ingest]
+  litellm:  # the service of the model gateway
     networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net
-  litellm:
-    networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net
+      qdrant-ingest:
+        aliases: [model-gateway]
   nginx-proxy-manager:
-    networks:
-      - ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net
+    networks: [qdrant-ingest]
 networks:
-  ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net:
+  qdrant-ingest:
+    name: ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net
     external: true
 ```
 
-`litellm` is attached for the embeddings endpoint; drop it if
+The model gateway is attached for the embeddings endpoint at
+`http://model-gateway:4000`; drop it if
 `QI_EMBEDDING_API_URL` points somewhere else. `librechat` is the MCP client;
 drop it if you only use the REST control plane. `nginx-proxy-manager` is
 only needed to publish the [web interface](#web-interface) — drop it if
@@ -548,7 +550,7 @@ vector database, not here.
 
 - **Network isolation:** both services run on the add-on's own bridge
   (`papaia-qdrant-ingest-net`, or `papaia-<env>-qdrant-ingest-net` — one per deployment
-  on a shared host), isolated from the papaia core network. Only `librechat`, `litellm`
+  on a shared host), isolated from the papaia core network. Only `librechat`, the model gateway
   and (if the web interface is enabled) `nginx-proxy-manager` are attached, via the
   generated compose override.
 - **The ingester holds the Qdrant api-key.** It writes `_collection_meta` on

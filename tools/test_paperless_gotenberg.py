@@ -144,7 +144,7 @@ class ConverterNetworks(unittest.TestCase):
                 self.assertEqual(members, {"paperless", service})
 
     def test_paperless_keeps_its_network_and_joins_both_converter_networks(self) -> None:
-        # The model network (networks.isolated; only litellm joins it) and the
+        # The model network (networks.isolated; only the model gateway joins it) and the
         # event relay's internal network follow.
         self.assertEqual(
             self.services["paperless"]["networks"],

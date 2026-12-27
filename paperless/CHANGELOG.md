@@ -5,7 +5,7 @@ format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
 operator has to do by hand are listed under `### Upgrade notes`.
 
-## [3.3.0] - 2026-12-27
+## [Unreleased]
 
 ### Changed
 - **The model gateway is addressed as `model-gateway`** (contract generation 32,

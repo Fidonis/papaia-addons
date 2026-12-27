@@ -1,5 +1,5 @@
 name: qdrant-ingest
-version: 2.2.0
+version: 2.1.4
 addon_repo: papaia-addon-qdrant-ingest
 requires:
   # Contract generation this add-on is built against; checked against the

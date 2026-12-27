@@ -64,7 +64,7 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.1` | primary | `PAPERLESS_IMAGE` |
+| [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.3` | primary | `PAPERLESS_IMAGE` |
 | [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
 | [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
@@ -1195,7 +1195,7 @@ probes, so the flags alone are tested too. No probe may see a request; `webhookU
 `downloadFrom` naming a probe are refused; a script writes nothing into the PDF; the
 converters reach neither the database, Valkey, the other converter nor an outside
 address. Paperless then consumes a `.docx`, `.xlsx`, `.odt` and an `.eml` (HTML body and
-attachment), and full-text search finds each. Paperless-ngx 3.6.1 takes no stand-alone
+attachment), and full-text search finds each. Paperless-ngx 3.6 takes no stand-alone
 `.html` file from the consume directory; HTML reaches the converters as a mail body. It needs Docker and runs
 only when asked for:
 

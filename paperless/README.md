@@ -1195,7 +1195,7 @@ probes, so the flags alone are tested too. No probe may see a request; `webhookU
 `downloadFrom` naming a probe are refused; a script writes nothing into the PDF; the
 converters reach neither the database, Valkey, the other converter nor an outside
 address. Paperless then consumes a `.docx`, `.xlsx`, `.odt` and an `.eml` (HTML body and
-attachment), and full-text search finds each. Paperless-ngx 3.6.1 takes no stand-alone
+attachment), and full-text search finds each. Paperless-ngx 3.6 takes no stand-alone
 `.html` file from the consume directory; HTML reaches the converters as a mail body. It needs Docker and runs
 only when asked for:
 

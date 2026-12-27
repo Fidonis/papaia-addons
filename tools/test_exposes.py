@@ -941,6 +941,16 @@ class QdrantTests(unittest.TestCase):
             self.assertIn("${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant"
                           ":/run/papaia/client-effects:ro", mcp["volumes"])
 
+    def test_the_folder_the_image_declares_as_a_volume_is_named(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            self.assertIn("qdrant-mcp-audit:/var/lib/qdrant-mcp-rbac",
+                          self.server(name)["volumes"])
+            self.assertIn("qdrant-mcp-audit", exposes.compose_file(REPO_ROOT / name)["volumes"])
+            manifest = components.load_manifest(REPO_ROOT / name)
+            entry = next(e for e in manifest["exposes"] if e["id"] == "qdrant.collections")
+            backup = {v["name"]: v["backup"] for v in entry["volumes"]}
+            self.assertEqual(backup["qdrant-mcp-audit"], "exclude")
+
 
 class RepositoryTests(unittest.TestCase):
     def test_no_manifest_carries_the_undecided_marker(self) -> None:

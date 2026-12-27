@@ -35,6 +35,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   effects released for it: the chat all of them, a client with a confirmed pairing with
   `mcp-qdrant` those of the pairing, any other client reads only. New optional variable
   `QDRANT_MCP_RBAC_CLIENT_EFFECTS`, by default `librechat=rwdm`.
+- **New volume `qdrant-mcp-audit`** for the folder the image of 0.8.0 declares as a volume,
+  so that no anonymous volume appears. It stays empty and is not part of a backup.
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it

@@ -495,7 +495,9 @@ docker compose -f addons/qdrant-connect/docker-compose.yml down
 # Remove the compose override and re-render papaia config
 ```
 
-Your Qdrant data is untouched by any of these — this add-on does not own the instance.
+Your Qdrant data is untouched by any of these — this add-on does not own the instance. Its one
+volume, `qdrant-mcp-audit`, is the folder of the server's audit outbox: it is empty, not part
+of a backup, and survives everything except `--clean-up` / `down -v`.
 
 ---
 

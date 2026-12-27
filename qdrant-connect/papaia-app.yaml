@@ -764,6 +764,13 @@ exposes:
         rights_check: server
     requires:
       addon_api: [32]
+    # Every named volume of docker-compose.yml is one backup item.
+    volumes:
+      - name: qdrant-mcp-audit
+        backup: exclude
+        reason:
+          de: "Ordner für das Audit-Postfach des Werkzeugservers; das Add-on richtet keines ein, er bleibt leer."
+          en: "Folder of the tool server's audit outbox; the add-on sets none up, so it stays empty."
 
 # Knowledge sources this add-on contributes to the knowledge-map profile
 # (addon_api 6, ADR 0014). The same source as the `qdrant` add-on declares,

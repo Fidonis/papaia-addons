@@ -117,6 +117,9 @@ services:
       # The list of the confirmed pairings with mcp-qdrant: the folder, not the file,
       # because the list is replaced by rename. papaia-ctl creates it before `up`.
       - ${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant:/run/papaia/client-effects:ro
+      # The folder of the server's audit outbox, which its image declares as a volume:
+      # named, so that no anonymous volume appears. Empty while no outbox is set up.
+      - qdrant-mcp-audit:/var/lib/qdrant-mcp-rbac
     networks:
       - papaia-qdrant-net
     healthcheck:
@@ -143,3 +146,4 @@ networks:
 
 volumes:
   qdrant-storage:
+  qdrant-mcp-audit:

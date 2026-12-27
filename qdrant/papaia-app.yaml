@@ -776,6 +776,11 @@ exposes:
     volumes:
       - name: qdrant-storage
         backup: include
+      - name: qdrant-mcp-audit
+        backup: exclude
+        reason:
+          de: "Ordner für das Audit-Postfach des Werkzeugservers; das Add-on richtet keines ein, er bleibt leer."
+          en: "Folder of the tool server's audit outbox; the add-on sets none up, so it stays empty."
 
 # Knowledge sources this add-on contributes to the knowledge-map profile
 # (addon_api 6, ADR 0014). Rendered only while that profile is active. One

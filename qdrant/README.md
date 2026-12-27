@@ -392,6 +392,7 @@ The server holds a paired client to these effects, see [Client effects](#client-
 | Volume | Backup |
 |---|---|
 | `qdrant-storage` (collections, the grant list `_rbac_acl` and `_collection_meta`) | included |
+| `qdrant-mcp-audit` (the folder of the server's audit outbox, empty) | not included |
 
 ---
 
@@ -465,7 +466,8 @@ docker compose -f addons/qdrant/docker-compose.yml down
 # Remove the compose override and re-render papaia config
 ```
 
-The `qdrant-storage` volume survives everything except `--clean-up` / `down -v`.
+The volumes `qdrant-storage` and `qdrant-mcp-audit`, the second one empty, survive everything
+except `--clean-up` / `down -v`.
 
 ---
 

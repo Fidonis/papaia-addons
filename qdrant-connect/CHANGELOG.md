@@ -58,12 +58,19 @@ operator has to do by hand are listed under `### Upgrade notes`.
     http://localhost:6333/collections/_rbac_acl/points/scroll
   ```
 
+- **The chat names its route class.** `papaia-ctl` sets `X-Papaia-Route-Class` on the chat's
+  entry of this add-on: the lowest route class among the models the chat offers, and `public`
+  when the chat has an endpoint outside the model gateway or the gateway has no route. A
+  collection above it is refused there. At `public` that includes every collection without
+  `data_class`, so the chat no longer searches them: take the lower-class models and outside
+  endpoints out of the chat, or set a collection that really is public to `public` with
+  `set_collection_class`. An entry written by hand has to set the header itself.
 - **Clients other than the chat.** From now on a client without a confirmed pairing, for
   example a script with its own audience mapper, reads only: name it in
-  `QDRANT_MCP_RBAC_CLIENT_EFFECTS` if it has to write or administer. A pairing releases no
-  administration, so `grant_access`, `revoke_access`, `list_acl`, `refresh_acl`,
-  `set_collection_class`, `export_personal_data` and `erase_personal_data` are refused to the
-  workplace, also for a holder of `qdrant-admin`; they work in the chat.
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`, next to the chat, if it has to write or administer. A
+  pairing releases no administration, so `grant_access`, `revoke_access`, `list_acl`,
+  `refresh_acl`, `set_collection_class`, `export_personal_data` and `erase_personal_data` are
+  refused to the workplace, also for a holder of `qdrant-admin`; they work in the chat.
 - With an external identity provider, check that the tokens carry `azp` and that the chat's
   client id is the one in `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
 - `grant_access` takes `access: "m"` only for the collection `*`. Stored grants of another
@@ -77,9 +84,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   master key, the gateway refuses a collection above the class of the embedding route.
 - The catalog entry changes, so modules that approved the server ask for a new approval.
 - **Going back to 0.5.3:** grants of groups and persons and grants with the identity marker
-  are skipped. Personal collections, data classes, client effects and fencing are unknown to it: global
-  manage can read personal collections with the generic tools, and classified collections are
-  served. Export or erase the personal collections first.
+  are skipped. Personal collections, data classes, client effects and fencing are unknown to
+  it: global manage can read personal collections with the generic tools, and classified
+  collections are served. Export or erase the personal collections first.
 
 ## [3.0.2] - 2026-12-17
 

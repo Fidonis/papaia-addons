@@ -176,10 +176,17 @@ writes that entry has to keep the field.
 
 A request carries a route class, the class of the model its answer goes to, in the header
 `X-Papaia-Route-Class`. Without the header `QDRANT_MCP_RBAC_DEFAULT_ROUTE_CLASS` applies
-(`internal`), and the chat sends none to this add-on. A collection above the class of a request
-is refused with `class_exceeded`, for global manage too. Raising the default applies to every
-client that sends no header: do it only when every model behind those clients may read that
-class.
+(`internal`). A collection above the class of a request is refused with `class_exceeded`, for
+global manage too. Raising the default applies to every client that sends no header: do it only
+when every model behind those clients may read that class.
+
+For the chat, `papaia-ctl` sets the header on this add-on's entry: the lowest route class among
+the models the chat offers, computed as for the search server of the core's `rag` profile. It is
+`public` as well when the chat has an endpoint that does not lead to the model gateway, or the
+gateway has no route. One model of a lower class lowers it for the whole chat, so a chat that
+offers a hosted model at `public` reads `public` collections only. An entry written by hand has
+to set the header itself (see
+[Add the MCP server to LibreChat](#4-add-the-mcp-server-to-librechat-seam-3)).
 
 Embedding requests name the class of the collection in `x-papaia-data-class`. With a model
 gateway key other than the master key, the gateway of papaia refuses to embed for a collection
@@ -230,11 +237,11 @@ files.
 collection of one person, by `sub`. `papaia-ctl person export|erase` does not reach the
 collections of this add-on.
 
-These collections have the class `personal`, so listing, searching and exporting them needs a
-route class of at least `personal` (see [Data classes](#data-classes)). Once an embedding model
-is set, a client that sends no route class, the chat among them, can therefore add and delete
-personal documents under the default route class `internal`, but not list, search or export
-them. The same applies to `export_personal_data`.
+These collections have the class `personal`, so listing, searching and exporting them, also
+with `export_personal_data`, needs a route class of at least `personal` (see
+[Data classes](#data-classes)). A request of a lower class, such as the default `internal`, can
+still add and delete personal documents. The chat has that class only when every model it
+offers may read `personal` data.
 
 ---
 
@@ -379,6 +386,9 @@ mcpServers:
     url: http://qdrant-mcp:8000/mcp
     headers:
       Authorization: "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"
+      # Set the lowest route class among the models the chat offers, "public" when
+      # in doubt (see "Data classes").
+      X-Papaia-Route-Class: "public"
     startup: false
 ```
 
@@ -497,7 +507,8 @@ docker compose -f addons/qdrant-connect/docker-compose.yml down
 
 Your Qdrant data is untouched by any of these — this add-on does not own the instance. Its one
 volume, `qdrant-mcp-audit`, is the folder of the server's audit outbox: it is empty, not part
-of a backup, and survives everything except `--clean-up` / `down -v`.
+of a backup, and removed only by `papaia-ctl addon uninstall qdrant-connect --clean-up` or
+`docker compose ... down -v`.
 
 ---
 

@@ -28,7 +28,7 @@ FROM docker.io/library/mediawiki:1.43.15@sha256:e4d8bd8d9ae30e39ede27f015e85e75f
 ARG PLUGGABLEAUTH_REF=afec61097c7b08e0c67641cc9cb5ee27b2d627f7
 ARG OPENIDCONNECT_REF=975992f2978e11f66b1ad5fd64e005592ba2fec3
 ARG LOCKDOWN_REF=acd8edcd542f8b057929908667d4962ee295cc0f
-ARG OAUTH_REF=ce3cc800e24142c04654d59597b0f89c107e3dd2
+ARG OAUTH_REF=74bca45641acb3afe30f225db4aab92ee0ff0cad
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 

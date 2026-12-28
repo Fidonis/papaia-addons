@@ -34,6 +34,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   CVE-2026-151274, CVE-2026-151277, CVE-2026-151278, CVE-2026-151279, CVE-2026-151280,
   CVE-2026-151288, CVE-2026-151291, CVE-2026-151292 and CVE-2026-151294 (MediaWiki's
   [release notes](https://www.mediawiki.org/wiki/Release_notes/1.43)).
+- The OAuth extension moves to a newer commit of its REL1_43 branch, which fixes CVE-2026-132725
+  and CVE-2026-151293. The other extensions keep their commits.
 - The base image carries every Debian package the wiki image raised itself so far, in the same
   version, so the image raises none any more. The upgrade of `symfony/yaml` to 5.4.57 stays:
   MediaWiki 1.43.15 still names 5.4.56.

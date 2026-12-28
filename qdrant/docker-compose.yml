@@ -59,7 +59,7 @@ services:
   #  OIDC_ISSUER via extra_hosts.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-mcp:
-    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.5.3@sha256:c98a518806f6819508c587e65d05880681f75b029f2230c1ac1b5782cadc194c}
+    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.8.0@sha256:0800080008000800080008000800080008000800080008000800080008000800}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:           ${OIDC_ISSUER}

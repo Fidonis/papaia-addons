@@ -16,7 +16,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The knowledge-map entry `qdrant.search` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
-- **The catalog entry and the configuration follow qdrant-mcp-rbac 0.7.0 and 0.8.0.** The
+- **BREAKING: qdrant-mcp-rbac 0.5.3 -> 0.8.0** in one step over 0.7.0 (0.6.0 was never
+  released). Clients other than the chat only read until a pairing or a setting releases more,
+  the chat reads up to the route class of its models, and some grants are skipped; see the
+  upgrade notes and the
+  [changelog of qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac/blob/v0.8.0/CHANGELOG.md).
+- **The catalog entry and the configuration follow qdrant-mcp-rbac 0.8.0.** The
   entry `qdrant.collections` declares every tool of 0.8.0, the one the core's `rag` profile
   declares: searching all own collections, keyword search, reading, outlining and quoting a
   document, writing documents as text, personal documents, the export and erasure of a

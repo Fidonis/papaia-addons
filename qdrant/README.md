@@ -39,7 +39,7 @@ variable in `<papaia-config>/addons/qdrant/.env` to run another one.
 | Component | Version | Role | Image variable |
 |---|---|---|---|
 | [Qdrant](https://github.com/qdrant/qdrant) | `v1.20.4` | primary | `QDRANT_IMAGE` |
-| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.3` | primary | `QDRANT_MCP_IMAGE` |
+| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.8.0` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
 
 The add-on `qdrant-connect` pins the same `qdrant-mcp-rbac` reference, so one scan and one
@@ -443,10 +443,12 @@ Collections without such an entry remain usable through `search_collection` (vec
 results out), `search_collection_by_keyword`, `scroll_collection`, `list_documents` and
 `read_document`.
 
-The [`qdrant-ingest`](../qdrant-ingest/) add-on writes
-`text`, `source` and `chunk_index`: keyword search, `read_document` and `check_quotes` work on
-its collections, an outline is a single entry, hits carry no page numbers and text search is by
-the dense vector.
+The [`qdrant-ingest`](../qdrant-ingest/) add-on writes these fields with qdrant-ingest 1.5.0:
+`text`, `source` and `chunk_index`, `section` where a document has headings, and `page_start` and
+`page_end` for PDF files. A new collection gets a full-text index that finds phrases, and the
+sparse vector for hybrid search when its job sets `target.hybrid`. Chunks written by 0.3.4 lack
+headings and pages until the job runs in the mode `full`. A job can also write `acl_users` and
+`acl_groups`; they take effect on collections named in `QDRANT_MCP_RBAC_IDENTITY_COLLECTIONS`.
 
 ---
 

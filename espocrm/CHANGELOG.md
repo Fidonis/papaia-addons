@@ -19,9 +19,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   fixes CVE-2026-124747.
 
 ### Upgrade notes
-- Configuration, volumes and the EspoCRM image are unchanged; nothing is migrated.
-- Needs papaia 1.16.0: an earlier core lists the relay image 0.1.1 in its suite bill of
-  materials and refuses another tag of a listed repository, so a host on it stays on 0.1.1.
+- The EspoCRM image takes the tag `10.0.13-0.2.0` of this version; its Dockerfile is the one
+  of 0.1.1. Configuration and volumes are unchanged; nothing is migrated.
+- Needs papaia 1.16.0: an earlier core lists the EspoCRM image 10.0.13-0.1.1 and the relay image
+  0.1.1 in its suite bill of materials and refuses another tag of a listed repository, so a host on it stays on 0.1.1.
 
 ## [0.1.1] - 2026-12-17
 

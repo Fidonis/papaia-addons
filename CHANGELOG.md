@@ -61,11 +61,13 @@ unchanged.
 - The event relays of `espocrm` (0.1.2) and `paperless` (0.2.2) carry the fixed
   BusyBox (CVE-2026-124747), and PostgreSQL and Valkey of `paperless` run on
   rebuilt images.
-- The scan exceptions are rebuilt from the scans of the new images and expire on
-  2027-01-10.
+- The scan exceptions of the third-party images are rebuilt from new scans and
+  expire on 2027-01-10.
 
 ### Upgrade notes
 - **Upgrade the core to papaia 1.16.0 before these add-ons.**
+- **`paperless` 3.1.0 or older moves to 3.2.0 (papaia-addons 1.7.0) before the
+  upgrade of the core**, which refuses its PostgreSQL image otherwise.
 - **`qdrant-ingest`: back up the volume `qi-state` and delete the `QI_UI_…` lines
   from the add-on's `.env` before the upgrade**, and delete the Keycloak client
   `qdrant-ingest-ui` by hand afterwards.

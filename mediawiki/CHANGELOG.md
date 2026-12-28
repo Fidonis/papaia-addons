@@ -28,11 +28,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
   80 cannot be forwarded (#197).
 
 ### Upgrade notes
-- The wiki image, the configuration and the database are unchanged; nothing is migrated.
+- The wiki image takes the tag `1.43.13-1.3.0` of this version; its Dockerfile is the one of
+  1.2.2. The configuration and the database are unchanged; nothing is migrated.
 - The template *Record knowledge* needs papaia 1.16.0 and papaia-work 0.6.0. An administrator
   of the workplace sets it up once (README, Fill the wiki through interviews).
-- Needs papaia 1.16.0: an earlier core lists the MCP server 0.25.0 in its suite bill of
-  materials and refuses another tag of a listed repository, so a host on it stays on 1.2.2.
+- Needs papaia 1.16.0: an earlier core lists the wiki image 1.43.13-1.2.2 and the MCP server
+  0.25.0 in its suite bill of materials and refuses another tag of a listed repository, so a
+  host on it stays on 1.2.2.
 
 ## [1.2.2] - 2026-12-17
 

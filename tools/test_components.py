@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 import unittest
@@ -387,6 +388,32 @@ class ReleaseTests(unittest.TestCase):
         self.commit("bump")
         problems = components.release_check(self.root, "v1.0.0")
         self.assertEqual(len(problems), 1, problems)
+
+    def pin(self, tag: str, digest: str) -> None:
+        compose = self.addon / components.COMPOSE
+        text = re.sub(r"demo:[^}]+}", f"demo:{tag}@sha256:{digest * 64}}}", compose.read_text(encoding="utf-8"))
+        write(compose, text)
+        components.fix_addon(self.addon)
+
+    def test_a_released_tag_with_another_digest_fails(self) -> None:
+        self.pin("1.2.3", "a")
+        self.commit("pin")
+        git(self.root, "tag", "v1.0.1")
+        self.pin("1.2.3", "b")
+        self.bump("1.1.0")
+        self.commit("rebuilt image under the released tag")
+        problems = components.release_check(self.root, "v1.0.1")
+        self.assertEqual(len(problems), 1, problems)
+        self.assertIn("demo:1.2.3 with another digest than v1.0.1", problems[0])
+
+    def test_the_new_digest_under_another_tag_passes(self) -> None:
+        self.pin("1.2.3", "a")
+        self.commit("pin")
+        git(self.root, "tag", "v1.0.1")
+        self.pin("1.2.3-alpine3.25", "b")
+        self.bump("1.1.0")
+        self.commit("rebuilt image under a tag of its own")
+        self.assertEqual(components.release_check(self.root, "v1.0.1"), [])
 
     def test_docs_only_change_needs_no_bump(self) -> None:
         write(self.addon / "notes.md", "more words\n")

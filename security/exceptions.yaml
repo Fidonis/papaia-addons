@@ -9666,7 +9666,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.24.12, 1.25.6, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.12, 1.25.6, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9676,7 +9676,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.24.11, 1.25.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.11, 1.25.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9686,7 +9686,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: CRITICAL
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. Not reachable: the gosu binary of this image contains no function of crypto/tls, crypto/x509 or net (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there; the scanner goes by the version of the Go standard library alone. gosu only changes the user once, when the container starts. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.24.13, 1.25.7, 1.26.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. Not reachable: the gosu binary of this image contains no function of crypto/tls, crypto/x509 or net (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there; the scanner goes by the version of the Go standard library alone. gosu only changes the user once, when the container starts. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9696,7 +9696,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.10, 1.27.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.10, 1.27.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9706,7 +9706,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.8, 1.26.1, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.8, 1.26.1, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9716,7 +9716,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.11, 1.26.4, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9726,7 +9726,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9736,7 +9736,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9746,7 +9746,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.9, 1.26.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9756,7 +9756,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9766,7 +9766,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9776,7 +9776,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9786,7 +9786,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9796,7 +9796,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9806,7 +9806,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.12, 1.26.5, 1.27.0-rc.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9816,7 +9816,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9826,7 +9826,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.10, 1.26.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9836,7 +9836,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.11, 1.26.4, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.11, 1.26.4, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9846,7 +9846,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9856,7 +9856,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9866,7 +9866,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9876,7 +9876,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9886,7 +9886,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.25.13, 1.26.6, 1.27.0-rc.3, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9896,7 +9896,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9906,7 +9906,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9916,7 +9916,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.9, 1.27.2, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. gosu only switches to the unprivileged user at container start and handles no network or untrusted input. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9926,7 +9926,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time when a program converts a very long Unicode host name. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs processor time when a program converts a very long Unicode host name. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9936,7 +9936,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program parses a Content-Type or Content-Disposition header with very many parameters. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9946,7 +9946,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw costs memory when a program reads forms whose Content-Disposition headers are very long. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
@@ -9956,7 +9956,7 @@ exceptions:
     digest: sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
     severity: HIGH
     reason: >-
-      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7-trixie; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
+      stdlib v1.24.6 (gobinary usr/local/bin/gosu) in docker.io/library/postgres:18.7; fixed in 1.26.12, 1.27.5, but 18.7 is still the newest PostgreSQL 18 release and its newest build, checked 2026-12-27 on linux/amd64 and linux/arm64, does not ship it yet. The flaw lets an HTTPS proxy read requests of a Go program that is set up to use it. Not reachable: the gosu binary of this image contains no function of net, net/http, mime or idna (its Go function table, checked 2026-12-16 on linux/amd64; the rebuilt image installs the same gosu 1.20 release), so the vulnerable code is not there. gosu only changes the user once, when the container starts. paperless-db: no published port, reached only by Paperless. Resolved by a pin of an upstream build with the fix.
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27

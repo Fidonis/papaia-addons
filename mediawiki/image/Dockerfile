@@ -23,7 +23,7 @@
 # ═══════════════════════════════════════════════════════════════════════════
 FROM docker.io/library/composer:2.11.3@sha256:7300b1d7254fa3d1db0d6b30f006f7898fc768f28db6720607cb66e59566032f AS composer
 
-FROM docker.io/library/mediawiki:1.43.13@sha256:37070403ae62f77add55017a7692d9e4e1d068128f002d2ac91e278b2ffd8bd2
+FROM docker.io/library/mediawiki:1.43.15@sha256:e4d8bd8d9ae30e39ede27f015e85e75f554b2562081db5334dfbffc9658d480d
 
 ARG PLUGGABLEAUTH_REF=afec61097c7b08e0c67641cc9cb5ee27b2d627f7
 ARG OPENIDCONNECT_REF=975992f2978e11f66b1ad5fd64e005592ba2fec3
@@ -33,53 +33,6 @@ ARG OAUTH_REF=ce3cc800e24142c04654d59597b0f89c107e3dd2
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-
-# Debian security updates that the base digest does not carry yet, each
-# raised to exactly the fixed version (no blanket upgrade). Drop a line once
-# the base image ships that version or a newer one. One comment line per pin
-# names the package, the version and the advisory it fixes
-# (tools/test_mediawiki_image.py holds the two lists together):
-#
-#   libzstd1                 1.5.7+dfsg-1+deb13u1  CVE-2026-124851
-#   libssl3t64               3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
-#   openssl                  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
-#   openssl-provider-legacy  3.5.10-1~deb13u1      CVE-2026-107494, CVE-2026-124709 (DSA-6682-1)
-#   libc6                    2.41-12+deb13u6       CVE-2026-136270
-#   libc-bin                 2.41-12+deb13u6       CVE-2026-136270
-#   libc-dev-bin             2.41-12+deb13u6       CVE-2026-136270
-#   libc6-dev                2.41-12+deb13u6       CVE-2026-136270
-#   login.defs               1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
-#   passwd                   1:4.17.5-0+deb13u1    CVE-2026-150246 (DSA-6714-1)
-#   linux-libc-dev           6.12.122-1            CVE-2026-139281, CVE-2026-145924 (CRITICAL) and 177 HIGH kernel CVEs
-#   apache2                  2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
-#   apache2-bin              2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
-#   apache2-data             2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
-#   apache2-utils            2.4.72-1~deb13u1      CVE-2026-137827 (CRITICAL), CVE-2026-121991, CVE-2026-130807, CVE-2026-138782, CVE-2026-141404
-#
-# The build fails on purpose when a pin no longer applies: the Debian security
-# mirror keeps only the newest version of a package, and `--only-upgrade` to a
-# version older than the one in the base digest would be a downgrade. Both
-# break a rebuild of an already released tag (and the compose `build:`
-# fallback), instead of silently taking a different package set than the one
-# that was scanned. So the pins move with every rebuild: re-pin each line to
-# the current fixed version or drop it, and remove the whole block at the next
-# wiki base image bump that carries these versions.
-ARG DEBIAN_SECURITY_UPGRADES="\
-libzstd1=1.5.7+dfsg-1+deb13u1 \
-libssl3t64=3.5.10-1~deb13u1 \
-openssl=3.5.10-1~deb13u1 \
-openssl-provider-legacy=3.5.10-1~deb13u1 \
-libc6=2.41-12+deb13u6 \
-libc-bin=2.41-12+deb13u6 \
-libc-dev-bin=2.41-12+deb13u6 \
-libc6-dev=2.41-12+deb13u6 \
-login.defs=1:4.17.5-0+deb13u1 \
-passwd=1:4.17.5-0+deb13u1 \
-linux-libc-dev=6.12.122-1 \
-apache2=2.4.72-1~deb13u1 \
-apache2-bin=2.4.72-1~deb13u1 \
-apache2-data=2.4.72-1~deb13u1 \
-apache2-utils=2.4.72-1~deb13u1"
 
 # PHP packages of the vendor directory of MediaWiki core (/var/www/html/vendor)
 # with a published security fix that the MediaWiki release does not ship yet,
@@ -105,8 +58,6 @@ apache2-utils=2.4.72-1~deb13u1"
 # hadolint ignore=DL3008,SC2016
 RUN --mount=type=bind,source=core-vendor.lock,target=/tmp/core-vendor.lock \
     apt-get update \
-    && read -r -a upgrades <<< "$DEBIAN_SECURITY_UPGRADES" \
-    && apt-get install -y --no-install-recommends --only-upgrade "${upgrades[@]}" \
     && apt-get install -y --no-install-recommends git unzip \
     && fetch() { \
          git init -q "$2" \

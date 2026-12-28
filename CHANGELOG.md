@@ -58,6 +58,8 @@ unchanged.
   the images of `paperless` 3.2.0 and accept a host that still runs it.
 
 ### Security
+- `mediawiki` 1.3.0 moves the wiki from MediaWiki 1.43.13 to 1.43.15, which includes
+  the security release 1.43.14.
 - The event relays of `espocrm` (0.1.2) and `paperless` (0.2.2) carry the fixed
   BusyBox (CVE-2026-124747), and PostgreSQL and Valkey of `paperless` run on
   rebuilt images.
@@ -73,6 +75,8 @@ unchanged.
   `qdrant-ingest-ui` by hand afterwards.
 - **`qdrant` and `qdrant-connect`: check the stored grants before the upgrade** and
   name every client that has to write in `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
+- `mediawiki`: signing in with a local password takes about 0.1 seconds more computing
+  time, because MediaWiki 1.43.15 raises the cost of its password hashing.
 - Every step is in the `CHANGELOG.md` of the add-on.
 
 ## [1.7.0] - 2026-12-17

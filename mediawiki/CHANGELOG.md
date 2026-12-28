@@ -27,9 +27,26 @@ operator has to do by hand are listed under `### Upgrade notes`.
   installation. The start script forwards the port of the issuer's address to the proxy; port
   80 cannot be forwarded (#197).
 
+### Security
+- The wiki image is built on MediaWiki 1.43.15 (base image `docker.io/library/mediawiki:1.43.15`,
+  index `sha256:e4d8bd8d9ae30e39ede27f015e85e75f554b2562081db5334dfbffc9658d480d`) instead of
+  1.43.13. The security release 1.43.14 on the way fixes CVE-2026-151259, CVE-2026-151261,
+  CVE-2026-151274, CVE-2026-151277, CVE-2026-151278, CVE-2026-151279, CVE-2026-151280,
+  CVE-2026-151288, CVE-2026-151291, CVE-2026-151292 and CVE-2026-151294 (MediaWiki's
+  [release notes](https://www.mediawiki.org/wiki/Release_notes/1.43)).
+- The base image carries every Debian package the wiki image raised itself so far, in the same
+  version, so the image raises none any more. The upgrade of `symfony/yaml` to 5.4.57 stays:
+  MediaWiki 1.43.15 still names 5.4.56.
+
 ### Upgrade notes
-- The wiki image takes the tag `1.43.13-1.3.0` of this version; its Dockerfile is the one of
-  1.2.2. The configuration and the database are unchanged; nothing is migrated.
+- **The wiki moves to MediaWiki 1.43.15**, image tag `1.43.15-1.3.0`. The first start of the new
+  container runs MediaWiki's database update, as after every image change; from 1.43.13 to 1.43.15
+  the schema does not change. The wiki answers once the log says `ready`. The configuration is
+  unchanged.
+- **Signing in with a password kept in the wiki costs more computing time**, about 0.1 seconds per
+  login: MediaWiki 1.43.15 raises the cost of its password hashing (PBKDF2 with 220,000 rounds
+  instead of 30,000). This concerns the local administrator and the service account other add-ons
+  use, not signing in through Keycloak. Stored passwords stay valid; nothing has to be done.
 - The template *Record knowledge* needs papaia 1.16.0 and papaia-work 0.6.0. An administrator
   of the workplace sets it up once (README, Fill the wiki through interviews).
 - Needs papaia 1.16.0: an earlier core lists the wiki image 1.43.13-1.2.2 and the MCP server

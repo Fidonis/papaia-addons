@@ -32,6 +32,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
   changes anything (`missing generation 32`); the installed version keeps running there.
+- **A host that still runs `paperless` 3.1.0 or older moves to 3.2.0 first**, on papaia 1.15.0.
+  3.1.0 pinned `postgres:18.7` with an earlier digest, which the bill of materials of papaia
+  1.16.0 cannot list next to the one of this version, so the upgrade of the core refuses it.
 - An `.env` that sets `PAPERLESS_AI_LLM_ENDPOINT` or
   `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT` keeps its value. Remove a line that holds
   `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM

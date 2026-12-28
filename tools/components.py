@@ -24,7 +24,8 @@ Commands:
   fix            rewrite the derived places from Compose
   report         Markdown matrix of what changed since a ref
   release-check  fail when an add-on changed since a ref without a version bump,
-                 or moved to a version its CHANGELOG.md has no section for
+                 moved to a version its CHANGELOG.md has no section for, or pins
+                 a repository and tag of the ref with another digest
 """
 
 from __future__ import annotations
@@ -564,8 +565,38 @@ def report(root: Path, ref: str, everything: bool) -> str:
     return "\n".join(rows)
 
 
-def release_check(root: Path, ref: str) -> list[str]:
+def tagged_digest(ref: str) -> tuple[str, str]:
+    """`name:tag@sha256:...` -> (`name:tag`, `sha256:...`), the digest "" without one."""
+    name, _, digest = ref.partition("@")
+    return name, digest
+
+
+def reused_tags(root: Path, ref: str) -> list[str]:
+    """Image defaults that carry a repository and tag of `ref` with another digest.
+
+    The core's bill of materials keeps one digest per repository and tag. With the new
+    one listed, an upgrade of the core refuses a host that still runs the old one.
+    """
+    before: dict[str, str] = {}
+    for path in addon_dirs(root):
+        images, _ = read_compose_images(git_show(root, ref, f"{path.name}/{COMPOSE}") or "")
+        before.update(name for name in map(tagged_digest, images.values()) if name[1])
     problems = []
+    for path in addon_dirs(root):
+        compose = path / COMPOSE
+        images, _ = read_compose_images(compose.read_text(encoding="utf-8")) if compose.is_file() else ({}, [])
+        for var, image in images.items():
+            name, digest = tagged_digest(image)
+            if digest and before.get(name, digest) != digest:
+                problems.append(
+                    f"{path.name}: {var} pins {name} with another digest than {ref}; "
+                    "name the new digest by another tag"
+                )
+    return problems
+
+
+def release_check(root: Path, ref: str) -> list[str]:
+    problems = reused_tags(root, ref)
     for path in addon_dirs(root):
         name = path.name
         old_text = git_show(root, ref, f"{name}/{MANIFEST}")

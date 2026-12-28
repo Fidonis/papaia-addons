@@ -34,16 +34,18 @@ variable in `<papaia-config>/addons/qdrant-connect/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.5.3` | primary | `QDRANT_MCP_IMAGE` |
+| [qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac) | `0.8.0` | primary | `QDRANT_MCP_IMAGE` |
 <!-- components:end -->
 
 The add-on `qdrant` pins the same `qdrant-mcp-rbac` reference, so one scan and one upgrade
-cover both. From 0.4.0 on the server rejects a bearer token without an `exp` or an `aud` claim
-(Keycloak sets both; check an external identity provider) and warns when
-`QDRANT_MCP_QDRANT_JWT_SECRET` is shorter than 32 bytes. From 0.5.0 on it also serves `describe_access` and `check_access`, admits a
-person whose roles carry no grant with an empty access list (no HTTP 403 `no_mapped_roles`),
-and refuses input outside the declared schemas (numbers sent as strings, oversized input) with
-`invalid_input: <field>: <rule>`.
+cover both.
+
+The server rejects a bearer token without an `exp` or an `aud` claim (Keycloak sets both; check
+an external identity provider) and warns when `QDRANT_MCP_QDRANT_JWT_SECRET` is shorter than
+32 bytes. A person whose roles carry no grant is admitted with an empty access list, and input
+outside the declared schemas (numbers sent as strings, oversized input) is refused with
+`invalid_input: <field>: <rule>`. What to check before moving from 0.5.3 is listed in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
@@ -52,13 +54,24 @@ and refuses input outside the declared schemas (numbers sent as strings, oversiz
 `qdrant-mcp` never hands a Qdrant credential to the caller. For every request it
 
 1. validates the Keycloak Bearer token (signature, expiry, issuer, audience),
-2. resolves the caller's realm roles against the ACL collection stored *inside* Qdrant
-   (`_rbac_acl`), and
+2. resolves the caller's roles, groups and subject against the ACL collection stored *inside*
+   Qdrant (`_rbac_acl`), and
 3. derives a short-lived Qdrant JWT scoped to exactly the collections — and, where a grant
-   carries a `doc_policy`, the individual documents — those roles allow.
+   carries a `doc_policy`, the individual documents — those grants allow.
 
 Grants are data, not configuration: an operator holding the break-glass role manages them at
 runtime through the `grant_access` / `revoke_access` / `list_acl` MCP tools.
+
+A grant names a role, a group (`group:/finance`, compared with the `groups` claim, which the
+identity provider has to put into the token) or one person (`user:<sub>`). Realm roles and
+client roles of the token count; `QDRANT_MCP_OIDC_ROLE_SOURCE=realm` leaves client roles out,
+so that a client role of another application cannot match a grant made for a realm role of the
+same name.
+
+On the collections named in `QDRANT_MCP_RBAC_IDENTITY_COLLECTIONS` (none by default) a caller
+without global manage reads only the points that name them in `acl_users` or one of their
+groups in `acl_groups`, and cannot write them. Run `grant_access` again for grants that existed
+before a collection was named there, so that they carry the marker of the filter.
 
 ---
 
@@ -86,6 +99,12 @@ QDRANT__SERVICE__JWT_RBAC=true
 > per-user enforcement this add-on provides only holds for traffic that actually goes through
 > `qdrant-mcp`.
 
+Hybrid search needs Qdrant 1.15.2 or later, phrase search 1.15 or later. The server changes the
+instance in the places its tools name: grants, collection metadata, the indexes it needs
+(among them the full-text index of a keyword search) and personal collections. An ingest that
+stores its text in another payload field than `text`, for example `page_content`, needs
+`QDRANT_MCP_SEARCH_TEXT_FIELD`.
+
 Text search (`search_collection_by_text`) additionally requires an OpenAI-compatible embeddings
 endpoint and a populated `_collection_meta` collection — see
 [Ingesting documents](#ingesting-documents).
@@ -112,6 +131,117 @@ variable empty via a generated override.
 > If the MCP server logs `Unexpected error during OIDC validation` with an
 > `ssl.SSLCertVerificationError` and clients see `auth_internal_error`, this
 > variable is pointed at a CA that does not sign the Keycloak certificate.
+
+---
+
+## Search and reading
+
+| Tools | What they do |
+|---|---|
+| `search_collection_by_text`, `search_my_collections` | a text query against one collection, or against every collection the person may read |
+| `search_collection_by_keyword` | the words of the query as they stand in the payload field `text` |
+| `read_document`, `outline_document` | the pieces of one document in order, and its headings |
+| `check_quotes` | whether quotations stand in a document word for word |
+| `upsert_documents` | writes documents as text, embedded by the server (needs `rw`) |
+
+- **Hybrid search** is on by default and applies to collections that carry the sparse vector
+  `text-sparse` next to the dense one. Every other collection is searched by its dense vector as
+  before; nothing has to be re-indexed. `mode` (`hybrid` or `dense`) chooses per call for one
+  collection, and `max_per_document` limits the hits of one document.
+- **Reranking** is off. Set `QDRANT_MCP_RERANK_MODEL` to a reranking model that the embeddings
+  endpoint serves under `/rerank`; the text of the candidates is sent there, with the same key.
+- **Keyword search** matches every word of the query where the collection has a full-text index
+  on `text` (`QDRANT_MCP_SEARCH_TEXT_FIELD`), and the exact substring where it has none. The
+  first keyword search of a caller with global manage creates the index. `phrase: true` finds
+  the words side by side; it needs an index made for phrases (Qdrant 1.15 or later). An existing
+  index is left as it is: drop it, and the next phrase search of a caller with global manage
+  creates it again.
+- **Documents** are found by the payload fields `source` and `chunk_index`. Headings come from
+  `section` and page numbers from `page_start` and `page_end`; where an ingest does not write
+  them, an outline is a single entry and hits carry no pages.
+- **Returned text is fenced.** The text fields of every hit (`QDRANT_MCP_RBAC_FENCE_FIELDS`)
+  are wrapped in a marker that changes with each request, named in the answer as `fence`, and
+  chat template control tokens are removed from returned strings. A client that compares stored
+  text byte for byte needs `QDRANT_MCP_RBAC_FENCE_RESULTS=false`.
+
+---
+
+## Data classes
+
+Every collection has a data class, from least to most sensitive: `public`, `internal`,
+`partner_contact`, `personal`, `employee`, `confidential`, `special`, `professional_secret`.
+It is the field `data_class` of the collection's entry in `_collection_meta`. Without the field
+a collection is `internal`; `set_collection_class` (global manage) sets it. Whatever else
+writes that entry has to keep the field.
+
+A request carries a route class, the class of the model its answer goes to, in the header
+`X-Papaia-Route-Class`. Without the header `QDRANT_MCP_RBAC_DEFAULT_ROUTE_CLASS` applies
+(`internal`). A collection above the class of a request is refused with `class_exceeded`, for
+global manage too. Raising the default applies to every client that sends no header: do it only
+when every model behind those clients may read that class.
+
+For the chat, `papaia-ctl` sets the header on this add-on's entry: the lowest route class among
+the models the chat offers, computed as for the search server of the core's `rag` profile. It is
+`public` as well when the chat has an endpoint that does not lead to the model gateway, or the
+gateway has no route. One model of a lower class lowers it for the whole chat, so a chat that
+offers a hosted model at `public` reads `public` collections only. An entry written by hand has
+to set the header itself (see
+[Add the MCP server to LibreChat](#4-add-the-mcp-server-to-librechat-seam-3)).
+
+Embedding requests name the class of the collection in `x-papaia-data-class`. With a model
+gateway key other than the master key, the gateway of papaia refuses to embed for a collection
+above the class of the embedding route.
+
+---
+
+## Client effects
+
+The server applies the effects of a confirmed pairing itself: the client a token was issued to
+(claim `azp`) may use only the effects released for it, whatever the person holds.
+
+| Calling client | Effects at the server |
+|---|---|
+| the chat (`librechat`) | all, administration included |
+| a client with a confirmed pairing with `mcp-qdrant` | those of the pairing: `r` reads, `w` writes, `d` deletes |
+| any other client, and a token without `azp` | reads only |
+
+- **A pairing never releases administration:** `grant_access`, `revoke_access`, `list_acl`,
+  `refresh_acl`, `set_collection_class`, `export_personal_data` and `erase_personal_data`. A
+  person holding `qdrant-admin` uses them in the chat, or through a client named in
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
+- `QDRANT_MCP_RBAC_CLIENT_EFFECTS` names clients with their effects, as `client=letters`,
+  comma-separated (`r`, `w`, `d`, and `m` for administration). The default is `librechat=rwdm`
+  and a value replaces it, so keep the chat in it. A client named there is not governed by its
+  pairing. With an external identity provider whose chat client has another id, name that id.
+- papaia-ctl writes the pairings to `security/addon-azp/mcp-qdrant/` in the configuration
+  directory. The server reads the list on each call, so a changed pairing needs no restart.
+  While the list is empty, missing or invalid, no pairing releases anything: those clients read
+  only.
+- The server looks up its own audience in the list. With another `QDRANT_MCP_OIDC_AUDIENCE` no
+  pairing matches.
+- A refused call answers `forbidden: the calling client '<client>' is not released for effect`,
+  followed by the effect and the operation.
+
+---
+
+## Personal documents
+
+Every person can keep documents that only they read, in a collection of their own that no grant
+opens. `QDRANT_MCP_PERSONAL_EMBEDDING_MODEL` names the embedding model such a collection is
+created with; while it is empty, none is created. The tools are `add_personal_document`,
+`list_personal_documents`, `search_personal_documents`, `export_personal_documents` and
+`delete_personal_document`. A document is given as text: this add-on sets up no extraction of
+files.
+
+`export_personal_data` and `erase_personal_data` (global manage) export and erase the
+collection of one person, by `sub`. `papaia-ctl person export|erase` does not reach the
+collections of this add-on.
+
+These collections have the class `personal`, so listing, searching and exporting them, also
+with `export_personal_data`, needs a route class of at least `personal` (see
+[Data classes](#data-classes)). A request of a lower class, such as the default `internal`, can
+still add and delete personal documents. The chat has that class only when every model it
+offers may read `personal` data.
 
 ---
 
@@ -256,6 +386,9 @@ mcpServers:
     url: http://qdrant-mcp:8000/mcp
     headers:
       Authorization: "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"
+      # Set the lowest route class among the models the chat offers, "public" when
+      # in doubt (see "Data classes").
+      X-Papaia-Route-Class: "public"
     startup: false
 ```
 
@@ -283,7 +416,7 @@ keeping its own description of the server.
 | Address | `qdrant-mcp:8000/mcp` (internal) |
 | Audience | `mcp-qdrant` |
 | Identity | the person |
-| Operations | every tool of `qdrant-mcp-rbac` 0.5.0, with effect (`read`, `write`, `delete`, `check`), input schema and highest data class |
+| Operations | every tool of `qdrant-mcp-rbac` 0.8.0, with effect (`read`, `write`, `delete`, `check`), input schema and highest data class |
 | Standard operations | `describe_access`, `check_access` |
 
 The entry is the one the core's `rag` profile declares for the same server, with the
@@ -314,6 +447,8 @@ second host account confirms it; while it is off (the default) the requester con
 audited as `selbstfreigabe`. Approving alone needs papaia 1.14.0 or later; an older core
 always asks for the second host account.
 
+The server holds a paired client to these effects, see [Client effects](#client-effects).
+
 ---
 
 ## Bootstrapping access
@@ -325,8 +460,9 @@ The ACL collection starts empty, so a plain user sees nothing. As the user holdi
 { "tool": "grant_access", "args": { "role": "finance", "collection": "finance", "access": "r" } }
 ```
 
-`access` is `r` (read), `rw` (read/write) or `m` (global manage). A grant may additionally carry
-a `doc_policy` restricting which individual documents inside the collection the role can see;
+`role` is a role name, `group:<path>` or `user:<sub>`. `access` is `r` (read), `rw`
+(read/write) or `m` (global manage, granted for the collection `*` only). A grant may carry
+a `doc_policy` restricting which individual documents inside the collection the holder can see;
 see the [qdrant-mcp-rbac README](https://github.com/Fidonis/qdrant-mcp-rbac#document-level-access-control-doc_policy)
 for the schema. `list_acl` shows the current state, `revoke_access` removes a grant.
 
@@ -340,8 +476,9 @@ For `search_collection_by_text` to work, each searchable collection needs an ent
 writes it. The reference implementation is `demo/bootstrap/vectorize.py` in the
 [qdrant-mcp-rbac repository](https://github.com/Fidonis/qdrant-mcp-rbac).
 
-Collections without such an entry remain fully usable through `search_collection` (vector in,
-results out), `scroll_collection` and `list_documents`.
+Collections without such an entry remain usable through `search_collection` (vector in,
+results out), `search_collection_by_keyword`, `scroll_collection`, `list_documents` and
+`read_document`.
 
 ---
 
@@ -368,7 +505,10 @@ docker compose -f addons/qdrant-connect/docker-compose.yml down
 # Remove the compose override and re-render papaia config
 ```
 
-Your Qdrant data is untouched by any of these — this add-on does not own the instance.
+Your Qdrant data is untouched by any of these — this add-on does not own the instance. Its one
+volume, `qdrant-mcp-audit`, is the folder of the server's audit outbox: it is empty, not part
+of a backup, and removed only by `papaia-ctl addon uninstall qdrant-connect --clean-up` or
+`docker compose ... down -v`.
 
 ---
 
@@ -396,3 +536,6 @@ Your Qdrant data is untouched by any of these — this add-on does not own the i
 - **External identity provider:** the client `mcp-qdrant` and the audience mapper are created
   only in the bundled Keycloak; see step 2 above.
 - **Realm roles** are outside the integration contract — `qdrant-admin` is always a manual step.
+- **No audit rows.** The server's audit outbox is not set up, so it writes no `papaia.audit/1`
+  rows.
+- **No file extraction:** personal documents are taken as text only.

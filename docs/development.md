@@ -19,7 +19,7 @@ Current catalog:
 | `paperless-connect` | The same MCP/Keycloak layer as `paperless`, pointed at an existing standalone Paperless-ngx instance instead of a bundled one |
 | `qdrant` | A Qdrant vector database with an OIDC/RBAC-secured MCP server, giving LibreChat per-user vector search |
 | `qdrant-connect` | The same MCP layer as `qdrant`, pointed at an existing standalone Qdrant instance |
-| `qdrant-ingest` | Scheduled, multi-source document ingestion (S3, WebDAV, SFTP, SMB, FTP, Google Drive, Azure Blob, HTTP, local) into an existing Qdrant collection, plus an operator web interface for managing ingest jobs |
+| `qdrant-ingest` | Scheduled, multi-source document ingestion (S3, WebDAV, SFTP, SMB, FTP, Google Drive, Azure Blob, HTTP, local) into an existing Qdrant collection, with jobs and connections as files and a REST API to run them |
 
 `papaia-ctl`, from the core `papaia` repository, is what actually installs an add-on: it reads the manifest, renders the Compose fragment and env files, imports the Keycloak clients, and registers the MCP server with LibreChat.
 
@@ -64,7 +64,7 @@ papaia-addons/
 └── README.md
 ```
 
-`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions the operator web interface manages. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `espocrm` additionally ships `image/` (the build context of its EspoCRM image: the upstream image plus the module OidcBearer and the start step), `runtime/` (the provisioning script, mounted read-only) and `bridge/` (the event relay, its own image). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
+`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions, and `connections.example.yaml`, one for the Qdrant instances they write to. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `espocrm` additionally ships `image/` (the build context of its EspoCRM image: the upstream image plus the module OidcBearer and the start step), `runtime/` (the provisioning script, mounted read-only) and `bridge/` (the event relay, its own image). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
 
 ---
 

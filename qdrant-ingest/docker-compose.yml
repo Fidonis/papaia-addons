@@ -6,18 +6,16 @@
 # Apache Tika sidecar for text extraction.
 #
 # Both services run on the isolated papaia-qdrant-ingest-net bridge network.
-# papaia-ctl generates a compose override that attaches librechat, the model gateway and
-# (optionally) nginx-proxy-manager to this network (Seam 1). Qdrant is not an
-# attachable core service, so every vector database is reached over its own URL
-# plus extra_hosts — the same path qdrant-connect uses for an existing
-# instance. The instances are declared as named connections in connections.yaml
-# (managed from the web interface), not in this file.
+# papaia-ctl generates a compose override that attaches librechat and the model gateway
+# to this network (Seam 1). Qdrant is not an attachable core service, so every
+# vector database is reached over its own URL plus extra_hosts — the same path
+# qdrant-connect uses for an existing instance. The instances are declared as
+# named connections in connections.yaml, not in this file.
 #
 # The ingester publishes one host port (QI_EXT_PORT, default 8300) on HOST_IP:
-# REST, MCP and the web interface all share it. This is a control plane, not a
-# data plane, so HOST_IP falls back to loopback when it is not set — see the
-# ports: block below. For TLS and a public hostname, put an nginx-proxy-manager
-# proxy host in front of /ui — see integration/infra/nginx/qdrant-ingest.conf.
+# REST and MCP share it. This is a control plane, not a data plane, so HOST_IP
+# falls back to loopback when it is not set — see the ports: block below. Do not
+# put a public proxy host in front of it.
 #
 # env_file reads from .env in the same directory as this file, materialized
 # from the config bundle by `papaia-ctl addon start qdrant-ingest`.
@@ -37,15 +35,13 @@ services:
   #  server refuses writes to its system collections.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-ingest:
-    image: ${QI_INGEST_IMAGE:-ghcr.io/fidonis/qdrant-ingest:0.3.4@sha256:22d630c251da0c976e0c718e2de2ca1f017a82e065d6bc8262232025d389a832}
+    image: ${QI_INGEST_IMAGE:-ghcr.io/fidonis/qdrant-ingest:1.5.0@sha256:1500150015001500150015001500150015001500150015001500150015001500}
     restart: unless-stopped
     # Jobs stop cooperatively between documents; give them room to finish.
     stop_grace_period: 60s
-    # The container now writes into a host bind mount (the catalog/
-    # subdirectory below), so it has to run as the host user that owns
-    # $PAPAIA_CONFIG_DIR. UID/GID are stamped into the core .env at
-    # `papaia-ctl setup`, same mechanism papaia-manager's own compose file
-    # uses for the same reason.
+    # The host user that owns $PAPAIA_CONFIG_DIR, so the container can read the
+    # catalog files there. UID/GID are stamped into the core .env at
+    # `papaia-ctl setup`. The qi-state and qi-cache volumes belong to this user.
     user: "${UID:-1000}:${GID:-1000}"
     # Unlike the other add-ons this one reads the .env file into the container
     # as well, not just into compose's interpolation context: operators may
@@ -70,19 +66,19 @@ services:
       QI_EMBED_RPS:              ${QI_EMBED_RPS:-0}
       # ── Connections ───────────────────────────────────────────────────────
       # Named Qdrant instances are declared in connections.yaml next to
-      # jobs.yaml (both in the read-write catalog/ subdirectory below), managed
-      # from the web interface. QI_CONNECTIONS_SECRET is the key their stored
-      # api-keys are encrypted with; connections without a key work without it.
+      # jobs.yaml, source credentials optionally in secrets.yaml. Both files hold
+      # encrypted values only; QI_CONNECTIONS_SECRET is the key they are encrypted
+      # with. Connections without an api-key work without it.
       QI_CONNECTIONS_SECRET:     ${QI_CONNECTIONS_SECRET:-}
       QI_CONNECTIONS_FILE:       ${QI_CONNECTIONS_FILE:-/config/catalog/connections.yaml}
+      QI_SECRETS_FILE:           ${QI_SECRETS_FILE:-/config/catalog/secrets.yaml}
       # ── Job catalog ───────────────────────────────────────────────────────
       # /config is the addon's bundle directory in $PAPAIA_CONFIG_DIR, mounted
-      # read-only below; /config/catalog is the one part of it mounted
-      # read-write, so the web interface can save jobs.yaml and connections.yaml
-      # without the container being able to touch its own .env. Nothing copies
-      # the files there on install — the container starts degraded but healthy
-      # while they are missing. A deployment that still has jobs.yaml at the
-      # older /config/jobs.yaml path keeps being served from there, read-only.
+      # read-only below: the ingester only reads the catalog, the operator edits
+      # the files on the host. Nothing copies them there on install — the
+      # container starts degraded but healthy while they are missing. A
+      # deployment that still has jobs.yaml at the older /config/jobs.yaml path
+      # keeps being served from there.
       QI_JOBS_FILE:              ${QI_JOBS_FILE:-/config/catalog/jobs.yaml}
       QI_JOBS_RELOAD_INTERVAL:   ${QI_JOBS_RELOAD_INTERVAL:-30}
       # ── Text extraction ───────────────────────────────────────────────────
@@ -94,6 +90,14 @@ services:
       QI_MIN_CHARS_PER_PAGE:     ${QI_MIN_CHARS_PER_PAGE:-100}
       QI_MAX_FILE_BYTES:         ${QI_MAX_FILE_BYTES:-209715200}
       QI_SHEET_ROWS:             ${QI_SHEET_ROWS:-40}
+      # Limits of ZIP archives, for jobs with expand_archives.
+      QI_ARCHIVE_MAX_ENTRIES:    ${QI_ARCHIVE_MAX_ENTRIES:-5000}
+      QI_ARCHIVE_MAX_BYTES:      ${QI_ARCHIVE_MAX_BYTES:-2147483648}
+      QI_ARCHIVE_MAX_RATIO:      ${QI_ARCHIVE_MAX_RATIO:-100}
+      # Optional second extractor, chosen per job with extraction.engine. Empty:
+      # a job that asks for docling is refused.
+      QI_DOCLING_URL:            ${QI_DOCLING_URL:-}
+      QI_DOCLING_API_KEY:        ${QI_DOCLING_API_KEY:-}
       # ── Scheduling ────────────────────────────────────────────────────────
       QI_MAX_CONCURRENT_JOBS:    ${QI_MAX_CONCURRENT_JOBS:-2}
       QI_TIMEZONE:               ${QI_TIMEZONE:-UTC}
@@ -117,16 +121,8 @@ services:
       QI_OIDC_AUDIENCE:          ${QI_OIDC_AUDIENCE:-mcp-qdrant-ingest}
       QI_OIDC_OPERATOR_ROLE:     ${QI_OIDC_OPERATOR_ROLE:-qdrant-ingest-operator}
       QI_OIDC_JWKS_CACHE_TTL:    ${QI_OIDC_JWKS_CACHE_TTL:-3600}
-      # ── Web interface ─────────────────────────────────────────────────────
-      # Stays unmounted unless OIDC_ISSUER above and every one of these three
-      # are set — same shape as MCP disabling itself on an empty OIDC_ISSUER.
-      QI_UI_ENABLED:             ${QI_UI_ENABLED:-true}
-      QI_UI_PATH:                ${QI_UI_PATH:-/ui}
-      QI_UI_PUBLIC_URL:          ${QI_UI_PUBLIC_URL:-}
-      QI_UI_CLIENT_ID:           ${QI_UI_CLIENT_ID:-qdrant-ingest-ui}
-      QI_UI_CLIENT_SECRET:       ${QI_UI_CLIENT_SECRET:-}
-      QI_UI_SESSION_SECRET:      ${QI_UI_SESSION_SECRET:-}
-      QI_UI_SESSION_TTL:         ${QI_UI_SESSION_TTL:-28800}
+      # Internal address of the signing keys; empty: taken from the issuer.
+      QI_OIDC_JWKS_URL:          ${QI_OIDC_JWKS_URL:-}
       # CA cert for httpx/ssl — trusts the bundled Keycloak self-signed cert.
       # Cleared to "" via overrides/addons/ when auth_provider=external_oidc.
       SSL_CERT_FILE:             /certs/local-ca.crt
@@ -146,11 +142,6 @@ services:
       # written or editor-replaced after container creation would never become
       # visible inside — which is exactly what the reload poll depends on.
       - ${PAPAIA_CONFIG_DIR}/addons/qdrant-ingest:/config:ro
-      # The one writable part of the bundle: the job catalog the web
-      # interface edits. Docker mounts the nested bind on top of the parent,
-      # so everything else under /config -- most importantly .env -- stays
-      # read-only from inside the container.
-      - ${PAPAIA_CONFIG_DIR}/addons/qdrant-ingest/catalog:/config/catalog
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       # Documents for sources of type 'local'. The default is a directory the
       # install step always creates, so a fresh install never fails on it;
@@ -164,7 +155,7 @@ services:
     # container reports its reason in the body instead of restart-looping.
     #
     # The one port carries REST (/v1, a mutation API guarded by a static
-    # token), MCP (/mcp, OIDC) and the web interface (/ui, OIDC). The fallback
+    # token) and MCP (/mcp, OIDC). The fallback
     # is loopback rather than 0.0.0.0 so a missing HOST_IP never exposes the
     # control plane on every interface; papaia-ctl passes the core .env, which
     # carries HOST_IP. Keep it on a trusted interface or behind a firewall.

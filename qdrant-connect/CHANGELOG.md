@@ -29,6 +29,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   document, writing documents as text, personal documents, the export and erasure of a
   person's collection and `set_collection_class`. The three searches with new parameters have
   version 2.
+- **The writing tools are declared for data up to the class `internal`**, as in the core's `rag`
+  profile: `upsert_points`, declared up to `confidential` before, and the new
+  `upsert_documents`.
 - **New optional settings** for search, fenced results, the roles that count, the identity
   filter, data classes and personal documents, all `QDRANT_MCP_*` and commented out in
   `.env.example` with their defaults.

@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-29
+
 ### Changed
 - **The model gateway is addressed as `model-gateway`** (contract generation 32,
   Fidonis/papaia#1009). The add-on attaches `model-gateway`, and an empty

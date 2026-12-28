@@ -7,10 +7,32 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **Template for the workplace.** *Record knowledge* interviews a person, one question at a
+  time, and writes a wiki page from the answers once the person confirms. Search hints for the
+  wiki server ship in `integration/work/`.
+
 ### Changed
 - The knowledge-map entry `mediawiki.wiki` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
+- MediaWiki MCP Server 0.25.0 -> 0.27.0. `get-file-data` returns the text layer of PDF and
+  DjVu files page by page, and the server no longer sends a sign-in token through a redirect
+  to another address.
+
+### Fixed
+- Signing in works with an identity provider whose name ends in `.localhost`, as on a local
+  installation. The start script forwards the port of the issuer's address to the proxy; port
+  80 cannot be forwarded (#197).
+
+### Upgrade notes
+- The wiki image, the configuration and the database are unchanged; nothing is migrated.
+- The template *Record knowledge* needs papaia 1.16.0 and papaia-work 0.6.0. An administrator
+  of the workplace sets it up once (README, Fill the wiki through interviews).
+- Needs papaia 1.16.0: an earlier core lists the MCP server 0.25.0 in its suite bill of
+  materials and refuses another tag of a listed repository, so a host on it stays on 1.2.2.
 
 ## [1.2.2] - 2026-12-17
 

@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-29
+
 ### Changed
 - **The model gateway is addressed as `model-gateway`** (contract generation 32,
   Fidonis/papaia#1009). The isolated network attaches `model-gateway`, and the
@@ -28,6 +30,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   of their base system. They are pinned as `18.7` and `9.2.2-alpine3.25`, because 3.2.0 pinned
   `18.7-trixie` and `9.2.2-alpine` with other digests and the core's bill of materials keeps
   one digest per tag. The server versions and the data directory are unchanged.
+- Paperless-ngx 3.6.1 -> 3.6.3, two patch releases.
+
+### Security
+- The relay image `papaia-paperless-bridge` 0.2.1 -> 0.2.2 raises BusyBox to the release that
+  fixes CVE-2026-124747.
+- Known issue, unchanged: Gotenberg 8.40.0 and libxml2 (README, Document converters).
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it

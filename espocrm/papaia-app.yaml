@@ -1,5 +1,5 @@
 name: espocrm
-version: 0.1.1
+version: 0.2.0
 addon_repo: papaia-addon-espocrm
 requires:
   # Contract generations this add-on is built against; checked against the

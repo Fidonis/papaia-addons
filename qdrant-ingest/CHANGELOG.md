@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-29
+
 ### Removed
 - **BREAKING: the operator web interface.** qdrant-ingest dropped it in 1.0.0. With it go the
   Keycloak client `qdrant-ingest-ui`, the nginx-proxy-manager template, the attachment to

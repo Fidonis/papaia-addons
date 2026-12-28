@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-29
+
 ### Changed
 - README, "Chat access (operator opt-in)": the approval of the opt-in follows the
   installation's setting `approvals.four_eyes` (Fidonis/papaia#808). While it is off (the

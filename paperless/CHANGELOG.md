@@ -24,6 +24,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The knowledge-map entry `paperless.docs` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
+- PostgreSQL 18.7 and Valkey 9.2.2 run on the rebuilt images of 2026-12 with current packages
+  of their base system. They are pinned as `18.7` and `9.2.2-alpine3.25`, because 3.2.0 pinned
+  `18.7-trixie` and `9.2.2-alpine` with other digests and the core's bill of materials keeps
+  one digest per tag. The server versions and the data directory are unchanged.
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it

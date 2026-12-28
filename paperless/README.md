@@ -68,8 +68,8 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.3` | primary | `PAPERLESS_IMAGE` |
 | [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
-| [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
-| [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
+| [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine3.25` | sidecar | `PAPERLESS_REDIS_IMAGE` |
+| [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
 | [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.2` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |

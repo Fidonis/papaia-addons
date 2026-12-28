@@ -85,14 +85,14 @@ components:
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_REDIS_IMAGE
-    version: "9.2.2-alpine"
+    version: "9.2.2-alpine3.25"
     source: https://github.com/valkey-io/valkey
   - id: postgres
     name: PostgreSQL
     role: sidecar
     kind: upstream
     image_var: PAPERLESS_DB_IMAGE
-    version: "18.7-trixie"
+    version: "18.7"
     source: https://www.postgresql.org
   - id: gotenberg
     name: Gotenberg

@@ -796,7 +796,7 @@ services:
   #  redis:// scheme.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-broker:
-    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c}
+    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c}
     restart: unless-stopped
     volumes:
       - paperless-valkeydata:/data
@@ -816,7 +816,7 @@ services:
   #  DATABASE — PostgreSQL
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-db:
-    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc}
+    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc}
     restart: unless-stopped
     environment:
       POSTGRES_DB:       ${PAPERLESS_DB:-paperless}

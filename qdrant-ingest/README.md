@@ -180,12 +180,11 @@ cp qdrant-ingest/connections.example.yaml "$CATALOG/connections.yaml"
 cp qdrant-ingest/jobs.example.yaml "$CATALOG/jobs.yaml"
 ```
 
-A changed file takes effect on start and through a poll every
-`QI_JOBS_RELOAD_INTERVAL` seconds (30). `POST /v1/config/reload` and the MCP tool
-`reload_ingest_config` load `jobs.yaml` at once, but **not `connections.yaml`**: that
-one waits for the poll. Reloads are transactional: if validation fails, the previous catalog
-keeps serving and the errors appear under `GET /v1/config` and in
-`/health.config_error`. A run in flight is never interrupted; the new definition
+A changed file takes effect on start and through a poll every `QI_JOBS_RELOAD_INTERVAL`
+seconds (30). `POST /v1/config/reload` and the MCP tool `reload_ingest_config` read
+`connections.yaml` and `jobs.yaml` at once. Reloads are transactional: if validation
+fails, the previous catalog keeps serving and the errors appear under `GET /v1/config`
+and in `/health.config_error`. A run in flight is never interrupted; the new definition
 applies at the next one.
 
 Without the files the container starts cleanly: zero jobs, REST and MCP up, `/health`
@@ -237,8 +236,9 @@ connections:
 ```
 
 For the `qdrant` add-on the key is `QDRANT_JWT_SECRET` from
-`<papaia-config>/addons/qdrant/.env`. The change is picked up within 30 seconds. Then
-`connections.errors` is empty and `count` is the number of entries:
+`<papaia-config>/addons/qdrant/.env`. The change is picked up within 30 seconds, or at once
+with `qi -X POST "$QI_URL/config/reload"`. Then `connections.errors` is empty and
+`count` is the number of entries:
 
 ```bash
 qi "$QI_URL/config" | jq .connections

@@ -65,6 +65,9 @@ unchanged.
   rebuilt images.
 - The scan exceptions of the third-party images are rebuilt from new scans and
   expire on 2027-01-10.
+- Twelve scan exceptions cover CVE-2026-101679, CVE-2026-101775 and CVE-2026-101796
+  in the MariaDB client packages of the Paperless-ngx image, which has no rebuild
+  yet. The add-on runs Paperless-ngx on PostgreSQL and does not use these packages.
 
 ### Upgrade notes
 - **Upgrade the core to papaia 1.16.0 before these add-ons.**

@@ -45,8 +45,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   1.16.0 cannot list next to the one of this version, so the upgrade of the core refuses it.
 - An `.env` that sets `PAPERLESS_AI_LLM_ENDPOINT` or
   `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT` keeps its value. Remove a line that holds
-  `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
-  is the active gateway.
+  `http://litellm:4000/v1` to follow the gateway: agentgateway answers there as well while
+  LiteLLM is off, but the name leads to LiteLLM itself while both run.
 - Values saved on Paperless' settings page take precedence over the environment. Change an
   `http://litellm:4000/v1` saved there, for the chat endpoint or the embedding endpoint, to
   `http://model-gateway:4000/v1`.

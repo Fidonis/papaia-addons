@@ -52,8 +52,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
   changes anything (`missing generation 32`); the installed version keeps running there.
 - An existing `.env` keeps its `QDRANT_MCP_EMBEDDING_API_URL`. Empty a value of
-  `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
-  is the active gateway. The key of the endpoint is unchanged.
+  `http://litellm:4000/v1` to follow the gateway: agentgateway answers there as well while
+  LiteLLM is off, but the name leads to LiteLLM itself while both run. The key of the
+  endpoint is unchanged.
 - No collection has to be migrated or re-indexed, and no variable is renamed or removed.
 - **Check the grants before the upgrade.** An entry of the grant collection with a field other
   than `role`, `collection`, `access` and `doc_policy` is skipped from now on; 0.5.x ignored

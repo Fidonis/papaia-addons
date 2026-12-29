@@ -1220,11 +1220,12 @@ papaia-ctl addon stop paperless --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove paperless
 
-# Uninstall completely (removes config bundle + deployment entry + containers, volumes kept)
+# Uninstall (deployment entry + containers + networks; settings and volumes are kept)
 papaia-ctl addon uninstall paperless
 
-# Uninstall and delete volumes
-papaia-ctl addon uninstall paperless --clean-up
+# Uninstall and delete the settings and volumes. Documents in MEDIA_DIRECTORY and the other
+# host folders stay; delete these folders by hand
+papaia-ctl addon uninstall paperless --purge-data
 ```
 
 Or manually:

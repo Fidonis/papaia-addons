@@ -543,11 +543,11 @@ papaia-ctl addon stop qdrant-ingest --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove qdrant-ingest
 
-# Uninstall completely (removes config bundle + deployment entry + containers)
+# Uninstall (deployment entry + containers + networks; settings and volumes are kept)
 papaia-ctl addon uninstall qdrant-ingest
 
-# ... and delete the cache and state volumes as well
-papaia-ctl addon uninstall qdrant-ingest --clean-up
+# ... and delete the settings and the cache and state volumes as well
+papaia-ctl addon uninstall qdrant-ingest --purge-data
 ```
 
 The `qi-cache` and `qi-state` volumes survive everything except `--clean-up` /

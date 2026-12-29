@@ -494,7 +494,7 @@ papaia-ctl addon stop qdrant-connect --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove qdrant-connect
 
-# Uninstall completely (removes config bundle + deployment entry + containers)
+# Uninstall (deployment entry + containers + networks; the settings are kept)
 papaia-ctl addon uninstall qdrant-connect
 ```
 

@@ -464,11 +464,11 @@ papaia-ctl addon stop qdrant --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove qdrant
 
-# Uninstall completely (removes config bundle + deployment entry + containers)
+# Uninstall (deployment entry + containers + networks; settings and volumes are kept)
 papaia-ctl addon uninstall qdrant
 
-# ... and delete the vector data as well
-papaia-ctl addon uninstall qdrant --clean-up
+# ... and delete the settings and the vector data as well
+papaia-ctl addon uninstall qdrant --purge-data
 ```
 
 Or manually:

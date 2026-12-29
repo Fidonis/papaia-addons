@@ -532,7 +532,7 @@ attach `librechat` and the model gateway to the same network the add-on creates:
 services:
   librechat:
     networks: [qdrant-ingest]
-  litellm:  # the service of the model gateway
+  agentgateway:  # or litellm, see below
     networks:
       qdrant-ingest:
         aliases: [model-gateway]
@@ -541,6 +541,11 @@ networks:
     name: ${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net
     external: true
 ```
+
+The service of the model gateway is `agentgateway` where `PAPAIA_MODEL_GATEWAY` in
+`<papaia-config>/.env` says so, and `litellm` where it says `litellm` or is empty. Name
+that one: `model-gateway` is its alias on the network, not a service Compose knows. Where
+both run, only the one the setting names gets the alias.
 
 The model gateway is attached for the embeddings endpoint at
 `http://model-gateway:4000`; drop it if
@@ -557,9 +562,15 @@ Then restart the core stack to pick up the override:
 
 ```bash
 docker compose -f papaia/src/docker-compose.yml \
+  -f papaia-config/overrides/agentgateway.compose.yml \
   -f papaia-config/overrides/docker-compose.qdrant-ingest.override.yml \
   up -d
 ```
+
+`agentgateway.compose.yml` holds the keys and the names of agentgateway; leave the line out
+with LiteLLM. Compose applies only the files named here, so add every other override of
+`papaia-config/overrides/` your installation uses, or run `papaia-ctl start` instead, which
+loads them all, this one included.
 
 ### 4. Add the MCP server to LibreChat (Seam 3)
 

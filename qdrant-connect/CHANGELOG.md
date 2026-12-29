@@ -54,7 +54,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing `.env` keeps its `QDRANT_MCP_EMBEDDING_API_URL`. Empty a value of
   `http://litellm:4000/v1` to follow the gateway: agentgateway answers there as well while
   LiteLLM is off, but the name leads to LiteLLM itself while both run. The key of the
-  endpoint is unchanged.
+  endpoint is unchanged; for a new installation with agentgateway, see "Model gateway key" in
+  the README.
 - No collection has to be migrated or re-indexed, and no variable is renamed or removed.
 - **Check the grants before the upgrade.** An entry of the grant collection with a field other
   than `role`, `collection`, `access` and `doc_policy` is skipped from now on; 0.5.x ignored

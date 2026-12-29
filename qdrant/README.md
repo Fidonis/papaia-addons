@@ -182,6 +182,17 @@ created with; while it is empty, none is created. The tools are `add_personal_do
 `delete_personal_document`. A document is given as text: this add-on sets up no extraction of
 files.
 
+A personal collection has the class `personal`. To set it up:
+
+1. Give the embedding model the class `personal` or higher, only if it may receive such data.
+2. With agentgateway, name the model in the add-on's entry in `keys.yaml` and set the entry's
+   `class` to `personal` or higher ([Model gateway key](#model-gateway-key)). With a lower
+   class of either, adding and searching documents fails with `class_exceeded`.
+3. Set `QDRANT_MCP_PERSONAL_EMBEDDING_MODEL` in `<papaia-config>/addons/qdrant/.env` to the
+   name of the model. Do not use the alias `papaia-embed`: a collection keeps the name it was
+   created with, and the alias can lead to another model later.
+4. Run `papaia-ctl start`, then `papaia-ctl addon start qdrant`.
+
 `export_personal_data` and `erase_personal_data` (global manage) export and erase the
 collection of one person, by `sub`. `papaia-ctl person export|erase` does not reach the
 collections of this add-on.
@@ -191,6 +202,61 @@ with `export_personal_data`, needs a route class of at least `personal` (see
 [Data classes](#data-classes)). A request of a lower class, such as the default `internal`, can
 still add and delete personal documents. The chat has that class only when every model it
 offers may read `personal` data.
+
+---
+
+## Model gateway key
+
+`QDRANT_MCP_EMBEDDING_API_KEY` is the key the add-on embeds with. With the model gateway of papaia,
+`PAPAIA_MODEL_GATEWAY` in `<papaia-config>/.env` decides which one it is:
+
+| `PAPAIA_MODEL_GATEWAY` | Key |
+|---|---|
+| `agentgateway`, the default of a new installation since papaia 1.16.0, without LiteLLM | a key of your own, made in the steps below |
+| `litellm` or empty | `LITELLM_MASTER_KEY` from `<papaia-config>/ai/litellm/.env`; LiteLLM does not know the keys of the steps below |
+
+1. Add an entry to the list `keys` in
+   `<papaia-config>/overlay/ai/model-gateway/keys.yaml`; create the file if it is missing.
+   Keep the entries it has: removing one revokes its key.
+
+   ```yaml
+   keys:
+     - name: qdrant
+       models: [nomic-embed-text]  # every model the add-on uses
+       class: internal             # the highest data class to embed
+   ```
+
+2. Run `papaia-ctl start`. It writes the key to
+   `<papaia-config>/ai/agentgateway/secrets/operator/qdrant`.
+3. Enter the content of that file as `QDRANT_MCP_EMBEDDING_API_KEY` in
+   `<papaia-config>/addons/qdrant/.env` and run `papaia-ctl addon start qdrant`.
+
+`models` names every embedding model your collections record in `_collection_meta`, the
+model of `QDRANT_MCP_PERSONAL_EMBEDDING_MODEL` and that of `QDRANT_MCP_RERANK_MODEL`, where
+set. The key reaches no other model.
+
+**Class.** Each request names the [data class](#data-classes) of its collection.
+The gateway refuses a request with `403 class_exceeded` when that class is above the `class` of
+the key, and also when it is above the class of the model, which is `internal` unless you raised
+it. For data of a higher class raise both, the model's only if it may receive such data, and run
+`papaia-ctl start`. The class of a model is part of its entry in
+`<papaia-config>/overlay/ai/model-gateway/models.yaml`, here for a model of the bundled LocalAI:
+
+```yaml
+models:
+  - name: nomic-embed-text
+    url: http://localai:8080/v1
+    key: LOCALAI_API_KEY
+    type: embedding
+    class: personal
+```
+
+A model declared in `overlay/ai/litellm/config.yaml` takes it from
+`model_info.papaia_max_class` there. `docs/model-gateway.md` of papaia describes these files.
+
+agentgateway also accepts `LITELLM_MASTER_KEY` while the `.env` of an active add-on holds it, for
+embeddings and reranking only. That is a transition for existing installations: such requests are
+not checked against a data class, and `papaia-ctl doctor` names the add-on.
 
 ---
 
@@ -206,6 +272,7 @@ papaia-ctl addon install qdrant --path=addons/qdrant
 # 3. Follow the Keycloak checklist printed by install (see below)
 
 # 4. Edit CHANGE_ME values in <papaia-config>/addons/qdrant/.env
+#    (QDRANT_MCP_EMBEDDING_API_KEY: see Model gateway key, above)
 
 # 5. Start the addon
 papaia-ctl addon start qdrant
@@ -235,7 +302,7 @@ random value (`openssl rand -hex 24`):
 | `OIDC_ISSUER` | Keycloak issuer URL (same value as `AUTH_HOST` in your papaia setup) |
 | `PAPAIA_CONFIG_DIR` | Path to the directory created by `papaia-ctl setup` |
 | `QDRANT_JWT_SECRET` | Qdrant api-key and JWT signing secret — one value for both services |
-| `QDRANT_MCP_EMBEDDING_API_KEY` | `LITELLM_MASTER_KEY` from `<papaia-config>/ai/litellm/.env` |
+| `QDRANT_MCP_EMBEDDING_API_KEY` | The key for the embeddings endpoint, see [Model gateway key](#model-gateway-key) |
 
 `mcp-qdrant` needs no client secret: it is a Bearer-token resource server that verifies incoming
 tokens against Keycloak's public JWKS endpoint and never authenticates itself to Keycloak.

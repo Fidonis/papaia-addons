@@ -36,12 +36,14 @@ the URL is `http://host.docker.internal:6333` and the api-key is `QDRANT_JWT_SEC
 
 **2. An embedding model that the endpoint actually serves.** The model is a
 `jobs.yaml` concern — `defaults.embedding.model` or a per-job override, with no
-environment fallback. The core's LiteLLM configuration ships no models, so
-add an embedding model in the LiteLLM Admin UI first — `nomic-embed-text` is
-the name used in the examples. A model served by LocalAI also needs its
-download enabled in `src/ai/localai/models.txt`, where it is commented out by
-default. Set a model that is actually served before running a job; otherwise
-the dimension probe fails with a 404 from LiteLLM that does not name the cause.
+environment fallback, and the core ships none switched on. Declare one first, with
+`type: embedding` in `<papaia-config>/overlay/ai/model-gateway/models.yaml`
+(`docs/model-gateway.md` of papaia); with LiteLLM, adding it in the LiteLLM Admin UI
+works as well. `nomic-embed-text` is the name used in the examples. A model served by
+the bundled LocalAI needs no entry; enable its download in `src/ai/localai/models.txt`,
+where it is commented out by default. Set a model that is actually served before
+running a job; otherwise the dimension probe fails with an error of the model gateway
+that does not name the cause (a 404 from LiteLLM).
 
 A Qdrant collection holds vectors of exactly one model: the `_collection_meta`
 record the ingester writes carries one `embedding_model` per collection, and
@@ -358,6 +360,61 @@ Its connection registry (`${connect:…}`) and change events are not set up by t
 
 ---
 
+## Model gateway key
+
+`QI_EMBEDDING_API_KEY` is the key the add-on embeds with. With the model gateway of papaia,
+`PAPAIA_MODEL_GATEWAY` in `<papaia-config>/.env` decides which one it is:
+
+| `PAPAIA_MODEL_GATEWAY` | Key |
+|---|---|
+| `agentgateway`, the default of a new installation since papaia 1.16.0, without LiteLLM | a key of your own, made in the steps below |
+| `litellm` or empty | `LITELLM_MASTER_KEY` from `<papaia-config>/ai/litellm/.env`; LiteLLM does not know the keys of the steps below |
+
+1. Add an entry to the list `keys` in
+   `<papaia-config>/overlay/ai/model-gateway/keys.yaml`; create the file if it is missing.
+   Keep the entries it has: removing one revokes its key.
+
+   ```yaml
+   keys:
+     - name: qdrant-ingest
+       models: [nomic-embed-text]  # every embedding model of jobs.yaml
+       class: internal             # the highest data class to embed
+   ```
+
+2. Run `papaia-ctl start`. It writes the key to
+   `<papaia-config>/ai/agentgateway/secrets/operator/qdrant-ingest`.
+3. Enter the content of that file as `QI_EMBEDDING_API_KEY` in
+   `<papaia-config>/addons/qdrant-ingest/.env` and run `papaia-ctl addon start qdrant-ingest`.
+
+`models` names every embedding model of `jobs.yaml`: `defaults.embedding.model` and the
+overrides of single jobs. The key reaches no other model.
+
+**Class.** Each request names the class of the job's target collection, the field `data_class` of
+its entry in `_collection_meta`, or `internal` without one.
+The gateway refuses a request with `403 class_exceeded` when that class is above the `class` of
+the key, and also when it is above the class of the model, which is `internal` unless you raised
+it. For data of a higher class raise both, the model's only if it may receive such data, and run
+`papaia-ctl start`. The class of a model is part of its entry in
+`<papaia-config>/overlay/ai/model-gateway/models.yaml`, here for a model of the bundled LocalAI:
+
+```yaml
+models:
+  - name: nomic-embed-text
+    url: http://localai:8080/v1
+    key: LOCALAI_API_KEY
+    type: embedding
+    class: personal
+```
+
+A model declared in `overlay/ai/litellm/config.yaml` takes it from
+`model_info.papaia_max_class` there. `docs/model-gateway.md` of papaia describes these files.
+
+agentgateway also accepts `LITELLM_MASTER_KEY` while the `.env` of an active add-on holds it, for
+embeddings and reranking only. That is a transition for existing installations: such requests are
+not checked against a data class, and `papaia-ctl doctor` names the add-on.
+
+---
+
 ## Installation via papaia-ctl
 
 ```bash
@@ -370,6 +427,7 @@ papaia-ctl addon install qdrant-ingest --path=addons/qdrant-ingest
 # 3. Follow the Keycloak checklist printed by install (see below)
 
 # 4. Edit CHANGE_ME values in <papaia-config>/addons/qdrant-ingest/.env
+#    (QI_EMBEDDING_API_KEY: see Model gateway key, above)
 
 # 5. Place the connection list and the job catalog
 mkdir -p "$PAPAIA_CONFIG_DIR/addons/qdrant-ingest/catalog"
@@ -415,7 +473,7 @@ with a strong random value (`openssl rand -hex 24`):
 | `OIDC_ISSUER` | Keycloak issuer URL (same value as `AUTH_HOST` in your papaia setup) |
 | `PAPAIA_CONFIG_DIR` | Path to the directory created by `papaia-ctl setup` |
 | `QI_CONNECTIONS_SECRET` | Encrypts the Qdrant api-keys in `connections.yaml` and the values in `secrets.yaml`; any strong random value |
-| `QI_EMBEDDING_API_KEY` | `LITELLM_MASTER_KEY` from `<papaia-config>/ai/litellm/.env` |
+| `QI_EMBEDDING_API_KEY` | The key for the embeddings endpoint, see [Model gateway key](#model-gateway-key) |
 | `QI_API_TOKEN` | Bearer token for the REST control plane |
 | `QI_EXT_PORT` | Optional. Host port the ingester is published on (default `8300`), bound to `HOST_IP` from the core `.env` |
 

@@ -72,7 +72,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing `.env` keeps its `QI_EMBEDDING_API_URL`. Empty a value of
   `http://litellm:4000/v1` to follow the gateway: agentgateway answers there as well while
   LiteLLM is off, but the name leads to LiteLLM itself while both run. The key of the
-  endpoint is unchanged.
+  endpoint is unchanged; for a new installation with agentgateway, see "Model gateway key" in
+  the README.
 
 ## [2.1.4] - 2026-12-17
 

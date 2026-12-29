@@ -732,8 +732,8 @@ every call is refused with `403 class_exceeded`, and Paperless shows the feature
 Clear a route for `professional_secret` (core documentation: model gateway, route classes)
 only for a model you may send such documents to, then switch the feature on.
 
-Without the profile `litellm` the core issues no key and the features stay unusable even
-when switched on. The class is declared for the key, not checked per document.
+The core issues the key with either model gateway, agentgateway or LiteLLM; you enter none by
+hand. The class is declared for the key, not checked per document.
 
 ---
 

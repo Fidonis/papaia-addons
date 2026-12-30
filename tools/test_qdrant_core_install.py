@@ -8,7 +8,7 @@ This test holds both add-ons to that: after `addon install` the catalog lists th
 generated layer, the rendered realm maps the audience, the add-ons ship no file of the old
 format, and `addon check` reports them compatible.
 
-It needs a checkout of the core (papaia 1.11.0 or newer, with its tool environment) and
+It needs a checkout of the core (papaia 1.16.0 or newer, with its tool environment) and
 runs only when the variable names one:
 
     PAPAIA_CORE_CHECKOUT=/path/to/papaia python3 -m unittest discover -s tools \\
@@ -26,6 +26,8 @@ from test_paperless_core_install import CORE, REPO_ROOT, install_on_core
 
 AUDIENCE = "mcp-qdrant"
 SERVER_URL = "http://qdrant-mcp:8000/mcp"
+DATA_CLASSES = ("public", "internal", "partner_contact", "personal", "employee",
+                "confidential", "special", "professional_secret")
 
 
 class _QdrantOnTheCore:
@@ -52,10 +54,13 @@ class _QdrantOnTheCore:
         self.assertIn(AUDIENCE, servers)
         self.assertEqual(servers[AUDIENCE]["url"], SERVER_URL)
         self.assertEqual(servers[AUDIENCE]["type"], "streamable-http")
-        self.assertEqual(
-            servers[AUDIENCE]["headers"],
-            {"Authorization": "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"},
-        )
+        headers = dict(servers[AUDIENCE]["headers"])
+        # A core may name the chat's route class on this entry; which class it is depends
+        # on the models of the installation.
+        route_class = headers.pop("X-Papaia-Route-Class", None)
+        if route_class is not None:
+            self.assertIn(route_class, DATA_CLASSES)
+        self.assertEqual(headers, {"Authorization": "Bearer {{LIBRECHAT_OPENID_ACCESS_TOKEN}}"})
         self.assertFalse(servers[AUDIENCE]["startup"])
         self.assertIn("http://qdrant-mcp:8000", self.result["allowed"])
         # The entry of the old fragment is gone: one server per audience, no second name.

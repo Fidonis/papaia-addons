@@ -1,5 +1,5 @@
 name: espocrm
-version: 0.1.1
+version: 0.2.0
 addon_repo: papaia-addon-espocrm
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -58,7 +58,7 @@ components:
     role: primary
     kind: fidonis
     image_var: ESPOCRM_IMAGE
-    version: "10.0.13-0.1.1"
+    version: "10.0.13-0.2.0"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image
   - id: espocrm-mcp-rbac
     name: espocrm-mcp-rbac
@@ -80,7 +80,7 @@ components:
     role: sidecar
     kind: fidonis
     image_var: ESPOCRM_BRIDGE_IMAGE
-    version: "0.1.1"
+    version: "0.1.2"
     source: https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge
 
 networks:
@@ -1403,17 +1403,23 @@ knowledge:
         e-mails with them. The place where "what is going on with customer X"
         is answered.
       topics:
-        - {id: crm.accounts, label: "Customers & accounts", synonyms: [clients, companies, Kunden]}
-        - {id: crm.sales, label: "Opportunities & sales pipeline", synonyms: [deals, offers]}
-        - {id: crm.activities, label: "Customer activities", synonyms: [calls, meetings, contact history]}
+        - {id: crm.accounts, label: "Customers & accounts", synonyms: [clients, companies, Kunden, Ansprechpartner, Interessenten, Kontakte]}
+        - {id: crm.sales, label: "Opportunities & sales pipeline", synonyms: [deals, offers, Angebote, Vertrieb, Verkaufschancen, Pipeline]}
+        - {id: crm.activities, label: "Customer activities", synonyms: [calls, meetings, contact history, Telefonate, Anrufe, Besprechungen, Kontakthistorie]}
+        - {id: crm.cases, label: "Cases & complaints", synonyms: [support cases, Reklamationen, Beschwerden, Supportfälle]}
       not_covered:
         - {what: "invoices or signed contracts as documents"}
         - {what: "process documentation or how-tos"}
+        - {what: "Rechnungen oder unterschriebene Verträge als Dokument"}
+        - {what: "Anleitungen und Arbeitsanweisungen"}
       example_queries:
         - "what is the status with customer X"
         - "which opportunities with X are open"
-        - "when did we last talk to X"
+        - "Welche Verkaufschancen gibt es bei Kunde X"
+        - "Wer hat zuletzt mit Kunde X gesprochen"
+        - "Gibt es offene Anfragen von Kunde X"
       counter_examples:
         - "show me the signed contract with X"
+        - "Unterschriebenen Vertrag öffnen"
       required_roles: [espocrm-user, espocrm-admin]
       source_of_truth_for: [crm.accounts, crm.sales]

@@ -41,7 +41,7 @@ services:
   mediawiki:
     # <MediaWiki version>-<add-on version>: a new add-on version that changes
     # image/ publishes a new tag, so a cached image is never mistaken for it.
-    image: ${MEDIAWIKI_IMAGE:-ghcr.io/fidonis/papaia-mediawiki:1.43.13-1.2.2@sha256:437e61ea04e316c3a4c81276b376ae4db7e75709bb6d0cb9156c50e99d75e596}
+    image: ${MEDIAWIKI_IMAGE:-ghcr.io/fidonis/papaia-mediawiki:1.43.15-1.3.0@sha256:be28e313a1993a8741927677eca30eeaae4de42be1541e08239cbbe90a48fc5b}
     # Used when the image cannot be pulled: compose builds it from the
     # add-on's own Dockerfile instead (needs internet, takes minutes).
     build:
@@ -170,7 +170,7 @@ services:
   #  entrypoint to the shared credentials volume.
   # ═══════════════════════════════════════════════════════════════════════════
   mediawiki-mcp:
-    image: ${MEDIAWIKI_MCP_IMAGE:-ghcr.io/professionalwiki/mediawiki-mcp-server:0.25.0@sha256:90b45cbc7f98294a3074a79dd910a803f7accd7935b49b8d63f82ba46207f7fc}
+    image: ${MEDIAWIKI_MCP_IMAGE:-ghcr.io/professionalwiki/mediawiki-mcp-server:0.27.0@sha256:790a91c0735341fc79012144a15528df8f630f322fe18651f2a2aaeae62d5724}
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/papaia/mcp-start.sh"]
     environment:

@@ -99,8 +99,8 @@ variable in `<papaia-config>/addons/mediawiki/.env` to run another one.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.13-1.2.2` | primary | `MEDIAWIKI_IMAGE` |
-| [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server) | `0.25.0` | primary | `MEDIAWIKI_MCP_IMAGE` |
+| [MediaWiki](https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image) | `1.43.15-1.3.0` | primary | `MEDIAWIKI_IMAGE` |
+| [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server) | `0.27.0` | primary | `MEDIAWIKI_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10-noble` | sidecar | `MEDIAWIKI_DB_IMAGE` |
 <!-- components:end -->
 
@@ -475,7 +475,7 @@ step 2.
 
 | Variable | Description |
 |---|---|
-| `OIDC_ISSUER` | Keycloak issuer URL, browser-facing (same value as the core `OIDC_ISSUER`) |
+| `OIDC_ISSUER` | Keycloak issuer URL, browser-facing (same value as the core `OIDC_ISSUER`). For a name below `.localhost` the start script forwards the port of this address to the proxy; port 80 cannot be used, it is the wiki's own in its container |
 | `PAPAIA_CONFIG_DIR` | papaia config directory; its `certs/local-ca.crt` is trusted for the OIDC calls and by the MCP server, and `certs/local-ca.key` issues the certificate of the https port (since papaia 1.9.0 trusted for `host.docker.internal`, `localhost` and IP addresses only) |
 | `MW_SERVER` | URL of the wiki that the browser and LibreChat both reach over https, see [Before you start](#before-you-start-one-url-for-the-browser-and-librechat) |
 | `MW_SECRET_KEY`, `MW_UPGRADE_KEY` | Random values |
@@ -639,6 +639,41 @@ empty value allows no papaia-work callback.
 papaia-work's backend must reach `<MW_SERVER>/mcp` and trust its certificate,
 like LibreChat (see [LibreChat](#librechat)).
 
+### Fill the wiki through interviews
+
+The add-on brings a template for the workplace, *Record knowledge* (German:
+*Wissen festhalten*). It asks a person about a topic, one question at a time,
+and writes a wiki page from the answers. The page is saved under the person's
+own name, and only after they confirm the call. Where a system would fill a gap
+better than an interview, such as a CRM or a document archive, the template
+says so.
+
+The template arrives with `papaia-ctl addon install` or `addon upgrade` and
+needs papaia 1.16.0 and papaia-work 0.6.0; older versions ignore it. An
+administrator of the workplace sets it up once:
+
+1. Add the wiki's MCP server and sign in. Approve the reading tools, among
+   them `search-page`, `get-page` and `get-category-members`, and the writing
+   tools `create-page` and `update-page`.
+2. In the server's settings, set *The server's instructions* to *replace with
+   own text* and paste `integration/work/search-hints.en.md` (German:
+   `search-hints.de.md`). The wiki's search finds exact words only; without the
+   hints, a question in other words finds nothing.
+3. Open the new template, choose the wiki as its tool, add the knowledge search
+   if there is one, save and enable it.
+
+Every person connects the server to their wiki account once before their first
+interview. The template cannot name the wiki's server itself: it may only name
+servers of the platform catalogue, and the wiki has no entry there. For the
+same reason, choose the wiki again after taking a new version of the template.
+
+An interview is voluntary. The texts keep names, judgements of colleagues,
+customer data and passwords out of the page, and tell the model to add nothing
+of its own. A model can still miss one or add a detail nobody mentioned, and
+later interviews and answers take over what a page says. Read the draft
+sentence by sentence before you confirm it. A page is visible to everyone who
+may read its namespace.
+
 ---
 
 ## Site-specific settings
@@ -710,11 +745,11 @@ papaia-ctl addon stop mediawiki --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove mediawiki
 
-# Uninstall: config bundle, deployment entry and containers removed, volumes kept
+# Uninstall: deployment entry, containers and networks removed, settings and volumes kept
 papaia-ctl addon uninstall mediawiki
 
-# Uninstall and delete the volumes — wiki content, uploads and MCP sign-ins are gone
-papaia-ctl addon uninstall mediawiki --clean-up
+# Uninstall and delete the settings and volumes — wiki content, uploads and MCP sign-ins are gone
+papaia-ctl addon uninstall mediawiki --purge-data
 ```
 
 `papaia-ctl backup` captures the volumes and the config bundle with the

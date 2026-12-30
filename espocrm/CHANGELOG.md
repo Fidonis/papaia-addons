@@ -7,6 +7,23 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
+### Changed
+- The knowledge-map entry `espocrm.crm` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
+
+### Security
+- The relay image `papaia-espocrm-bridge` 0.1.1 -> 0.1.2 raises BusyBox to the release that
+  fixes CVE-2026-124747.
+
+### Upgrade notes
+- The EspoCRM image takes the tag `10.0.13-0.2.0` of this version; its Dockerfile is the one
+  of 0.1.1. Configuration and volumes are unchanged; nothing is migrated.
+- Needs papaia 1.16.0: an earlier core lists the EspoCRM image 10.0.13-0.1.1 and the relay image
+  0.1.1 in its suite bill of materials and refuses another tag of a listed repository, so a host on it stays on 0.1.1.
+
 ## [0.1.1] - 2026-12-17
 
 The first version in a release of this repository; 0.1.0 exists as an image only.

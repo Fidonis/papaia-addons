@@ -1,5 +1,5 @@
 name: mediawiki
-version: 1.2.2
+version: 1.3.0
 addon_repo: papaia-addon-mediawiki
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -27,14 +27,14 @@ components:
     role: primary
     kind: fidonis
     image_var: MEDIAWIKI_IMAGE
-    version: "1.43.13-1.2.2"
+    version: "1.43.15-1.3.0"
     source: https://github.com/Fidonis/papaia-addons/tree/main/mediawiki/image
   - id: mediawiki-mcp-server
     name: MediaWiki MCP Server
     role: primary
     kind: upstream
     image_var: MEDIAWIKI_MCP_IMAGE
-    version: "0.25.0"
+    version: "0.27.0"
     source: https://github.com/ProfessionalWiki/MediaWiki-MCP-Server
   - id: mariadb
     name: MariaDB
@@ -295,6 +295,15 @@ env_prompts:
 # without it.
 exports: [MW_SERVICE_LOGIN, MW_SERVICE_PASSWORD]
 
+# Templates of the workplace (contract generation 31). Older cores ignore the
+# key, so `requires.addon_api` does not name it. The administrator of the
+# workplace picks the wiki's server for the template and enables it.
+work:
+  presets:
+    - id: mediawiki.interview
+      title: {de: "Wissen festhalten", en: "Record knowledge"}
+      file: work/presets/interview.yaml
+
 integration:
   keycloak:
     clients:
@@ -325,16 +334,22 @@ knowledge:
         knowledge, documentation pages. Curated text written for colleagues —
         the place where "how do we do X here" is answered.
       topics:
-        - {id: org.processes, label: "Processes & how-tos", synonyms: [SOP, instructions, howto]}
-        - {id: org.structure, label: "Organisation & responsibilities"}
+        - {id: org.processes, label: "Processes & how-tos", synonyms: [SOP, instructions, howto, Anleitung, Arbeitsanweisung, Richtlinie, Leitfaden]}
+        - {id: org.structure, label: "Organisation & responsibilities", synonyms: [Zuständigkeiten, zuständig, Verantwortlichkeiten, Organigramm]}
       not_covered:
         - {what: "customer records, contacts or tickets"}
         - {what: "original files, scans or invoices"}
+        - {what: "Kundendaten, Kontakte oder Tickets"}
+        - {what: "Originaldokumente, Scans oder Rechnungen"}
       example_queries:
         - "how do I request vacation"
         - "what is the escalation procedure"
+        - "Wie funktioniert bei uns das Onboarding neuer Kollegen"
+        - "Wie ist der Ablauf für eine Dienstreise"
+        - "Wer ist für die Haustechnik zuständig"
       counter_examples:
         - "open tickets of customer X"
+        - "Offene Tickets Kunde"
       key_tools: [search-page, get-page]
       required_roles: []
       source_of_truth_for: [org.processes]

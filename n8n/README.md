@@ -4,7 +4,7 @@
 [papaia](https://github.com/Fidonis/papaia), behind a Keycloak SSO gate.
 
 Builds the connective tissue between the stack and everything around it:
-scheduled jobs, webhook-triggered flows, and API calls into LiteLLM or
+scheduled jobs, webhook-triggered flows, and API calls into the model gateway or
 LibreChat — authored in a visual editor rather than in code.
 
 **Requires papaia ≥ 1.3.0** (`addon_api` 2).
@@ -231,13 +231,13 @@ The add-on ships no MCP server, so LibreChat is not attached to its network.
 Workflows reach the stack the same way they reach any other API — over its
 public endpoints, with a credential stored in n8n:
 
-- **LiteLLM** (`LITELLM_PUBLIC_URL`) for model calls from inside a workflow,
-  authenticated with a LiteLLM API key. This is the useful direction: n8n
-  orchestrates, LiteLLM routes the model call, and the request still leaves
+- **The model gateway** (`LITELLM_PUBLIC_URL`) for model calls from inside a workflow,
+  authenticated with an API key of the gateway. This is the useful direction: n8n
+  orchestrates, the gateway routes the model call, and the request still leaves
   through the single auditable gateway.
 - **Any add-on's HTTP API** the same way, over its published URL.
 
-n8n's own AI nodes work against LiteLLM's OpenAI-compatible endpoint, so the
+n8n's own model nodes work against the gateway's API-compatible endpoint, so the
 standard OpenAI node needs only a changed base URL.
 
 ---

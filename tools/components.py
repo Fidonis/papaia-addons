@@ -14,7 +14,7 @@ declared next to it or derived from it, and this script keeps the two honest:
 * the generated table between the `components` markers of each README.
 
 It also checks what the rest of a manifest says against the files next to it
-(`name`, `env_prompts`, `integration`, `networks.app_network`, the variables
+(`name`, `env_prompts`, `integration`, `work.presets`, `networks.app_network`, the variables
 Compose substitutes, the `exposes:` section through `exposes.py`) and that each add-on keeps a `CHANGELOG.md` with a section
 for its current version. `check` also runs the check of the module catalogue
 (`catalogue.yaml`, `catalogue.py`).
@@ -24,7 +24,8 @@ Commands:
   fix            rewrite the derived places from Compose
   report         Markdown matrix of what changed since a ref
   release-check  fail when an add-on changed since a ref without a version bump,
-                 or moved to a version its CHANGELOG.md has no section for
+                 moved to a version its CHANGELOG.md has no section for, or pins
+                 a repository and tag of the ref with another digest
 """
 
 from __future__ import annotations
@@ -232,6 +233,15 @@ def integration_paths(manifest: dict[str, Any]) -> list[str]:
     return [p for p in paths if isinstance(p, str)]
 
 
+def preset_paths(manifest: dict[str, Any]) -> list[str]:
+    """The file of every template of the workplace under `work.presets`."""
+    work = manifest.get("work")
+    presets = work.get("presets") if isinstance(work, dict) else None
+    entries = presets if isinstance(presets, list) else []
+    files = [entry.get("file") for entry in entries if isinstance(entry, dict)]
+    return [file for file in files if isinstance(file, str)]
+
+
 def check_manifest(path: Path, manifest: dict[str, Any]) -> list[str]:
     """What the manifest claims about the files next to it."""
     problems = []
@@ -248,6 +258,9 @@ def check_manifest(path: Path, manifest: dict[str, Any]) -> list[str]:
     for relative in integration_paths(manifest):
         if not (path / relative).is_file():
             problems.append(f"{MANIFEST}: integration path `{relative}` does not exist")
+    for relative in preset_paths(manifest):
+        if not (path / relative).is_file():
+            problems.append(f"{MANIFEST}: work.presets file `{relative}` does not exist")
 
     keycloak = (manifest.get("integration") or {}).get("keycloak")
     secrets = keycloak.get("client_secrets") if isinstance(keycloak, dict) else None
@@ -552,8 +565,38 @@ def report(root: Path, ref: str, everything: bool) -> str:
     return "\n".join(rows)
 
 
-def release_check(root: Path, ref: str) -> list[str]:
+def tagged_digest(ref: str) -> tuple[str, str]:
+    """`name:tag@sha256:...` -> (`name:tag`, `sha256:...`), the digest "" without one."""
+    name, _, digest = ref.partition("@")
+    return name, digest
+
+
+def reused_tags(root: Path, ref: str) -> list[str]:
+    """Image defaults that carry a repository and tag of `ref` with another digest.
+
+    The core's bill of materials keeps one digest per repository and tag. With the new
+    one listed, an upgrade of the core refuses a host that still runs the old one.
+    """
+    before: dict[str, str] = {}
+    for path in addon_dirs(root):
+        images, _ = read_compose_images(git_show(root, ref, f"{path.name}/{COMPOSE}") or "")
+        before.update(name for name in map(tagged_digest, images.values()) if name[1])
     problems = []
+    for path in addon_dirs(root):
+        compose = path / COMPOSE
+        images, _ = read_compose_images(compose.read_text(encoding="utf-8")) if compose.is_file() else ({}, [])
+        for var, image in images.items():
+            name, digest = tagged_digest(image)
+            if digest and before.get(name, digest) != digest:
+                problems.append(
+                    f"{path.name}: {var} pins {name} with another digest than {ref}; "
+                    "name the new digest by another tag"
+                )
+    return problems
+
+
+def release_check(root: Path, ref: str) -> list[str]:
+    problems = reused_tags(root, ref)
     for path in addon_dirs(root):
         name = path.name
         old_text = git_show(root, ref, f"{name}/{MANIFEST}")

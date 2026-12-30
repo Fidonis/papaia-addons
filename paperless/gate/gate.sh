@@ -29,8 +29,9 @@
 # GATE_WATCH_SECONDS (default 5) and reloads nginx when it changed; a change
 # it cannot load stops the gate. Names are never printed, only their number.
 #
-# Service accounts: a module's service account that two host accounts approved
-# for Paperless (papaia-ctl paperless-gate approve, core 1.13.0) is listed by
+# Service accounts: a module's service account approved for Paperless
+# (papaia-ctl paperless-gate approve, core 1.13.0; a second host account while
+# approvals.four_eyes is on) is listed by
 # the realm sync in GATE_SERVICES_FILE (default services.json beside the name
 # list, format papaia.paperless-services/1). A listed account passes by the
 # name its tokens carry, service-account-<account>, and only with GET or HEAD

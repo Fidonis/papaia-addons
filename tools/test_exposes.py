@@ -49,6 +49,10 @@ CORE_ADDON_API = """\
 #      every exchange scope carries the flat `roles` claim, so a tool server can check the
 #      module role of an exchanged token; every `mcp-*` audience of the register is an
 #      audit source
+#   32  `model-gateway`, the neutral name of the model gateway: `networks.attach` and
+#      `networks.isolated` may name it, `http://model-gateway:4000` answers on every network
+#      the gateway joins, and `PAPAIA_MODEL_GATEWAY_URL` carries its address (ADR 0026
+#      addendum, docs/model-gateway.md)
 current=24
 min=1
 """
@@ -359,7 +363,7 @@ class FixtureTests(unittest.TestCase):
 class GenerationTableTests(unittest.TestCase):
     def test_core_table_is_parsed_with_continuation_lines(self) -> None:
         table = exposes.core_generations(CORE_ADDON_API)
-        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24])
+        self.assertEqual(sorted(table), [6, 7, 8, 11, 12, 13, 14, 15, 16, 21, 22, 23, 24, 32])
         self.assertTrue(table[7].startswith("`exposes:` (also"))
         self.assertTrue(table[7].endswith("attachable (ADR 0017, 0018)"))
 
@@ -408,16 +412,16 @@ class PaperlessTests(unittest.TestCase):
     def test_declares_the_tool_server_and_the_web_interface(self) -> None:
         self.assertEqual(list(self.entries()), ["paperless.documents", "paperless.web"])
 
-    def test_requires_generation_twenty_four(self) -> None:
-        self.assertEqual(self.manifest["requires"]["addon_api"], [24])
+    def test_requires_generation_thirty_two(self) -> None:
+        self.assertEqual(self.manifest["requires"]["addon_api"], [32])
         for entry in self.entries().values():
-            self.assertEqual(entry["requires"]["addon_api"], [24], entry["id"])
-        self.assertEqual(self.manifest["papaia_compat"], ">=1.14.0")
+            self.assertEqual(entry["requires"]["addon_api"], [32], entry["id"])
+        self.assertEqual(self.manifest["papaia_compat"], ">=1.16.0")
 
     def test_generation_comments_equal_the_core_table(self) -> None:
         self.assertEqual(exposes.compare_generations(self.text, CORE_ADDON_API), [])
         self.assertEqual(
-            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23, 24]
+            sorted(exposes.generation_comments(self.text)), [6, 7, 8, 11, 12, 14, 15, 16, 21, 22, 23, 24, 32]
         )
 
     def test_every_operation_has_a_typed_output_schema(self) -> None:
@@ -883,6 +887,69 @@ class EspocrmTests(unittest.TestCase):
         backup = {v["name"]: v["backup"] for v in entry["volumes"]}
         self.assertEqual(backup["espocrm-mcp-audit"], "include")
         self.assertEqual(backup["espocrm-mcp-audit-client"], "exclude")
+
+
+# The tools of qdrant-mcp-rbac by the effect the core declares for them.
+QDRANT_EFFECTS = {
+    "read": (
+        "list_collections", "get_collection_info", "search_collection",
+        "search_collection_by_text", "search_my_collections", "search_collection_by_keyword",
+        "scroll_collection", "list_documents", "read_document", "outline_document",
+        "check_quotes", "list_personal_documents", "search_personal_documents",
+        "export_personal_documents", "export_personal_data", "list_acl", "refresh_acl",
+        "describe_access",
+    ),
+    "write": (
+        "upsert_points", "upsert_documents", "add_personal_document", "set_collection_class",
+        "grant_access",
+    ),
+    "delete": (
+        "delete_points", "delete_personal_document", "erase_personal_data", "revoke_access",
+    ),
+    "check": ("check_access",),
+}
+
+
+class QdrantTests(unittest.TestCase):
+    """The two add-ons run qdrant-mcp-rbac and declare the same tools of it."""
+
+    def operations(self, name: str) -> list:
+        manifest = components.load_manifest(REPO_ROOT / name)
+        entry = next(e for e in manifest["exposes"] if e["id"] == "qdrant.collections")
+        return entry["operations"]
+
+    def test_every_tool_of_the_server_is_declared_with_its_effect(self) -> None:
+        declared = {o["name"]: o["effect"] for o in self.operations("qdrant")}
+        expected = {name: effect for effect, names in QDRANT_EFFECTS.items() for name in names}
+        self.assertEqual(declared, expected)
+
+    def test_both_addons_declare_the_same_operations(self) -> None:
+        self.assertEqual(self.operations("qdrant-connect"), self.operations("qdrant"))
+
+    def server(self, name: str) -> dict:
+        return exposes.compose_file(REPO_ROOT / name)["services"]["qdrant-mcp"]
+
+    def test_the_server_applies_the_effects_of_the_confirmed_pairings(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            mcp = self.server(name)
+            env = mcp["environment"]
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS"],
+                             "${QDRANT_MCP_RBAC_CLIENT_EFFECTS:-librechat=rwdm}")
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS_FILE"],
+                             "/run/papaia/client-effects/azp-allowlist.json")
+            # The folder of the audience, read-only: the file in it is replaced by rename.
+            self.assertIn("${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant"
+                          ":/run/papaia/client-effects:ro", mcp["volumes"])
+
+    def test_the_folder_the_image_declares_as_a_volume_is_named(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            self.assertIn("qdrant-mcp-audit:/var/lib/qdrant-mcp-rbac",
+                          self.server(name)["volumes"])
+            self.assertIn("qdrant-mcp-audit", exposes.compose_file(REPO_ROOT / name)["volumes"])
+            manifest = components.load_manifest(REPO_ROOT / name)
+            entry = next(e for e in manifest["exposes"] if e["id"] == "qdrant.collections")
+            backup = {v["name"]: v["backup"] for v in entry["volumes"]}
+            self.assertEqual(backup["qdrant-mcp-audit"], "exclude")
 
 
 class RepositoryTests(unittest.TestCase):

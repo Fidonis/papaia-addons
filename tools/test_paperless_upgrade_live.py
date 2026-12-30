@@ -1,4 +1,4 @@
-"""Live upgrade test of the paperless add-on: Paperless-ngx 3.5.1 to 3.6.1 on the same volumes.
+"""Live upgrade test of the paperless add-on: Paperless-ngx 3.5.1 to 3.6.3 on the same volumes.
 
 Runs only when both variables are set (and Docker is available):
 
@@ -24,7 +24,7 @@ with permissions, a tag tree of three levels, a correspondent, a document type, 
 field, a storage path, a saved view and seven documents (PDF with a text layer and plain
 text) with owners, tags, notes and custom field values. It reads them as the person through
 the MCP server too. Phase 2 removes the containers but not the volumes and starts the
-add-on's default image, 3.6.1, whose new index schema makes it rebuild the search index at
+add-on's default image, 3.6.3, whose new index schema makes it rebuild the search index at
 the first start. Phase 3 reads everything again and compares (tools/paperless_upgrade.py),
 searches before anything else ran, signs the person in again, writes through the MCP server,
 and checks the event relay, the retention date at filing and the bridge jobs.
@@ -66,7 +66,7 @@ BULK = int(os.environ.get("PAPERLESS_UPGRADE_LIVE_BULK") or 0)
 FROM_IMAGE = ("ghcr.io/paperless-ngx/paperless-ngx:3.5.1"
               "@sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9")
 FROM_VERSION = "3.5.1"
-TO_VERSION = "3.6.1"
+TO_VERSION = "3.6.3"
 PROBE_IMAGE = "docker.io/library/python:3.12-alpine"
 ADMIN = "upgrade-admin"
 USER_A = "upgrade-a-" + secrets.token_hex(3)

@@ -1,7 +1,7 @@
 """The paperless add-on's way to the model gateway; run with
 `python -m unittest discover -s tools`.
 
-Paperless-ngx's language-model features reach only the core's `litellm`, on an internal
+Paperless-ngx's language-model features reach only the core's model gateway, on an internal
 network the manifest declares under `networks.isolated`, with the module key the core
 issues for the declared needs, and stay off unless the operator switches them on.
 """
@@ -41,9 +41,9 @@ class ModelGateway(unittest.TestCase):
             self.assertEqual(need["max_class"], "professional_secret")
             self.assertGreaterEqual(need["min_context"], 1024)
 
-    def test_the_isolated_network_is_internal_and_only_litellm_is_attached(self) -> None:
+    def test_the_isolated_network_is_internal_and_only_the_model_gateway_is_attached(self) -> None:
         isolated = self.manifest["networks"]["isolated"]
-        self.assertEqual(isolated, [{"network": MODEL_NET_NAME, "attach": ["litellm"]}])
+        self.assertEqual(isolated, [{"network": MODEL_NET_NAME, "attach": ["model-gateway"]}])
         network = self.compose["networks"][MODEL_NET]
         self.assertIs(network["internal"], True)
         self.assertEqual(network["name"], MODEL_NET_NAME)
@@ -57,7 +57,7 @@ class ModelGateway(unittest.TestCase):
         env = self.paperless["environment"]
         self.assertEqual(env["PAPERLESS_AI_ENABLED"], "${PAPERLESS_AI_ENABLED:-false}")
         for key in ("PAPERLESS_AI_LLM_ENDPOINT", "PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT"):
-            self.assertIn("http://litellm:4000/v1", env[key])
+            self.assertIn("${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1", env[key])
         for key in ("PAPERLESS_AI_LLM_API_KEY", "PAPERLESS_AI_LLM_EMBEDDING_API_KEY"):
             self.assertIn("${PAPAIA_MODEL_KEY:-}", env[key])
         self.assertIn("papaia-chat", env["PAPERLESS_AI_LLM_MODEL"])

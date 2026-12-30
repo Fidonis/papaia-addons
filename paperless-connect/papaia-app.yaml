@@ -1,5 +1,5 @@
 name: paperless-connect
-version: 2.3.0
+version: 2.4.0
 addon_repo: papaia-addon-paperless-connect
 requires:
   # Contract generations this add-on is built against; checked against the
@@ -953,15 +953,22 @@ knowledge:
         with their tags and correspondents. The place where "show me the
         actual document" is answered.
       topics:
-        - {id: docs.archive, label: "Filed documents", synonyms: [scans, originals, PDF]}
-        - {id: finance.receipts, label: "Invoices & receipts"}
+        - {id: docs.archive, label: "Filed documents", synonyms: [scans, originals, PDF, Ablage, Vertrag, Brief, Bescheid]}
+        - {id: finance.receipts, label: "Invoices & receipts", synonyms: [Rechnung, Beleg, Quittung]}
       not_covered:
         - {what: "process documentation or how-tos"}
         - {what: "customer master data or tickets"}
+        - {what: "Anleitungen und Arbeitsanweisungen"}
+        - {what: "Kundenstammdaten oder Tickets"}
+        - {what: "Zahlungsstatus oder offene Posten einer Rechnung"}
       example_queries:
         - "find the signed contract with supplier X"
         - "show the invoice from March"
+        - "Finde den unterschriebenen Dienstleistungsvertrag mit Lieferant X"
+        - "Zeig mir den Beleg vom Tankstopp im Mai"
+        - "Wo liegt das Original der Versicherungspolice"
       counter_examples:
         - "how does our approval process work"
+        - "Genehmigung Bestellungen geregelt"
       required_roles: []
       source_of_truth_for: [docs.archive]

@@ -7,6 +7,50 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-30
+
+### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32,
+  Fidonis/papaia#1009). The isolated network attaches `model-gateway`, and the
+  language-model features call `PAPAIA_MODEL_GATEWAY_URL` plus `/v1`
+  (`http://model-gateway:4000/v1`).
+- Requires papaia 1.16.0 or later (contract generation 32).
+- **One four-eyes rule.** The README, the answer of `person-export` (`review.note`) and
+  the schema no longer say that a second person must review an export, release single
+  documents, confirm a request or approve a pairing or a service account. These follow
+  the installation's setting `approvals.four_eyes` (Fidonis/papaia#808): a second person
+  while it is on (always in the profile `kritis`). While it is off, a request, a pairing
+  or a service account is approved by the requester alone, audited as `selbstfreigabe`.
+  The review of an export and the release of documents are a rule for the organisation,
+  which neither the add-on nor the core checks.
+- The knowledge-map entry `paperless.docs` carries German synonyms, example questions and
+  delimitations next to the English ones, so that questions asked in German find the
+  source. The manifest key and its shape are unchanged.
+- PostgreSQL 18.7 and Valkey 9.2.2 run on the rebuilt images of 2026-12 with current packages
+  of their base system. They are pinned as `18.7` and `9.2.2-alpine3.25`, because 3.2.0 pinned
+  `18.7-trixie` and `9.2.2-alpine` with other digests and the core's bill of materials keeps
+  one digest per tag. The server versions and the data directory are unchanged.
+- Paperless-ngx 3.6.1 -> 3.6.3, two patch releases.
+
+### Security
+- The relay image `papaia-paperless-bridge` 0.2.1 -> 0.2.2 raises BusyBox to the release that
+  fixes CVE-2026-124747.
+- Known issue, unchanged: Gotenberg 8.40.0 and libxml2 (README, Document converters).
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
+  changes anything (`missing generation 32`); the installed version keeps running there.
+- **A host that still runs `paperless` 3.1.0 or older moves to 3.2.0 first**, on papaia 1.15.0.
+  3.1.0 pinned `postgres:18.7` with an earlier digest, which the bill of materials of papaia
+  1.16.0 cannot list next to the one of this version, so the upgrade of the core refuses it.
+- An `.env` that sets `PAPERLESS_AI_LLM_ENDPOINT` or
+  `PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT` keeps its value. Remove a line that holds
+  `http://litellm:4000/v1` to follow the gateway: agentgateway answers there as well while
+  LiteLLM is off, but the name leads to LiteLLM itself while both run.
+- Values saved on Paperless' settings page take precedence over the environment. Change an
+  `http://litellm:4000/v1` saved there, for the chat endpoint or the embedding endpoint, to
+  `http://model-gateway:4000/v1`.
+
 ## [3.2.0] - 2026-12-17
 
 ### Added

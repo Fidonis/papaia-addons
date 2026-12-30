@@ -36,7 +36,7 @@ services:
   #  can reach Keycloak's external port for OIDC token validation and login.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     env_file:
       - ./.env
@@ -115,11 +115,11 @@ services:
       # is the add-on's module key, which the core writes into the .env.
       PAPERLESS_AI_ENABLED:                    ${PAPERLESS_AI_ENABLED:-false}
       PAPERLESS_AI_LLM_BACKEND:                ${PAPERLESS_AI_LLM_BACKEND:-openai-like}
-      PAPERLESS_AI_LLM_ENDPOINT:               ${PAPERLESS_AI_LLM_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_ENDPOINT:               ${PAPERLESS_AI_LLM_ENDPOINT:-${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1}
       PAPERLESS_AI_LLM_MODEL:                  ${PAPERLESS_AI_LLM_MODEL:-papaia-chat}
       PAPERLESS_AI_LLM_API_KEY:                ${PAPERLESS_AI_LLM_API_KEY:-${PAPAIA_MODEL_KEY:-}}
       PAPERLESS_AI_LLM_EMBEDDING_BACKEND:      ${PAPERLESS_AI_LLM_EMBEDDING_BACKEND:-openai-like}
-      PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:     ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-http://litellm:4000/v1}
+      PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:     ${PAPERLESS_AI_LLM_EMBEDDING_ENDPOINT:-${PAPAIA_MODEL_GATEWAY_URL:-http://model-gateway:4000}/v1}
       PAPERLESS_AI_LLM_EMBEDDING_MODEL:        ${PAPERLESS_AI_LLM_EMBEDDING_MODEL:-papaia-embed}
       PAPERLESS_AI_LLM_EMBEDDING_API_KEY:      ${PAPERLESS_AI_LLM_EMBEDDING_API_KEY:-${PAPAIA_MODEL_KEY:-}}
     extra_hosts:
@@ -177,7 +177,7 @@ services:
       # else does (see the converters below).
       - paperless-gotenberg-net
       - paperless-tika-net
-      # Its only way to the model gateway; the core puts litellm on it.
+      # Its only way to the model gateway, which the core puts on it.
       - paperless-model-net
       # The event relay (profile `events`); nothing else is on it.
       - paperless-bridge-net
@@ -294,7 +294,7 @@ services:
   #  errors the sanity check finds in the archive are reported, not failed.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-jobs:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     restart: unless-stopped
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -379,7 +379,7 @@ services:
   #  Paperless' settings and the papaia_bridge package, like the jobs.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge-actions:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -461,7 +461,7 @@ services:
   # supplementary group, and only then loads Paperless
   # (paperless/bridge/papaia_bridge/privileges.py).
   paperless-bridge-lifecycle:
-    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.1@sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056}
+    image: ${PAPERLESS_IMAGE:-ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517}
     profiles: [actions]
     # No env_file: only the settings Paperless' models and these tasks need,
     # never the administrator's password or a client secret
@@ -582,7 +582,7 @@ services:
   #  exists after the action events-setup (README, Events).
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-bridge:
-    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.2.1@sha256:e19a9fab520eb958336d64d95adaf07920ee1b3f7200126af06419fa3c9ec2cf}
+    image: ${PAPERLESS_BRIDGE_IMAGE:-ghcr.io/fidonis/papaia-paperless-bridge:0.2.2@sha256:7b516c9efab98cbac72b9b880506468c8f8aa33cef4d45832e7c2307e56f6994}
     restart: unless-stopped
     environment:
       PAPERLESS_EVENTS_TARGET_URL: ${PAPERLESS_EVENTS_TARGET_URL:-}
@@ -796,7 +796,7 @@ services:
   #  redis:// scheme.
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-broker:
-    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a}
+    image: ${PAPERLESS_REDIS_IMAGE:-docker.io/valkey/valkey:9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c}
     restart: unless-stopped
     volumes:
       - paperless-valkeydata:/data
@@ -816,7 +816,7 @@ services:
   #  DATABASE — PostgreSQL
   # ═══════════════════════════════════════════════════════════════════════════
   paperless-db:
-    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7-trixie@sha256:768da55bc59463b98ff61568830df30af8bd092a37cd58b96de65ce3ceb8b2a1}
+    image: ${PAPERLESS_DB_IMAGE:-docker.io/library/postgres:18.7@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc}
     restart: unless-stopped
     environment:
       POSTGRES_DB:       ${PAPERLESS_DB:-paperless}
@@ -961,7 +961,7 @@ networks:
     internal: true
     name: ${PAPAIA_PROJECT:-papaia}-paperless-tika-net
   # The isolated network of the manifest (networks.isolated): Paperless and,
-  # put there by the core, litellm. Internal: no route out of the host.
+  # put there by the core, the model gateway. Internal: no route out of the host.
   paperless-model-net:
     driver: bridge
     internal: true

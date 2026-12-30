@@ -10,7 +10,7 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
-## [1.8.0] - 2026-12-29
+## [1.8.0] - 2026-12-30
 
 The add-ons follow papaia 1.16.0: they address the model gateway by its neutral
 name, the vector search runs qdrant-mcp-rbac 0.8.0, and `qdrant-ingest` moves to

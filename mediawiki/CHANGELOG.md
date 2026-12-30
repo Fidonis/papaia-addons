@@ -7,7 +7,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-29
+## [1.3.0] - 2026-12-30
 
 ### Added
 - **Template for the workplace.** *Record knowledge* interviews a person, one question at a

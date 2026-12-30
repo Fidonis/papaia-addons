@@ -345,7 +345,7 @@ papaia-ctl addon stop paperless-connect --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove paperless-connect
 
-# Uninstall completely (removes config bundle + deployment entry + containers)
+# Uninstall (deployment entry + containers + networks; the settings are kept)
 papaia-ctl addon uninstall paperless-connect
 ```
 

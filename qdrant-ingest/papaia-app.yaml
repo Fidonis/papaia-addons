@@ -1,5 +1,5 @@
 name: qdrant-ingest
-version: 2.1.4
+version: 3.0.0
 addon_repo: papaia-addon-qdrant-ingest
 requires:
   # Contract generation this add-on is built against; checked against the
@@ -26,7 +26,7 @@ components:
     role: primary
     kind: fidonis
     image_var: QI_INGEST_IMAGE
-    version: "0.3.4"
+    version: "1.5.0"
     source: https://github.com/Fidonis/qdrant-ingest
   - id: tika
     name: Apache Tika
@@ -41,16 +41,13 @@ networks:
   # compose network name. Scopes the Seam-1 bridge per deployment; a default
   # single-stack host resolves it to papaia-qdrant-ingest-net.
   app_network: "${PAPAIA_PROJECT:-papaia}-qdrant-ingest-net"
-  # The model gateway provides the embeddings endpoint; librechat is the MCP client;
-  # nginx-proxy-manager is optional and only needed to publish the web
-  # interface (/ui) -- drop it if the interface is reached some other way, or
-  # not used at all.
+  # The model gateway provides the embeddings endpoint; librechat is the MCP client.
   # Qdrant is deliberately absent: `attach` is validated against core compose
   # services, so one addon cannot attach to another. Each vector database is
   # reached over the URL of its named connection plus extra_hosts instead,
   # which is what lets this addon serve the qdrant addon, qdrant-connect, and
   # remote instances through one code path.
-  attach: [librechat, model-gateway, nginx-proxy-manager]
+  attach: [librechat, model-gateway]
 
 # Env vars pointing at the bundled-Keycloak CA cert (mounted from
 # $PAPAIA_CONFIG_DIR/certs). papaia-ctl clears them via a generated override
@@ -84,7 +81,7 @@ env_prompts:
   # ── Connections ───────────────────────────────────────────────────────────
   QI_CONNECTIONS_SECRET:
     label: "Connection-key encryption secret"
-    hint: "Encrypts the Qdrant api-keys in connections.yaml; generated on install, rotating it invalidates them"
+    hint: "Encrypts the Qdrant api-keys in connections.yaml and the values in secrets.yaml; generated on install, rotating it invalidates them"
     secret: true
 
   # ── Embeddings ────────────────────────────────────────────────────────────
@@ -112,7 +109,7 @@ env_prompts:
 
   QI_EXT_PORT:
     label: "Published host port"
-    hint: "Host port for REST, MCP and the web interface; must match the port in QI_UI_PUBLIC_URL when the interface is reached directly"
+    hint: "Host port for REST and MCP, bound to HOST_IP"
     type: integer
     min: 1
     max: 65535
@@ -177,43 +174,11 @@ env_prompts:
     hint: "One of: DEBUG, INFO, WARNING, ERROR"
     type: text
 
-  # ── Web interface ─────────────────────────────────────────────────────────
-  # Optional: the interface stays unmounted unless every one of these plus
-  # OIDC_ISSUER is set, mirroring how the MCP endpoint disables itself on an
-  # empty OIDC_ISSUER.
-  QI_UI_PUBLIC_URL:
-    label: "Web interface public URL"
-    hint: "Browser-facing URL, e.g. http://localhost:8300 (the published port) or https://ingest.example.com (behind a proxy host); unset leaves the interface off"
-    type: url
-
-  QI_UI_CLIENT_ID:
-    label: "Web interface Keycloak client ID"
-    type: text
-
-  QI_UI_CLIENT_SECRET:
-    label: "Web interface Keycloak client secret"
-    hint: "Copy from Keycloak Admin UI -> Clients -> qdrant-ingest-ui -> Credentials -> Client Secret"
-    secret: true
-
-  QI_UI_SESSION_SECRET:
-    label: "Web interface session-cookie secret"
-    hint: "Generated on install; rotating it signs every operator out"
-    secret: true
-
-# The MCP server holds no Keycloak client secret -- it is a bearer-token
-# resource server, same as the qdrant add-on. The web interface is a login
-# client and does hold one.
-env_replace_secrets:
-  QI_UI_CLIENT_SECRET:
-    hint: "Keycloak Admin UI -> Clients -> qdrant-ingest-ui -> Credentials -> Client Secret"
-
 integration:
   keycloak:
     clients:
       - integration/infra/keycloak/mcp-qdrant-ingest.json
-      - integration/infra/keycloak/qdrant-ingest-ui.json
     client_mappers:
       librechat:
         - integration/infra/keycloak/librechat-audience-mapper.json
   librechat: integration/ai/librechat/librechat.yaml
-  nginx: integration/infra/nginx/qdrant-ingest.conf

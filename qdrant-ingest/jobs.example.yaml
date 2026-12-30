@@ -3,17 +3,18 @@
 # by Fidonis GmbH · https://fidonis.de
 #
 # Copy this file to <papaia-config>/addons/qdrant-ingest/catalog/jobs.yaml,
-# mounted read-write as /config/catalog/jobs.yaml. Nothing copies it for you,
+# mounted read-only as /config/catalog/jobs.yaml. Nothing copies it for you,
 # and the container starts cleanly without it (degraded, HTTP 200 on /health).
 #
 # Each job names the Qdrant it writes to via target.connection. The
 # connections themselves are declared in connections.yaml alongside this file
-# (see connections.example.yaml) and managed from the web interface.
+# (see connections.example.yaml).
 #
 # Source credential values never belong in this file. Every secret-typed field
 # accepts only the form ${env:QI_SECRET_<NAME>} and resolves against the
-# add-on .env; a literal is a hard validation error naming job and field.
-# (Qdrant api-keys are the exception — those live encrypted in connections.yaml.)
+# add-on .env, then against the encrypted secrets.yaml next to this file; a
+# literal is a hard validation error naming job and field.
+# (Qdrant api-keys live encrypted in connections.yaml.)
 #
 # Changes are picked up on start, on POST /v1/config/reload, and by an
 # mtime poll every QI_JOBS_RELOAD_INTERVAL seconds. A catalog that fails

@@ -745,11 +745,11 @@ papaia-ctl addon stop mediawiki --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove mediawiki
 
-# Uninstall: config bundle, deployment entry and containers removed, volumes kept
+# Uninstall: deployment entry, containers and networks removed, settings and volumes kept
 papaia-ctl addon uninstall mediawiki
 
-# Uninstall and delete the volumes — wiki content, uploads and MCP sign-ins are gone
-papaia-ctl addon uninstall mediawiki --clean-up
+# Uninstall and delete the settings and volumes — wiki content, uploads and MCP sign-ins are gone
+papaia-ctl addon uninstall mediawiki --purge-data
 ```
 
 `papaia-ctl backup` captures the volumes and the config bundle with the

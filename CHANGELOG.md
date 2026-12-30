@@ -10,10 +10,79 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-29
+
+The add-ons follow papaia 1.16.0: they address the model gateway by its neutral
+name, the vector search runs qdrant-mcp-rbac 0.8.0, and `qdrant-ingest` moves to
+qdrant-ingest 1.5.0 without a web interface. The changed add-ons need papaia
+1.16.0; a host on papaia 1.15.0 keeps papaia-addons 1.7.0. Add-on versions:
+`espocrm` 0.2.0, `mediawiki` 1.3.0, `paperless` 3.3.0, `paperless-connect` 2.4.0,
+`qdrant` 4.0.0, `qdrant-connect` 4.0.0, `qdrant-ingest` 3.0.0; `n8n` 1.0.0 is
+unchanged.
+
+### Removed
+- **BREAKING, `qdrant-ingest` 3.0.0: the operator web interface**, with its Keycloak
+  client, its proxy template and its settings. Jobs, connections and source
+  credentials are files; runs are started over REST or from the chat.
+
+### Added
+- **`qdrant` 4.0.0 and `qdrant-connect` 4.0.0:** the tools of qdrant-mcp-rbac 0.8.0,
+  among them searching all own collections, keyword and hybrid search, reading,
+  outlining and quoting a document, and personal documents.
+- **`qdrant-ingest` 3.0.0:** SharePoint, OneDrive and IMAP sources, ZIP archives,
+  rights per document, hybrid search and encrypted source credentials.
+- **`mediawiki` 1.3.0:** the workplace template *Record knowledge*, which fills the
+  wiki through interviews.
 
 ### Changed
-
+- **BREAKING, `qdrant` 4.0.0 and `qdrant-connect` 4.0.0:** qdrant-mcp-rbac
+  0.5.3 -> 0.8.0. A client other than the chat only reads until a pairing or a
+  setting releases more, and a collection above the class of the models behind a
+  request is refused.
+- **BREAKING, `qdrant-ingest` 3.0.0:** qdrant-ingest 0.3.4 -> 1.5.0. Its state
+  database moves from schema 1 to 7 and has no way back.
+- `paperless`, `qdrant`, `qdrant-connect` and `qdrant-ingest` address the model
+  gateway as `model-gateway` (contract generation 32, #215).
+- `paperless`, `paperless-connect`, `qdrant` and `qdrant-connect` follow the
+  installation's setting `approvals.four_eyes` in every approval.
+- The knowledge-map entries carry German synonyms and example questions.
+- `paperless` 3.3.0 runs Paperless-ngx 3.6.3, `mediawiki` 1.3.0 the MediaWiki MCP
+  Server 0.27.0.
+- The module catalogue pins papaia Flow 0.3.0 and papaia Assist 0.2.0, which need
+  papaia 1.16.0; papaia Data stays at 0.1.0.
 - The CI tool set runs papaia-kit 0.6.0.
+
+### Fixed
+- `mediawiki` 1.3.0: signing in works with an identity provider whose name ends
+  in `.localhost` (#197).
+- `paperless` 3.3.0 names the rebuilt PostgreSQL and Valkey `18.7` and
+  `9.2.2-alpine3.25`, so that the bill of materials of papaia 1.16.0 can also list
+  the images of `paperless` 3.2.0 and accept a host that still runs it.
+
+### Security
+- `mediawiki` 1.3.0 moves the wiki from MediaWiki 1.43.13 to 1.43.15, which includes
+  the security release 1.43.14.
+- The event relays of `espocrm` (0.1.2) and `paperless` (0.2.2) carry the fixed
+  BusyBox (CVE-2026-124747), and PostgreSQL and Valkey of `paperless` run on
+  rebuilt images.
+- The scan exceptions of the third-party images are rebuilt from new scans and
+  expire on 2027-01-10.
+- Twelve scan exceptions cover CVE-2026-101679, CVE-2026-101775 and CVE-2026-101796
+  in the MariaDB client packages of the Paperless-ngx image, which has no rebuild
+  yet. The add-on runs Paperless-ngx on PostgreSQL and does not use these packages.
+
+### Upgrade notes
+- **Upgrade the core to papaia 1.16.0 before these add-ons.**
+- **`paperless` 3.1.0 or older moves to 3.2.0 (papaia-addons 1.7.0) before the
+  upgrade of the core**, which refuses its PostgreSQL image otherwise.
+- **`qdrant-ingest`: back up the volume `qi-state` and delete the `QI_UI_…` lines
+  from the add-on's `.env` before the upgrade**, and delete the Keycloak client
+  `qdrant-ingest-ui` by hand afterwards.
+- **`qdrant` and `qdrant-connect`: check the stored grants before the upgrade** and
+  name every client that has to write in `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
+- `mediawiki`: signing in with a local password takes about 0.1 seconds more computing
+  time, because MediaWiki 1.43.15 raises the cost of its password hashing.
+- Every step is in the `CHANGELOG.md` of the add-on.
 
 ## [1.7.0] - 2026-12-17
 

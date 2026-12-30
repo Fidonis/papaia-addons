@@ -68,8 +68,8 @@ variable in `<papaia-config>/addons/paperless/.env` to run another one.
 | [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) | `3.6.3` | primary | `PAPERLESS_IMAGE` |
 | [paperless-mcp-rbac](https://github.com/Fidonis/paperless-mcp-rbac) | `0.3.1` | primary | `PAPERLESS_MCP_IMAGE` |
 | [nginx](https://nginx.org) | `1.31.11-alpine-slim` | sidecar | `PAPERLESS_GATE_IMAGE` |
-| [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine` | sidecar | `PAPERLESS_REDIS_IMAGE` |
-| [PostgreSQL](https://www.postgresql.org) | `18.7-trixie` | sidecar | `PAPERLESS_DB_IMAGE` |
+| [Valkey](https://github.com/valkey-io/valkey) | `9.2.2-alpine3.25` | sidecar | `PAPERLESS_REDIS_IMAGE` |
+| [PostgreSQL](https://www.postgresql.org) | `18.7` | sidecar | `PAPERLESS_DB_IMAGE` |
 | [Gotenberg](https://github.com/gotenberg/gotenberg) | `8.40.0` | sidecar | `PAPERLESS_GOTENBERG_IMAGE` |
 | [Apache Tika](https://tika.apache.org) | `3.4.0.0` | sidecar | `PAPERLESS_TIKA_IMAGE` |
 | [paperless-bridge](https://github.com/Fidonis/papaia-addons/tree/main/paperless/bridge) | `0.2.2` | sidecar | `PAPERLESS_BRIDGE_IMAGE` |
@@ -732,8 +732,8 @@ every call is refused with `403 class_exceeded`, and Paperless shows the feature
 Clear a route for `professional_secret` (core documentation: model gateway, route classes)
 only for a model you may send such documents to, then switch the feature on.
 
-Without the profile `litellm` the core issues no key and the features stay unusable even
-when switched on. The class is declared for the key, not checked per document.
+The core issues the key with either model gateway, agentgateway or LiteLLM; you enter none by
+hand. The class is declared for the key, not checked per document.
 
 ---
 
@@ -1220,11 +1220,12 @@ papaia-ctl addon stop paperless --clean-up
 # Remove integration only (config bundle kept, containers untouched)
 papaia-ctl addon remove paperless
 
-# Uninstall completely (removes config bundle + deployment entry + containers, volumes kept)
+# Uninstall (deployment entry + containers + networks; settings and volumes are kept)
 papaia-ctl addon uninstall paperless
 
-# Uninstall and delete volumes
-papaia-ctl addon uninstall paperless --clean-up
+# Uninstall and delete the settings and volumes. Documents in MEDIA_DIRECTORY and the other
+# host folders stay; delete these folders by hand
+papaia-ctl addon uninstall paperless --purge-data
 ```
 
 Or manually:

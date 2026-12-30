@@ -5,30 +5,30 @@ schema: papaia.addon-catalogue/1
 entries:
   - name: papaia-flow
     title: "papaia Flow"
-    version: "0.1.0"
+    version: "0.3.0"
     description: "Workflows with approvals, run identities and audit for the papaia platform"
     requires:
-      addon_api: [20]
-      papaia_compat: ">=1.10.1"
+      addon_api: [32]
+      papaia_compat: ">=1.16.0"
     source:
       repo: https://github.com/Fidonis/papaia-flow
-      commit: "928a611e80cd3501172c1639073f968e781d5206"
+      commit: "0da83ba07b7678690fe58e20d732d9614f33f70e"
       path: deploy/papaia-addon
-    digest: "sha256:7b2a91f0a336c42f3bd17509982b7f0f5299324d5ace6a0e7b61395b948584fe"
+    digest: "sha256:bbbdcd98137a292a7ef48513ad7a187b29c7dd700a7ab328ac02d95bd50b2be4"
   - name: papaia-assist
     title: "papaia Assist"
-    version: "0.1.0"
+    version: "0.2.0"
     description: "Team assistant for every person of the installation, with rights checked by the target systems"
     requires:
-      addon_api: [20]
-      papaia_compat: ">=1.10.1"
+      addon_api: [32]
+      papaia_compat: ">=1.16.0"
       addons:
         - {name: "papaia-flow", optional: true}
     source:
       repo: https://github.com/Fidonis/papaia-assist
-      commit: "d61accfa8014159f4af58147cf8942517f0f740e"
+      commit: "04db603e80d2ece46a680298739f4e161cd914eb"
       path: deploy/papaia-addon
-    digest: "sha256:6bb16b4b6cea420ac88109014fbbbdbcd8570369c7e0cf26a4bd86f4e82e4ba0"
+    digest: "sha256:e55017c47ec3d9a42e9fbeae8ffa6d33b6dd51b7a1f99d6693d78eec04a084f0"
   - name: papaia-data
     title: "papaia Data"
     version: "0.1.0"

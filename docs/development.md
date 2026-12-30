@@ -19,7 +19,7 @@ Current catalog:
 | `paperless-connect` | The same MCP/Keycloak layer as `paperless`, pointed at an existing standalone Paperless-ngx instance instead of a bundled one |
 | `qdrant` | A Qdrant vector database with an OIDC/RBAC-secured MCP server, giving LibreChat per-user vector search |
 | `qdrant-connect` | The same MCP layer as `qdrant`, pointed at an existing standalone Qdrant instance |
-| `qdrant-ingest` | Scheduled, multi-source document ingestion (S3, WebDAV, SFTP, SMB, FTP, Google Drive, Azure Blob, HTTP, local) into an existing Qdrant collection, plus an operator web interface for managing ingest jobs |
+| `qdrant-ingest` | Scheduled, multi-source document ingestion (S3, WebDAV, SFTP, SMB, FTP, Google Drive, Azure Blob, HTTP, local) into an existing Qdrant collection, with jobs and connections as files and a REST API to run them |
 
 `papaia-ctl`, from the core `papaia` repository, is what actually installs an add-on: it reads the manifest, renders the Compose fragment and env files, imports the Keycloak clients, and registers the MCP server with LibreChat.
 
@@ -64,7 +64,7 @@ papaia-addons/
 └── README.md
 ```
 
-`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions the operator web interface manages. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `espocrm` additionally ships `image/` (the build context of its EspoCRM image: the upstream image plus the module OidcBearer and the start step), `runtime/` (the provisioning script, mounted read-only) and `bridge/` (the event relay, its own image). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
+`qdrant-ingest` additionally ships `jobs.example.yaml`, a template for the ingest job definitions, and `connections.example.yaml`, one for the Qdrant instances they write to. `mediawiki` additionally ships `image/` (the build context of its wiki image, published as `ghcr.io/fidonis/papaia-mediawiki:<MediaWiki version>-<add-on version>` by the `mediawiki-image` workflow; a change there needs a new add-on version), `runtime/` (the env-driven `LocalSettings.php`, entrypoint and OAuth bootstrap, mounted read-only into the wiki container), `mcp/` (configuration and start script of the MCP server), `settings.d/` (site-specific settings) and `tests/` (the access-tier leak checks, `tests/run.sh`). `espocrm` additionally ships `image/` (the build context of its EspoCRM image: the upstream image plus the module OidcBearer and the start step), `runtime/` (the provisioning script, mounted read-only) and `bridge/` (the event relay, its own image). `n8n` additionally ships `nginx.conf`, the config template of its logout shim (swappable via `N8N_PROXY_CONF`).
 
 ---
 
@@ -108,7 +108,7 @@ Through `tools/exposes.py` it also checks that no manifest carries `@UNDECIDED@`
 
 ### The module catalogue (`catalogue.yaml`)
 
-Modules that ship their add-on bundle in their own repository under `deploy/papaia-addon/` are listed in `catalogue.yaml` (schema `papaia.addon-catalogue/1`); an entry never names an add-on directory of this repository. The catalogue of 1.4.0 held no entry; 1.4.1 lists Flow (`papaia-flow`), Data (`papaia-data`) and the assistant (`papaia-assist`), each at 0.1.0 and pinned to the commit of its release tag `v0.1.0`.
+Modules that ship their add-on bundle in their own repository under `deploy/papaia-addon/` are listed in `catalogue.yaml` (schema `papaia.addon-catalogue/1`); an entry never names an add-on directory of this repository. The catalogue of 1.4.0 held no entry; 1.4.1 lists Flow (`papaia-flow`), Data (`papaia-data`) and the assistant (`papaia-assist`), each at 0.1.0 and pinned to the commit of its release tag `v0.1.0`; 1.8.0 moves Flow to 0.3.0 and the assistant to 0.2.0.
 
 | Field | Meaning |
 |---|---|
@@ -283,6 +283,7 @@ The `espocrm` add-on runs EspoCRM (AGPL-3.0-or-later with additional terms under
   An add-on whose image tag embeds the add-on version (`mediawiki`) takes the new tag from the same bump. The bump comes with the add-on's `CHANGELOG.md` section for the new version.
 - At release-cut time, `python tools/components.py release-check --from <last tag>` fails for an add-on that changed without a version bump, whose version moved without a change, or whose version moved without a `CHANGELOG.md` section for it; `python tools/components.py report --from <last tag>` prints the add-on and component matrix for `CHANGELOG.md` and the release notes.
 - Pin policy: every image default names its release by tag **and** digest, `name:tag@sha256:<digest>` (`docker.io/library/postgres:18.7@sha256:…`). The tag names the patch level (`3.0.5`, `8.34.0`); major.minor (`18.7`) only for an upstream that has no patch levels, listed in `MINOR_RELEASE_REPOSITORIES` of `tools/components.py` (PostgreSQL). It never names a moving name (`latest`, `dev`, `main`, `nightly`, `18`, `9-alpine`); the digest is what Docker pulls, so a re-pushed tag changes nothing. `python tools/image_refs.py check` enforces it for every delivered add-on (`n8n` is outside the delivered set and not checked). To move an image, take the digest the registry serves for the new tag (`docker buildx imagetools inspect --raw <name>:<tag> | sha256sum`), write `tag@sha256:<digest>` into the Compose default and run `python tools/components.py fix`. `pinned: false` remains only for a tag without digest that floats, which the pin check rejects for delivered add-ons.
+- A tag names one digest across releases. When upstream rebuilds an image under a tag a release already delivered, pin the new digest by another tag that names it (`18.7` after `18.7-trixie`, `9.2.2-alpine3.25` after `9.2.2-alpine`). The core's bill of materials keeps one digest per repository and tag, so with a reused tag a core upgrade refuses hosts that still run the delivered digest. `release-check` fails for a tag of the last release with another digest.
 - `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); it is updated by hand in a dedicated `docs:` PR at release-cut time, not by every feature/fix PR.
 - [release-drafter](https://github.com/release-drafter/release-drafter) auto-drafts GitHub Release notes from merged PR titles on every push to `main`; publishing that draft is what creates the release tag.
 

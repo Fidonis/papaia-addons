@@ -40,7 +40,7 @@ never attached; the chat reaches the tool server through the core's chat relay.
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.13-0.1.1` | primary | `ESPOCRM_IMAGE` |
+| [EspoCRM](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/image) | `10.0.13-0.2.0` | primary | `ESPOCRM_IMAGE` |
 | [espocrm-mcp-rbac](https://github.com/Fidonis/espocrm-mcp-rbac) | `0.1.1` | primary | `ESPOCRM_MCP_IMAGE` |
 | [MariaDB](https://mariadb.org) | `11.8.10-noble` | sidecar | `ESPOCRM_DB_IMAGE` |
 | [espocrm-bridge](https://github.com/Fidonis/papaia-addons/tree/main/espocrm/bridge) | `0.1.2` | sidecar | `ESPOCRM_BRIDGE_IMAGE` |
@@ -551,7 +551,7 @@ repository. It runs software under other licenses:
   (`image/Dockerfile`, `image/vendor.lock`).
 - **The module OidcBearer** ([espocrm-oidc-bearer](https://github.com/Fidonis/espocrm-oidc-bearer))
   is AGPL-3.0-or-later as well. Its source is that repository at the commit the image was
-  built from, for `10.0.13-0.1.1`
+  built from, for `10.0.13-0.2.0`
   [`81875c7`](https://github.com/Fidonis/espocrm-oidc-bearer/tree/81875c74d6b5be05ee7445d049dfb5b05bc9c27c)
   (release v0.1.1). The image carries the license at `/opt/papaia/OidcBearer.LICENSE`, the
   repository and commit at `/opt/papaia/OidcBearer.SOURCE` and the commit as the label

@@ -41,3 +41,18 @@ entries:
       commit: "8d3d60104adb823f82724788e321b53d148218fb"
       path: deploy/papaia-addon
     digest: "sha256:28a360204aa9b2e7c3c465ff03ce9d087632933ff0281b9400f7ac53de66fd8a"
+  - name: papaia-studio
+    title: "papaia Studio"
+    version: "0.3.0"
+    description: "Governed internal apps: catalog, review, policy-enforcing gateway and sandboxed app host"
+    requires:
+      addon_api: [32]
+      papaia_compat: ">=1.16.0"
+      addons:
+        - {name: "papaia-data", optional: true}
+        - {name: "papaia-flow", optional: true}
+    source:
+      repo: https://github.com/Fidonis/papaia-studio
+      commit: "06753edbd90bf1f0ca2c2795fcc8b7548c588fd2"
+      path: deploy/papaia-addon
+    digest: "sha256:852398dfb1a9b227b0a49c7cbd0f923943fb0dde5a4e4c0906c181ae895f7e53"

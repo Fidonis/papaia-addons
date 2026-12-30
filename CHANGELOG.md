@@ -10,7 +10,7 @@ based on merged pull requests; this file mirrors the published releases.
 
 ## [Unreleased]
 
-## [1.8.0] - 2026-12-29
+## [1.8.0] - 2026-12-30
 
 The add-ons follow papaia 1.16.0: they address the model gateway by its neutral
 name, the vector search runs qdrant-mcp-rbac 0.8.0, and `qdrant-ingest` moves to
@@ -48,8 +48,9 @@ unchanged.
 - The knowledge-map entries carry German synonyms and example questions.
 - `paperless` 3.3.0 runs Paperless-ngx 3.6.3, `mediawiki` 1.3.0 the MediaWiki MCP
   Server 0.27.0.
-- The module catalogue pins papaia Flow 0.3.0 and papaia Assist 0.2.0, which need
-  papaia 1.16.0; papaia Data stays at 0.1.0.
+- The module catalogue lists papaia Studio 0.3.0 for the first time and pins papaia
+  Flow 0.3.0 and papaia Assist 0.2.0. The three need papaia 1.16.0; papaia Data
+  stays at 0.1.0.
 - The CI tool set runs papaia-kit 0.6.0.
 
 ### Fixed

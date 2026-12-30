@@ -7,7 +7,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-29
+## [0.2.0] - 2026-12-30
 
 ### Changed
 - The knowledge-map entry `espocrm.crm` carries German synonyms, example questions and

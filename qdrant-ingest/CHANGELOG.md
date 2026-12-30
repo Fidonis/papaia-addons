@@ -7,7 +7,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-## [3.0.0] - 2026-12-29
+## [3.0.0] - 2026-12-30
 
 ### Removed
 - **BREAKING: the operator web interface.** qdrant-ingest dropped it in 1.0.0. With it go the

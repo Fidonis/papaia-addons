@@ -889,6 +889,69 @@ class EspocrmTests(unittest.TestCase):
         self.assertEqual(backup["espocrm-mcp-audit-client"], "exclude")
 
 
+# The tools of qdrant-mcp-rbac by the effect the core declares for them.
+QDRANT_EFFECTS = {
+    "read": (
+        "list_collections", "get_collection_info", "search_collection",
+        "search_collection_by_text", "search_my_collections", "search_collection_by_keyword",
+        "scroll_collection", "list_documents", "read_document", "outline_document",
+        "check_quotes", "list_personal_documents", "search_personal_documents",
+        "export_personal_documents", "export_personal_data", "list_acl", "refresh_acl",
+        "describe_access",
+    ),
+    "write": (
+        "upsert_points", "upsert_documents", "add_personal_document", "set_collection_class",
+        "grant_access",
+    ),
+    "delete": (
+        "delete_points", "delete_personal_document", "erase_personal_data", "revoke_access",
+    ),
+    "check": ("check_access",),
+}
+
+
+class QdrantTests(unittest.TestCase):
+    """The two add-ons run qdrant-mcp-rbac and declare the same tools of it."""
+
+    def operations(self, name: str) -> list:
+        manifest = components.load_manifest(REPO_ROOT / name)
+        entry = next(e for e in manifest["exposes"] if e["id"] == "qdrant.collections")
+        return entry["operations"]
+
+    def test_every_tool_of_the_server_is_declared_with_its_effect(self) -> None:
+        declared = {o["name"]: o["effect"] for o in self.operations("qdrant")}
+        expected = {name: effect for effect, names in QDRANT_EFFECTS.items() for name in names}
+        self.assertEqual(declared, expected)
+
+    def test_both_addons_declare_the_same_operations(self) -> None:
+        self.assertEqual(self.operations("qdrant-connect"), self.operations("qdrant"))
+
+    def server(self, name: str) -> dict:
+        return exposes.compose_file(REPO_ROOT / name)["services"]["qdrant-mcp"]
+
+    def test_the_server_applies_the_effects_of_the_confirmed_pairings(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            mcp = self.server(name)
+            env = mcp["environment"]
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS"],
+                             "${QDRANT_MCP_RBAC_CLIENT_EFFECTS:-librechat=rwdm}")
+            self.assertEqual(env["RBAC_CLIENT_EFFECTS_FILE"],
+                             "/run/papaia/client-effects/azp-allowlist.json")
+            # The folder of the audience, read-only: the file in it is replaced by rename.
+            self.assertIn("${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant"
+                          ":/run/papaia/client-effects:ro", mcp["volumes"])
+
+    def test_the_folder_the_image_declares_as_a_volume_is_named(self) -> None:
+        for name in ("qdrant", "qdrant-connect"):
+            self.assertIn("qdrant-mcp-audit:/var/lib/qdrant-mcp-rbac",
+                          self.server(name)["volumes"])
+            self.assertIn("qdrant-mcp-audit", exposes.compose_file(REPO_ROOT / name)["volumes"])
+            manifest = components.load_manifest(REPO_ROOT / name)
+            entry = next(e for e in manifest["exposes"] if e["id"] == "qdrant.collections")
+            backup = {v["name"]: v["backup"] for v in entry["volumes"]}
+            self.assertEqual(backup["qdrant-mcp-audit"], "exclude")
+
+
 class RepositoryTests(unittest.TestCase):
     def test_no_manifest_carries_the_undecided_marker(self) -> None:
         for path in components.addon_dirs(REPO_ROOT):

@@ -16,6 +16,35 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - The knowledge-map entry `qdrant.search` carries German synonyms, example questions and
   delimitations next to the English ones, so that questions asked in German find the
   source. The manifest key and its shape are unchanged.
+- **BREAKING: qdrant-mcp-rbac 0.5.3 -> 0.8.0** in one step over 0.7.0 (0.6.0 was never
+  released). Clients other than the chat only read until a pairing or a setting releases more,
+  the chat reads up to the route class of its models, and some grants are skipped; see the
+  upgrade notes and the
+  [changelog of qdrant-mcp-rbac](https://github.com/Fidonis/qdrant-mcp-rbac/blob/v0.8.0/CHANGELOG.md).
+- **The catalog entry and the configuration follow qdrant-mcp-rbac 0.8.0.** The
+  entry `qdrant.collections` declares every tool of 0.8.0, the one the core's `rag` profile
+  declares: searching all own collections, keyword search, reading, outlining and quoting a
+  document, writing documents as text, personal documents, the export and erasure of a
+  person's collection and `set_collection_class`. The three searches with new parameters have
+  version 2.
+- **The writing tools are declared for data up to the class `internal`**, as in the core's `rag`
+  profile: `upsert_points`, declared up to `confidential` before, and the new
+  `upsert_documents`.
+- **New optional settings** for search, fenced results, the roles that count, the identity
+  filter, data classes and personal documents, all `QDRANT_MCP_*` and commented out in
+  `.env.example` with their defaults.
+- **Returned text is fenced by default.** The text fields of every hit carry marker lines
+  (`QDRANT_MCP_RBAC_FENCE_RESULTS=false` turns this off).
+- **Hybrid search is on by default** for collections with the sparse vector `text-sparse`.
+  Every other collection is searched as before.
+- Data classes: a collection without `data_class` is `internal`, and a request without a route
+  class reads up to `internal`.
+- **The server applies the effects of a confirmed pairing.** A calling client may use only the
+  effects released for it: the chat all of them, a client with a confirmed pairing with
+  `mcp-qdrant` those of the pairing, any other client reads only. New optional variable
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`, by default `librechat=rwdm`.
+- **New volume `qdrant-mcp-audit`** for the folder the image of 0.8.0 declares as a volume,
+  so that no anonymous volume appears. It stays empty and is not part of a backup.
 
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version before it
@@ -23,6 +52,49 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing `.env` keeps its `QDRANT_MCP_EMBEDDING_API_URL`. Empty a value of
   `http://litellm:4000/v1` to follow the gateway: that address answers only while LiteLLM
   is the active gateway. The key of the endpoint is unchanged.
+- No collection has to be migrated or re-indexed, and no variable is renamed or removed.
+- **Check the grants before the upgrade.** An entry of the grant collection with a field other
+  than `role`, `collection`, `access` and `doc_policy` is skipped from now on; 0.5.x ignored
+  such fields. So is a grant for a role whose name starts with `group:` or `user:`, because
+  these prefixes now name groups and persons. List the entries with the api-key
+  (`QDRANT_MCP_QDRANT_JWT_SECRET`), adjusting the address and, where it was renamed, the
+  collection:
+
+  ```bash
+  curl -s -H "api-key: $QDRANT_MCP_QDRANT_JWT_SECRET" -H 'Content-Type: application/json' \
+    -d '{"limit": 1000, "with_payload": true}' \
+    http://localhost:6333/collections/_rbac_acl/points/scroll
+  ```
+
+- **The chat names its route class.** `papaia-ctl` sets `X-Papaia-Route-Class` on the chat's
+  entry of this add-on: the lowest route class among the models the chat offers, and `public`
+  when the chat has an endpoint outside the model gateway or the gateway has no route. A
+  collection above it is refused there. At `public` that includes every collection without
+  `data_class`, so the chat no longer searches them: take the lower-class models and outside
+  endpoints out of the chat, or set a collection that really is public to `public` with
+  `set_collection_class`. An entry written by hand has to set the header itself.
+- **Clients other than the chat.** From now on a client without a confirmed pairing, for
+  example a script with its own audience mapper, reads only: name it in
+  `QDRANT_MCP_RBAC_CLIENT_EFFECTS`, next to the chat, if it has to write or administer. A
+  pairing releases no administration, so `grant_access`, `revoke_access`, `list_acl`,
+  `refresh_acl`, `set_collection_class`, `export_personal_data` and `erase_personal_data` are
+  refused to the workplace, also for a holder of `qdrant-admin`; they work in the chat.
+- With an external identity provider, check that the tokens carry `azp` and that the chat's
+  client id is the one in `QDRANT_MCP_RBAC_CLIENT_EFFECTS`.
+- `grant_access` takes `access: "m"` only for the collection `*`. Stored grants of another
+  collection with `m` keep working and are logged.
+- Collection names with `/`, `?`, `#`, control characters or `%` followed by two hex digits,
+  and the names `.` and `..`, are refused. The data tools refuse the grant and metadata
+  collections for reads as well.
+- A client that compares returned text byte for byte with the stored text has to turn the
+  fence off.
+- Embedding requests carry `x-papaia-data-class`. With a model gateway key other than the
+  master key, the gateway refuses a collection above the class of the embedding route.
+- The catalog entry changes, so modules that approved the server ask for a new approval.
+- **Going back to 0.5.3:** grants of groups and persons and grants with the identity marker
+  are skipped. Personal collections, data classes, client effects and fencing are unknown to
+  it: global manage can read personal collections with the generic tools, and classified
+  collections are served. Export or erase the personal collections first.
 
 ## [3.0.2] - 2026-12-17
 

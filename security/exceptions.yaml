@@ -64,8 +64,9 @@
 # gone is reported as unused and should be removed.
 #
 # Review schedule: every entry was reviewed against a fresh scan of its pin on
-# 2026-12-27 and expires on 2027-01-10. One expired entry fails every image scan and
-# the nightly scan.
+# 2026-12-27 and expires on 2027-01-10; the entries for the MariaDB packages of
+# Paperless-ngx were added from the scan of 2026-12-29. One expired entry fails every
+# image scan and the nightly scan.
 
 version: 1
 
@@ -12250,6 +12251,126 @@ exceptions:
     added: 2026-12-27
     expires: 2027-01-10
     approved_by: ISB, Fidonis GmbH, 2026-12-27
+  - id: CVE-2026-101679
+    package: libmariadb3
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      libmariadb3 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the client programs of MySQL through which an attacker on the network causes a hang or a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, Django loads its PostgreSQL backend. Apart from its own files, only the Python module MySQLdb is linked against libmariadb.so.3, and only code for a MySQL or MariaDB database imports it. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101679
+    package: mariadb-client
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the client programs of MySQL through which an attacker on the network causes a hang or a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101679
+    package: mariadb-client-core
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client-core 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the client programs of MySQL through which an attacker on the network causes a hang or a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101679
+    package: mariadb-common
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-common 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the client programs of MySQL through which an attacker on the network causes a hang or a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, the MariaDB client is not used. The package holds only its configuration files, no program and no library. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101775
+    package: libmariadb3
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      libmariadb3 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit, through which an attacker on the network changes data or causes a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, Django loads its PostgreSQL backend. Apart from its own files, only the Python module MySQLdb is linked against libmariadb.so.3, and only code for a MySQL or MariaDB database imports it. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101775
+    package: mariadb-client
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit, through which an attacker on the network changes data or causes a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101775
+    package: mariadb-client-core
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client-core 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit, through which an attacker on the network changes data or causes a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101775
+    package: mariadb-common
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-common 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit, through which an attacker on the network changes data or causes a crash; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, the MariaDB client is not used. The package holds only its configuration files, no program and no library. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101796
+    package: libmariadb3
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      libmariadb3 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit and only with the help of a person, through which an attacker on the network takes over the server; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, Django loads its PostgreSQL backend. Apart from its own files, only the Python module MySQLdb is linked against libmariadb.so.3, and only code for a MySQL or MariaDB database imports it. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101796
+    package: mariadb-client
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit and only with the help of a person, through which an attacker on the network takes over the server; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101796
+    package: mariadb-client-core
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-client-core 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit and only with the help of a person, through which an attacker on the network takes over the server; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, no MariaDB program runs: the start script calls one (mariadb-admin) only with the engine mariadb, and nothing else in Paperless-ngx or the add-on calls one. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
+  - id: CVE-2026-101796
+    package: mariadb-common
+    image: ghcr.io/paperless-ngx/paperless-ngx
+    digest: sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
+    severity: HIGH
+    reason: >-
+      mariadb-common 1:11.8.9+ds-0+deb13u1 (debian 13.8) in ghcr.io/paperless-ngx/paperless-ngx:3.6.3; fixed in 1:11.8.10+ds-0+deb13u1, but 3.6.3 is the newest Paperless-ngx release and its digest, checked 2026-12-29 on linux/amd64 and linux/arm64, does not ship it yet. Oracle describes a flaw in the replication of the MySQL server, hard to exploit and only with the help of a person, through which an attacker on the network takes over the server; Debian fixes it in the MariaDB packages (DSA-6735-1, 2026-12-28) without naming the affected code. Not reached here: the image holds no MariaDB server, and every container of the add-on from this image has PAPERLESS_DBENGINE fixed to postgresql. With it, the MariaDB client is not used. The package holds only its configuration files, no program and no library. paperless: reached only through paperless-gate after sign-in; processes uploaded documents. Resolved by a pin of an upstream build with the fix.
+    added: 2026-12-29
+    expires: 2027-01-10
+    approved_by: ISB, Fidonis GmbH, 2026-12-29
   - id: CVE-2026-102276
     package: brace-expansion
     image: ghcr.io/professionalwiki/mediawiki-mcp-server

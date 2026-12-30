@@ -31,7 +31,7 @@ services:
   #  the same way when it runs on the same host.
   # ═══════════════════════════════════════════════════════════════════════════
   qdrant-mcp:
-    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.5.3@sha256:c98a518806f6819508c587e65d05880681f75b029f2230c1ac1b5782cadc194c}
+    image: ${QDRANT_MCP_IMAGE:-ghcr.io/fidonis/qdrant-mcp-rbac:0.8.0@sha256:4021abce4e3e818e8991196ec72d6a0143fd4bcb6be7ab2aa825e21c55785f24}
     restart: unless-stopped
     environment:
       OIDC_ISSUER_URL:           ${OIDC_ISSUER}
@@ -49,6 +49,31 @@ services:
       RBAC_ACL_COLLECTION:       ${QDRANT_MCP_RBAC_ACL_COLLECTION:-_rbac_acl}
       RBAC_ACL_CACHE_TTL:        ${QDRANT_MCP_RBAC_ACL_CACHE_TTL:-60}
       RBAC_SERVICE_TOKEN_TTL:    ${QDRANT_MCP_RBAC_SERVICE_TOKEN_TTL:-300}
+      # Text search. Hybrid ranking applies only to collections with the sparse
+      # vector text-sparse, every other one is searched by its dense vector. No
+      # reranking while the model is empty; it is asked at the embeddings endpoint.
+      SEARCH_HYBRID:             ${QDRANT_MCP_SEARCH_HYBRID:-true}
+      SEARCH_TEXT_FIELD:         ${QDRANT_MCP_SEARCH_TEXT_FIELD:-text}
+      RERANK_MODEL:              ${QDRANT_MCP_RERANK_MODEL:-}
+      # Returned text fields are wrapped in a marker per request.
+      RBAC_FENCE_RESULTS:        ${QDRANT_MCP_RBAC_FENCE_RESULTS:-true}
+      RBAC_FENCE_FIELDS:         ${QDRANT_MCP_RBAC_FENCE_FIELDS:-text,content,page_content}
+      # Which roles of the token count, and the collections whose points name the
+      # persons and groups that may read them.
+      OIDC_ROLE_SOURCE:          ${QDRANT_MCP_OIDC_ROLE_SOURCE:-both}
+      RBAC_IDENTITY_COLLECTIONS: ${QDRANT_MCP_RBAC_IDENTITY_COLLECTIONS:-}
+      RBAC_IDENTITY_USER_CLAIM:  ${QDRANT_MCP_RBAC_IDENTITY_USER_CLAIM:-preferred_username}
+      # Data classes: the class a request without X-Papaia-Route-Class is given,
+      # and the highest class any request gets.
+      RBAC_DEFAULT_ROUTE_CLASS:  ${QDRANT_MCP_RBAC_DEFAULT_ROUTE_CLASS:-internal}
+      RBAC_MAX_ROUTE_CLASS:      ${QDRANT_MCP_RBAC_MAX_ROUTE_CLASS:-professional_secret}
+      # Embedding model of a person's own collection; empty: none is created.
+      PERSONAL_EMBEDDING_MODEL:  ${QDRANT_MCP_PERSONAL_EMBEDDING_MODEL:-}
+      # A calling client (claim azp) may use only the effects released for it: the
+      # chat those named here, every other client those of its confirmed pairing with
+      # mcp-qdrant from the list papaia-ctl writes, and without one it reads only.
+      RBAC_CLIENT_EFFECTS:       ${QDRANT_MCP_RBAC_CLIENT_EFFECTS:-librechat=rwdm}
+      RBAC_CLIENT_EFFECTS_FILE:  /run/papaia/client-effects/azp-allowlist.json
       MCP_HOST:                  ${QDRANT_MCP_HOST:-0.0.0.0}
       MCP_PORT:                  ${QDRANT_MCP_PORT:-8000}
       MCP_PATH:                  ${QDRANT_MCP_PATH:-/mcp}
@@ -69,6 +94,12 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      # The list of the confirmed pairings with mcp-qdrant: the folder, not the file,
+      # because the list is replaced by rename. papaia-ctl creates it before `up`.
+      - ${PAPAIA_CONFIG_DIR}/security/addon-azp/mcp-qdrant:/run/papaia/client-effects:ro
+      # The folder of the server's audit outbox, which its image declares as a volume:
+      # named, so that no anonymous volume appears. Empty while no outbox is set up.
+      - qdrant-mcp-audit:/var/lib/qdrant-mcp-rbac
     networks:
       - papaia-qdrant-connect-net
     healthcheck:
@@ -92,3 +123,6 @@ networks:
     # papaia-ctl resolves the same value when it generates the Seam-1 override.
     # A default single-stack host keeps the name papaia-qdrant-connect-net.
     name: ${PAPAIA_PROJECT:-papaia}-qdrant-connect-net
+
+volumes:
+  qdrant-mcp-audit:

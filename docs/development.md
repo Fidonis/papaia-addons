@@ -108,7 +108,7 @@ Through `tools/exposes.py` it also checks that no manifest carries `@UNDECIDED@`
 
 ### The module catalogue (`catalogue.yaml`)
 
-Modules that ship their add-on bundle in their own repository under `deploy/papaia-addon/` are listed in `catalogue.yaml` (schema `papaia.addon-catalogue/1`); an entry never names an add-on directory of this repository. The catalogue of 1.4.0 held no entry; 1.4.1 lists Flow (`papaia-flow`), Data (`papaia-data`) and the assistant (`papaia-assist`), each at 0.1.0 and pinned to the commit of its release tag `v0.1.0`.
+Modules that ship their add-on bundle in their own repository under `deploy/papaia-addon/` are listed in `catalogue.yaml` (schema `papaia.addon-catalogue/1`); an entry never names an add-on directory of this repository. The catalogue of 1.4.0 held no entry; 1.4.1 lists Flow (`papaia-flow`), Data (`papaia-data`) and the assistant (`papaia-assist`), each at 0.1.0 and pinned to the commit of its release tag `v0.1.0`; 1.8.0 moves Flow to 0.3.0 and the assistant to 0.2.0.
 
 | Field | Meaning |
 |---|---|
